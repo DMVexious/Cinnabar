@@ -10,9 +10,17 @@
     GIFT: { zh: "赐", en: "GIFT", c: "#ffc94d" }, ROOT: { zh: "根", en: "ROOT", c: "#e8412f" },
   };
   const RCOL = { common: "#d9d2c0", uncommon: "#3fe0a8", rare: "#57a8ff", epic: "#b98bff", legendary: "#ffc94d" };
-  const opts = { tts: true, shake: true };
+  // Effects: "full" or "reduced" (fewer particles, no shake, no looping animation). Defaults to the OS setting.
+  const reduceByOs = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const opts = { tts: true, shake: true, fx: reduceByOs ? "reduced" : "full" };
   try { Object.assign(opts, JSON.parse(localStorage.getItem("hf.opts") || "{}")); } catch {}
   const saveOpts = () => { try { localStorage.setItem("hf.opts", JSON.stringify(opts)); } catch {} };
+  function applyFx() {
+    const reduced = opts.fx === "reduced";
+    Vfx.setReduced(reduced);
+    document.body.classList.toggle("fx-reduced", reduced);
+  }
+  applyFx();
 
   let sortMode = "new", query = "", busy = false, lenFilter = 0;
   const freshItems = new Set();
@@ -25,7 +33,7 @@
     while ($("#toasts").children.length > 4) $("#toasts").firstChild.remove();
   }
   function shake(size) {
-    if (!opts.shake) return;
+    if (!opts.shake || opts.fx === "reduced") return;
     document.body.classList.remove("shake-s", "shake-m", "shake-l"); void document.body.offsetWidth;
     document.body.classList.add(`shake-${size}`);
     setTimeout(() => document.body.classList.remove(`shake-${size}`), 600);
@@ -322,10 +330,19 @@
   function renderQuest() {
     const q = Engine.currentQuest();
     $("#quest").classList.remove("done");
-    if (!q) { $("#q-target").textContent = "✓"; $("#q-title").textContent = "All quests complete!"; $("#q-sub").textContent = "Keep exploring with the AI forge"; $("#q-stars").textContent = ""; return; }
+    const streak = Engine.state.streak.count;
+    const flame = streak > 0 ? ` · 🔥 ${streak}-day streak` : "";
+    if (!q) {
+      const locked = Engine.questState() === "wait";
+      $("#q-target").textContent = locked ? "🔒" : "✓";
+      $("#q-title").textContent = locked ? "The next HSK level unlocks with the next chapter" : "All quests complete!";
+      $("#q-sub").textContent = (locked ? "Finish the chapter goal in 旅 Journey, then see 阿福" : "Keep exploring with the AI forge") + flame;
+      $("#q-stars").textContent = "";
+      return;
+    }
     $("#q-target").textContent = q.target;
     $("#q-title").innerHTML = `Forge <b>${esc(q.target)}</b> <span style="color:var(--muted)">${esc(q.entry?.py || "")}</span>: ${esc((q.entry?.g || "").slice(0, 46))}`;
-    $("#q-sub").textContent = `par ${q.par} · moves ${q.moves}`;
+    $("#q-sub").textContent = `HSK ${q.hsk > 6 ? "7-9" : q.hsk} · par ${q.par} · moves ${q.moves}${flame}`;
     const stars = q.moves <= q.par ? 3 : q.moves <= Math.ceil(q.par * 1.6) + 1 ? 2 : 1;
     $("#q-stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
   }
@@ -335,12 +352,13 @@
       $("#q-target").textContent = d.target;
       $("#q-title").innerHTML = `Quest complete! <b>${esc(d.target)}</b> in ${d.moves} moves (par ${d.par})`;
       $("#q-stars").textContent = "★".repeat(d.stars) + "☆".repeat(3 - d.stars);
-      $("#q-sub").textContent = `+${d.bonus} XP`;
+      $("#q-sub").textContent = `+${d.bonus + d.daily} XP${d.daily ? ` · 🔥 day ${d.streak} of your streak` : ""}`;
       Sfx.quest();
       const r = $("#q-target").getBoundingClientRect();
       Vfx.rays(r.left + r.width / 2, r.top + r.height / 2, "#f2c14e", 1600);
       Vfx.burst(r.left + r.width / 2, r.top + r.height / 2, "#f2c14e", 60, 8, 3.5);
       toast(`🏆 Quest complete ${"★".repeat(d.stars)} +${d.bonus} XP`, "gold");
+      if (d.daily) setTimeout(() => toast(`🔥 Daily streak: day <b>${d.streak}</b> · +${d.daily} bonus XP`, "gold"), 700);
       if (d.levelUp) levelUp();
       updateHud();
       setTimeout(renderQuest, 2600);
@@ -463,7 +481,20 @@
     if (dc.textContent !== String(n)) { dc.textContent = n; dc.animate([{ transform: "scale(1.5)", color: "#f2c14e" }, { transform: "scale(1)" }], { duration: 500 }); }
     renderQuest();
     Vfx.setWatermarks(Engine.all());
+    announceBadges();
   }
+  function announceBadges() {
+    const got = Engine.newBadges();
+    if (!got.length) return;
+    Sfx.quest();
+    if (got.length > 2) return toast(`🏅 ${got.length} new badges! Open ☰ Menu to see them.`, "gold");
+    got.forEach((b, i) => setTimeout(() => toast(`🏅 Badge unlocked: <b>${esc(b.en)}</b>`, "gold"), i * 900));
+  }
+  let saveWarned = false;
+  Engine.on("savefail", () => {
+    if (saveWarned) return; saveWarned = true;
+    toast("⚠ Progress can't be saved in this browser (storage full or blocked). Export a save file from ☰ Menu to keep it.", "red");
+  });
   setInterval(() => {
     const c = Engine.comboState();
     $("#combo").classList.toggle("live", c.combo > 1);
@@ -500,7 +531,9 @@
     const sel = $("#opt-model");
     sel.innerHTML = Ollama.models.length ? Ollama.models.map(m => `<option ${m === Ollama.model ? "selected" : ""}>${esc(m)}</option>`).join("") : "<option>(Ollama offline)</option>";
     $("#menu-stats").innerHTML = `discovered ${Engine.all().length} · fusions ${st.fusions} · splits ${st.splits} · fizzles ${st.fizzles}<br>new paths ${st.routes} · sentences woven ${st.sentences} · cards reviewed ${st.reviews || 0}<br>AI calls ${st.aiCalls} · accepted ${st.aiAccepted} · guardrail rejections ${st.aiRejected}<br>dictionary ${Lexicon.size().toLocaleString()} words · ${Object.keys(window.RECIPES).length.toLocaleString()} recorded recipe pairs`;
-    $("#opt-tts").checked = opts.tts; $("#opt-shake").checked = opts.shake;
+    $("#opt-tts").checked = opts.tts; $("#opt-shake").checked = opts.shake; $("#opt-fx").value = opts.fx;
+    $("#menu-badges").innerHTML = `<h4>🏅 Badges <small>${Engine.badgeList().filter(b => b.got).length}/${Engine.badgeList().length}</small></h4><div class="badge-grid">` +
+      Engine.badgeList().map(b => `<span class="badge${b.got ? " got" : ""}" title="${esc(b.en)}">${b.got ? "✓" : "·"} ${esc(b.en)}</span>`).join("") + `</div>`;
     $("#menu").classList.add("show");
   };
   $("#btn-close-menu").onclick = () => $("#menu").classList.remove("show");
@@ -509,6 +542,7 @@
   $("#vol-music").oninput = (e) => Sfx.setMusic(+e.target.value);
   $("#opt-tts").onchange = (e) => { opts.tts = e.target.checked; saveOpts(); };
   $("#opt-shake").onchange = (e) => { opts.shake = e.target.checked; saveOpts(); };
+  $("#opt-fx").onchange = (e) => { opts.fx = e.target.value; saveOpts(); applyFx(); };
   $("#opt-model").onchange = (e) => { Ollama.setModel(e.target.value); updateAiPill(); Ollama.warm(); };
   let resetArmed = false;
   $("#btn-reset").onclick = (e) => {

@@ -68,7 +68,13 @@ const Vfx = (() => {
   }
 
   // ---------- particles ----------
-  function spawn(p) { parts.push(Object.assign({ life: 0, max: 900, drag: 0.96, g: 0, size: 3, shrink: true, glow: true, rot: 0, vr: 0 }, p)); }
+  // Reduced motion: keep about 35% of particles, dampen flashes and pulses, skip long light rays.
+  let reduced = false;
+  const keepRate = () => (reduced ? 0.35 : 1);
+  function spawn(p) {
+    if (reduced && Math.random() > keepRate()) return;
+    parts.push(Object.assign({ life: 0, max: 900, drag: 0.96, g: 0, size: 3, shrink: true, glow: true, rot: 0, vr: 0 }, p));
+  }
 
   function burst(x, y, color, n = 40, speed = 7, size = 3.5) {
     const c = rgb(color);
@@ -90,7 +96,7 @@ const Vfx = (() => {
     }
   }
   function ring(x, y, color, maxR = 160, width = 6, dur = 600) { rings.push({ x, y, c: rgb(color), r: 0, maxR, w: width, life: 0, max: dur }); }
-  function rays(x, y, color, dur = 1800) { rings.push({ x, y, c: rgb(color), rays: true, life: 0, max: dur, rot: Math.random() }); }
+  function rays(x, y, color, dur = 1800) { if (reduced) return; rings.push({ x, y, c: rgb(color), rays: true, life: 0, max: dur, rot: Math.random() }); }
   function text(x, y, str, color = "#f2c14e", size = 20) { texts.push({ x, y, str, c: rgb(color), size, life: 0, max: 1300 }); }
   function smoke(x, y) {
     for (let i = 0; i < 26; i++) {
@@ -106,8 +112,8 @@ const Vfx = (() => {
       spawn({ x: rnd(0, W), y: rnd(-200, -10), vx: rnd(-0.6, 0.6), vy: rnd(1.5, 4), c: ["242,193,78", "232,65,47", "239,230,210"][i % 3], size: rnd(16, 34), max: rnd(2200, 3400), drag: 1, glyph: chars[i % chars.length], rot: rnd(-1, 1), vr: rnd(-0.04, 0.04), shrink: false, glow: false });
     }
   }
-  function flash(color = "#ffffff", a = 0.5) { flashC = rgb(color); flashA = a; }
-  function pulse(k = 1) { energy = Math.min(2, energy + k); }
+  function flash(color = "#ffffff", a = 0.5) { flashC = rgb(color); flashA = reduced ? a * 0.35 : a; }
+  function pulse(k = 1) { energy = Math.min(2, energy + k * (reduced ? 0.3 : 1)); }
 
   // Converging swirl while waiting for the forge
   function vortex(x, y, color) {
@@ -212,5 +218,6 @@ const Vfx = (() => {
   return {
     burst, ink, ring, rays, text, smoke, trail, glyphRain, flash, pulse, vortex,
     setWatermarks(list) { if (list.length) watermarkPool = list; },
+    setReduced(on) { reduced = !!on; },
   };
 })();

@@ -15,10 +15,11 @@ const Engine = (() => {
     const discovered = {};
     window.STARTERS.forEach((c, i) => (discovered[c] = { from: null, type: "START", t: i }));
     return {
-      discovered, order: window.STARTERS.length, pairFound: {}, aiCache: {}, routes: {},
+      v: 2, discovered, order: window.STARTERS.length, pairFound: {}, aiCache: {}, routes: {},
       loom: { done: {}, seen: {}, log: [] }, cards: {}, adv: freshAdv(),
       xp: 0, level: 1, combo: 0, lastNew: 0,
-      quest: { i: -1, moves: 0, stars: {} },
+      quest: { i: -1, moves: 0, stars: {}, wait: false },
+      streak: { last: null, count: 0, best: 0 }, badges: {},
       stats: { fusions: 0, splits: 0, aiCalls: 0, aiRejected: 0, aiAccepted: 0, fizzles: 0, routes: 0, sentences: 0, reviews: 0 },
     };
   }
@@ -34,9 +35,19 @@ const Engine = (() => {
     S.cards = S.cards || {}; S.stats.reviews = S.stats.reviews || 0;
     S.adv = Object.assign(freshAdv(), S.adv || {});
     S.stats.routes = S.stats.routes || 0; S.stats.sentences = S.stats.sentences || 0;
+    S.streak = Object.assign({ last: null, count: 0, best: 0 }, S.streak || {});
+    S.badges = S.badges || {};
+    S.quest.wait = !!S.quest.wait;
+    // Quest indices changed with the HSK-sorted track: older saves (no v) and any saved quest that is
+    // already owned or above the current level get re-picked from the start of the track.
     if (S.quest.i < 0) nextQuest(false);
+    else if (!S.v || S.v < 2 || has(curriculum()[S.quest.i].t) || curriculum()[S.quest.i].h > levelCap()) nextQuest(false, 0);
   }
-  function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch {} }
+  function save() {
+    S.v = 2;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
+    catch (err) { emit("savefail", err); }
+  }
   function reset() { S = fresh(); nextQuest(false); save(); }
 
   const key = (a, b) => [a, b].sort().join("|");
@@ -108,34 +119,87 @@ const Engine = (() => {
     return { combo, tier, xp, levelUp, quest };
   }
 
-  // ---------- quests ----------
-  function nextQuest(announce = true) {
-    const P = window.PUZZLES;
-    let i = S.quest.i;
-    for (let n = 0; n < P.length; n++) {
-      i = (i + 1) % P.length;
-      if (!has(P[i].t)) { S.quest.i = i; S.quest.moves = 0; if (announce) emit("quest", currentQuest()); return; }
-    }
-    S.quest.i = -2; // all complete
+  // ---------- quests: an HSK curriculum ----------
+  // The quest track is sorted by HSK level, then by word frequency, so you climb 1 → 6 in order.
+  // A level only opens when the story reaches its chapter (levelCap), so higher words never come early.
+  const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  let curric = null;
+  function curriculum() {
+    if (!curric) curric = window.PUZZLES
+      .map(p => ({ t: p.t, par: p.par, h: window.HSK_LEVEL[p.t] || 9, f: window.FREQ_RANK[p.t] ?? 1e9 }))
+      .sort((a, b) => a.h - b.h || a.f - b.f);
+    return curric;
   }
+  const levelCap = () => (S.adv.chapter >= 6 ? 9 : Math.max(1, S.adv.chapter)); // chapter 6 opens everything
+  /** Pick the next quest at or after `from` (wrapping). Locked levels are waited for, not skipped. */
+  function nextQuest(announce = true, from = S.quest.i + 1) {
+    const C = curriculum(), cap = levelCap(), n = C.length;
+    let anyLeft = false;
+    for (let k = 0; k < n; k++) {
+      const j = (Math.max(0, from) + k) % n;
+      if (has(C[j].t)) continue;
+      anyLeft = true;
+      if (C[j].h <= cap) { S.quest.i = j; S.quest.moves = 0; S.quest.wait = false; if (announce) emit("quest", currentQuest()); return; }
+    }
+    S.quest.i = anyLeft ? -1 : -2;   // -1: waiting for the next chapter, -2: every quest done
+    S.quest.wait = anyLeft; S.quest.moves = 0;
+    if (announce) emit("quest", currentQuest());
+  }
+  /** Call after the story moves on: re-reads the level cap from the start of the track. */
+  function refreshQuest() { nextQuest(true, 0); }
+  function questState() { return S.quest.i >= 0 ? "active" : S.quest.wait ? "wait" : "done"; }
   function currentQuest() {
     if (S.quest.i < 0) return null;
-    const p = window.PUZZLES[S.quest.i];
-    return { target: p.t, par: p.par, moves: S.quest.moves, entry: Lexicon.get(p.t) };
+    const p = curriculum()[S.quest.i];
+    return { target: p.t, par: p.par, moves: S.quest.moves, entry: Lexicon.get(p.t), hsk: p.h > 6 ? 7 : p.h };
   }
   function countMove() { if (S.quest.i >= 0) S.quest.moves++; }
+  /** Daily streak: the first quest you finish on a new calendar day extends it and pays a bonus. */
+  function touchStreak() {
+    const today = dayKey(new Date()), yest = dayKey(new Date(Date.now() - 864e5)), st = S.streak;
+    if (st.last === today) return { count: st.count, first: false };
+    st.count = st.last === yest ? st.count + 1 : 1;
+    st.last = today; st.best = Math.max(st.best || 0, st.count);
+    return { count: st.count, first: true };
+  }
   function checkQuest(item) {
     const q = currentQuest();
     if (!q || q.target !== item) return null;
     const stars = q.moves <= q.par ? 3 : q.moves <= Math.ceil(q.par * 1.6) + 1 ? 2 : 1;
     S.quest.stars[item] = Math.max(S.quest.stars[item] || 0, stars);
     const bonus = 30 + q.par * 15 + stars * 10;
-    const levelUp = addXp(bonus);
-    const done = { target: item, stars, bonus, levelUp, moves: q.moves, par: q.par };
+    const day = touchStreak();
+    const daily = day.first ? 20 + Math.min(day.count, 10) * 5 : 0;
+    const levelUp = addXp(bonus + daily);
+    const done = { target: item, stars, bonus, daily, streak: day.count, levelUp, moves: q.moves, par: q.par };
     nextQuest(false);
     return done;
   }
   function skipQuest() { nextQuest(true); save(); }
+
+  // ---------- badges (achievements) ----------
+  const hskCount = (S_, level) => Object.keys(S_.discovered).filter(w => window.HSK_LEVEL[w] === level && !["START", "ROOT"].includes(S_.discovered[w].type)).length;
+  const BADGES = [
+    { id: "fuse1",   en: "First fusion",           t: s => s.stats.fusions >= 1 },
+    { id: "split10", en: "Ten splits: an analyst", t: s => s.stats.splits >= 10 },
+    { id: "route1",  en: "A second road (new path)", t: s => s.stats.routes >= 1 },
+    { id: "ai1",     en: "Forged by the machine",  t: s => s.stats.aiAccepted >= 1 },
+    { id: "roots20", en: "Root collector (20 字根)", t: s => Object.values(s.discovered).filter(d => d.type === "ROOT").length >= 20 },
+    { id: "lv5",     en: "Level 5: the forge burns", t: s => s.level >= 5 },
+    { id: "lv10",    en: "Level 10: crucible",     t: s => s.level >= 10 },
+    { id: "star3",   en: "Five 3-star quests",     t: s => Object.values(s.quest.stars).filter(v => v === 3).length >= 5 },
+    { id: "streak3", en: "3-day streak",           t: s => s.streak.best >= 3 },
+    { id: "streak7", en: "7-day streak",           t: s => s.streak.best >= 7 },
+    ...[1, 2, 3, 4, 5, 6].map(n => ({ id: `hsk${n}`, en: `HSK ${n} cleared`, t: s => hskCount(s, n) >= (window.CHAPTERS[n - 1]?.goal || 1e9) })),
+    { id: "master",  en: "Master of the forge (story done)", t: s => s.adv.chapter > window.CHAPTERS.length },
+  ];
+  /** Unlock every badge whose condition now holds; returns the newly unlocked ones. */
+  function newBadges() {
+    const out = [];
+    for (const b of BADGES) if (!S.badges[b.id] && b.t(S)) { S.badges[b.id] = Date.now(); out.push(b); }
+    if (out.length) save();
+    return out;
+  }
 
   // ---------- flashcards: Leitner boxes over everything you've discovered ----------
   const BOX_MS = [60e3, 10 * 60e3, 864e5, 3 * 864e5, 7 * 864e5, 21 * 864e5];
@@ -310,7 +374,8 @@ const Engine = (() => {
       localStorage.setItem(SAVE_KEY, JSON.stringify(st)); load();
     },
     on, load, save, reset, fuse, split, has, info, all, edges, leadsTo, plan,
-    currentQuest, skipQuest, nextQuest, comboState, xpNeed,
+    currentQuest, skipQuest, nextQuest, refreshQuest, questState, comboState, xpNeed,
+    newBadges, badgeList: () => BADGES.map(b => ({ id: b.id, en: b.en, got: !!S.badges[b.id] })),
     get state() { return S; },
   };
 })();

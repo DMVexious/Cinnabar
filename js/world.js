@@ -576,6 +576,30 @@ const World = (() => {
       g.fillStyle = "rgba(242,193,78,.92)"; g.beginPath(); g.roundRect(near.px - tw / 2, y - 10, tw, 20, 10); g.fill();
       g.fillStyle = "#111"; g.fillText(label, near.px, y + 1);
     }
+    // Compass: if a quest-giver with a ready ！ is off-screen, a pulsing arrow at the screen edge points to them
+    let tgt = null, td = Infinity;
+    for (const n of npcs) {
+      const mk = window.Talk?.marker(n.id);
+      if (!mk?.ready) continue;
+      const d = Math.hypot(n.px - player.x, n.py - player.y);
+      if (d > 120 && d < td) { td = d; tgt = { n, mk }; }
+    }
+    if (tgt && !window.Talk?.isOpen) {
+      const sx = (tgt.n.px - vx0) * zoom, sy = (tgt.n.py - 30 - vy0) * zoom; // CSS px on screen
+      if (sx < 0 || sx > VW || sy < 0 || sy > VH) {
+        g.setTransform(DPR, 0, 0, DPR, 0, 0);
+        const cx = VW / 2, cy = VH / 2, ang = Math.atan2(sy - cy, sx - cx), R = Math.min(cx, cy) - 60;
+        const ex = cx + Math.cos(ang) * R, ey = cy + Math.sin(ang) * R, pulse = 0.7 + 0.3 * Math.sin(t * 5);
+        g.save(); g.translate(ex, ey); g.rotate(ang);
+        g.fillStyle = `rgba(242,193,78,${pulse})`; g.shadowColor = "#f2c14e"; g.shadowBlur = 14;
+        g.beginPath(); g.moveTo(16, 0); g.lineTo(-9, -11); g.lineTo(-4, 0); g.lineTo(-9, 11); g.closePath(); g.fill();
+        g.restore();
+        g.font = `12px "Ma Shan Zheng", KaiTi, serif`; g.textAlign = "center"; g.textBaseline = "middle";
+        const tw = g.measureText(tgt.n.name).width + 14;
+        g.fillStyle = "rgba(7,8,12,.8)"; g.fillRect(ex - tw / 2, ey - 30, tw, 18);
+        g.fillStyle = "#f2c14e"; g.fillText(tgt.n.name, ex, ey - 21);
+      }
+    }
   }
 
   function loop(now) {

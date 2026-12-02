@@ -6,7 +6,7 @@
 <title>字炉 Hanzi Forge</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 <canvas id="bg"></canvas>
@@ -194,7 +194,7 @@
     <div id="graph-view" class="view">
       <canvas id="graph"></canvas>
       <div class="graph-legend">
-        <span class="lg form">形 Form</span><span class="lg word">词 Word</span><span class="lg meaning">义 Meaning</span><span class="lg sound">音 Sound</span><span class="lg split">拆 Split</span>
+        <span class="lg form" data-t="FORM" title="Click to hide/show these links">形 Form</span><span class="lg word" data-t="WORD" title="Click to hide/show these links">词 Word</span><span class="lg meaning" data-t="MEANING" title="Click to hide/show these links">义 Meaning</span><span class="lg sound" data-t="SOUND" title="Click to hide/show these links">音 Sound</span><span class="lg split" data-t="SPLIT" title="Click to hide/show these links">拆 Split</span>
       </div>
       <div class="graph-help">scroll to zoom · drag to pan · hover to trace lineage · click to open</div>
     </div>
@@ -277,8 +277,10 @@
     <label class="row"><span>Ambient music</span><input type="range" id="vol-music" min="0" max="1" step="0.05" value="0.35"></label>
     <label class="row"><span>Speak new words aloud</span><input type="checkbox" id="opt-tts" checked></label>
     <label class="row"><span>Screen shake</span><input type="checkbox" id="opt-shake" checked></label>
+    <label class="row"><span>Effects</span><select id="opt-fx" title="Reduced: fewer particles, no shake, no looping animation"><option value="full">Full</option><option value="reduced">Reduced motion</option></select></label>
     <label class="row"><span>AI model</span><select id="opt-model"></select></label>
     <div class="row stats" id="menu-stats"></div>
+    <div class="menu-badges" id="menu-badges"></div>
     <p class="menu-note">Progress saves automatically in this browser after every move (for the address http://localhost:8765). Export a save file to back it up or move it to another PC.</p>
     <div class="menu-actions">
       <a class="btn-ghost" href="tests/guardrail.html" target="_blank">Run guardrail tests</a>
@@ -294,23 +296,23 @@
 <div id="toasts"></div>
 <canvas id="fx"></canvas>
 
-<script src="data/lexicon.js?v=5"></script>
-<script src="data/recipes.js?v=5"></script>
-<script src="data/sentences.js?v=5"></script>
-<script src="data/world.js?v=5"></script>
-<script src="data/story.js?v=5"></script>
-<script src="js/lexicon.js?v=5"></script>
-<script src="js/audio.js?v=5"></script>
-<script src="js/vfx.js?v=5"></script>
-<script src="js/strokes.js?v=5"></script>
-<script src="js/ollama.js?v=5"></script>
-<script src="js/engine.js?v=5"></script>
-<script src="js/graph.js?v=5"></script>
-<script src="js/ui.js?v=5"></script>
-<script src="js/loom.js?v=5"></script>
-<script src="js/cards.js?v=5"></script>
-<script src="js/world.js?v=5"></script>
-<script src="js/talk.js?v=5"></script>
-<script src="js/book.js?v=5"></script>
+<script src="data/lexicon.js?v=6"></script>
+<script src="data/recipes.js?v=6"></script>
+<script src="data/sentences.js?v=6"></script>
+<script src="data/world.js?v=6"></script>
+<script src="data/story.js?v=6"></script>
+<script src="js/lexicon.js?v=6"></script>
+<script src="js/audio.js?v=6"></script>
+<script src="js/vfx.js?v=6"></script>
+<script src="js/strokes.js?v=6"></script>
+<script src="js/ollama.js?v=6"></script>
+<script src="js/engine.js?v=6"></script>
+<script src="js/graph.js?v=6"></script>
+<script src="js/ui.js?v=6"></script>
+<script src="js/loom.js?v=6"></script>
+<script src="js/cards.js?v=6"></script>
+<script src="js/world.js?v=6"></script>
+<script src="js/talk.js?v=6"></script>
+<script src="js/book.js?v=6"></script>
 </body>
 </html>

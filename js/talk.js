@@ -173,6 +173,7 @@ const Talk = (() => {
   async function startChapter(n) {
     const c = window.CHAPTERS[n - 1];
     adv().chapter = n; adv().incense += c.incense; Engine.save();
+    Engine.refreshQuest(); // opens this chapter's HSK level on the quest track
     const roots = Engine.grantRoots([...c.roots], (npc && npc.name) || "阿福", n);
     Sfx.levelUp(); Vfx.flash("#f2c14e", 0.3); Vfx.glyphRain(roots.slice(0, 40), 40); UI.shake("m");
     UI.toast(`📖 <b>${esc(c.zh)} · ${esc(c.title)}</b> · ${roots.length} new roots (字根) and +${c.incense} 香`, "gold");
@@ -186,7 +187,7 @@ const Talk = (() => {
     await say(...c.outro);
     if (up) UI.levelUp();
     if (c.n < window.CHAPTERS.length) await startChapter(c.n + 1);
-    else { adv().chapter = window.CHAPTERS.length + 1; Engine.save(); Vfx.glyphRain(Engine.all().slice(-60), 80); UI.toast("🏆 You finished the story! Keep forging: there are thousands of words left to find.", "gold"); renderHud(); }
+    else { adv().chapter = window.CHAPTERS.length + 1; Engine.save(); Engine.refreshQuest(); Vfx.glyphRain(Engine.all().slice(-60), 80); UI.toast("🏆 You finished the story! Keep forging: there are thousands of words left to find.", "gold"); renderHud(); }
     menu();
   }
 

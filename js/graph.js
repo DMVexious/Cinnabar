@@ -9,6 +9,15 @@ const Graph = (() => {
   let cam = { x: 0, y: 0, z: 1 }, alpha = 1;
   let hover = null, lineage = null, onOpen = () => {};
   let drag = null, t0 = performance.now();
+  const hiddenTypes = new Set(); // link types switched off in the legend
+
+  // Legend chips toggle link types on and off
+  document.querySelectorAll(".graph-legend .lg[data-t]").forEach(el => el.addEventListener("click", () => {
+    const t = el.dataset.t;
+    hiddenTypes.has(t) ? hiddenTypes.delete(t) : hiddenTypes.add(t);
+    el.classList.toggle("off", hiddenTypes.has(t));
+    window.Sfx?.ui();
+  }));
 
   function resize() {
     const r = cv.getBoundingClientRect();
@@ -86,6 +95,7 @@ const Graph = (() => {
     // edges
     cx.lineCap = "round";
     for (const e of edges) {
+      if (hiddenTypes.has(e.type)) continue;
       const [x1, y1] = toScreen(e.a.x, e.a.y), [x2, y2] = toScreen(e.b.x, e.b.y);
       const lit = lineage && ((lineage.up.has(e.a) && lineage.up.has(e.b)) || (lineage.down.has(e.b) && e.a === hover));
       cx.strokeStyle = COLORS[e.type] || "#888";

@@ -589,3 +589,35 @@ body[data-view="adv"] #quest { display: none; }
   .ai-pill span { display: none; }
   #hud { gap: 12px; padding: 8px 12px; }
 }
+
+/* ---------- v6: effects, rarity shapes, badges, HSK track ---------- */
+/* Reduced effects (☰ Menu, or the OS "reduce motion" setting): stop looping and long animations */
+body.fx-reduced *, body.fx-reduced *::before, body.fx-reduced *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+body.fx-reduced .tile.target { box-shadow: 0 0 0 2px #fff; }
+
+/* Rarity is also shown by border shape, so it reads without colour (colour-blind friendly) */
+.tile[data-r="uncommon"] { border: 3px double color-mix(in srgb, var(--rc) 70%, transparent); }
+.tile[data-r="rare"] { border: 2px dashed var(--rc); }
+.tile[data-r="epic"] { border: 2px dotted var(--rc); }
+.tile[data-r="legendary"] { border: 2px solid var(--rc); }
+.inv-tile[data-r="uncommon"] { border: 3px double color-mix(in srgb, var(--rc) 70%, transparent); }
+.inv-tile[data-r="rare"] { border: 2px dashed var(--rc); }
+.inv-tile[data-r="epic"] { border: 2px dotted var(--rc); }
+.inv-tile[data-r="legendary"] { border: 2px solid var(--rc); }
+
+/* XP bar sheen */
+.xp-fill { overflow: hidden; }
+.xp-fill::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent); animation: hfSheen 2.6s linear infinite; }
+@keyframes hfSheen { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+
+/* Constellation legend doubles as a filter */
+.graph-legend .lg { cursor: pointer; user-select: none; transition: opacity .2s; pointer-events: auto; }
+.graph-legend .lg:hover { opacity: .85; }
+.graph-legend .lg.off { opacity: .3; text-decoration: line-through; }
+
+/* Badge wall in the menu */
+.menu-badges h4 { margin: 6px 0 6px; font-weight: 500; font-size: 14px; color: var(--paper-dim); }
+.menu-badges h4 small { color: var(--muted); font-family: var(--mono); margin-left: 6px; }
+.badge-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge { font-size: 12px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); }
+.badge.got { color: var(--gold); border-color: rgba(242,193,78,.5); background: rgba(242,193,78,.07); }
