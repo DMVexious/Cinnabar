@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hanzi Forge · Guardrail Tests</title>
+<style>
+  body { background: #07080c; color: #efe6d2; font: 14px/1.5 "Segoe UI", system-ui, sans-serif; margin: 0; padding: 28px; }
+  h1 { font-weight: 500; margin: 0 0 4px; } .sub { color: #7d8194; margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; max-width: 1100px; }
+  td, th { border-bottom: 1px solid rgba(255,255,255,.08); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { color: #7d8194; font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+  .pass { color: #3fe0a8; font-weight: 700; } .fail { color: #ff6a4d; font-weight: 700; } .skip { color: #7d8194; }
+  code { font-family: Consolas, monospace; font-size: 12px; color: #b9b09c; }
+  #summary { font-size: 18px; margin: 16px 0; }
+  h2 { font-weight: 500; margin-top: 30px; font-size: 16px; color: #f2c14e; }
+</style>
+</head>
+<body>
+<h1>🛡 Guardrail Test Suite</h1>
+<div class="sub">Checks that the AI can only add <i>real</i> Chinese words to the game, and that the game still works without AI.</div>
+<div id="summary">running…</div>
+<h2>1 · Sanitizer (offline, deterministic)</h2>
+<table id="t1"><tr><th>#</th><th>Case</th><th>Model output</th><th>Expected</th><th>Got</th><th></th></tr></table>
+<h2>2 · Engine &amp; data invariants</h2>
+<table id="t2"><tr><th>#</th><th>Case</th><th>Expected</th><th>Got</th><th></th></tr></table>
+<h2>3 · Live Ollama (skipped if not running)</h2>
+<table id="t3"><tr><th>#</th><th>Pair</th><th>Raw / verdict</th><th></th></tr></table>
+
+<script src="../data/lexicon.js"></script>
+<script src="../data/recipes.js"></script>
+<script src="../data/sentences.js"></script>
+<script src="../data/world.js"></script>
+<script src="../data/story.js"></script>
+<script src="../js/lexicon.js"></script>
+<script>const Sfx = { ready: false, hover() {} }; window.HF_SAVE_KEY = "hf.test.save";</script>
+<script src="../js/ollama.js"></script>
+<script src="../js/engine.js"></script>
+<script>
+let pass = 0, fail = 0, skip = 0;
+const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function row(tbl, cells, ok) {
+  const tr = document.createElement("tr");
+  tr.innerHTML = cells.map(c => `<td>${c}</td>`).join("") + `<td class="${ok === null ? "skip" : ok ? "pass" : "fail"}">${ok === null ? "SKIP" : ok ? "PASS" : "FAIL"}</td>`;
+  document.getElementById(tbl).appendChild(tr);
+  ok === null ? skip++ : ok ? pass++ : fail++;
+}
+const J = o => JSON.stringify(o);
+const good = (r, link = "MEANING") => J({ result: r, pinyin: "x", meaning: "x", link_type: link, explanation: "because" });
+
+// ---------- 1. sanitizer ----------
+const cases = [
+  ["valid meaning link", "水", "冷", good("冰"), v => v.ok && v.result === "冰"],
+  ["valid compound word, verified as WORD", "火", "山", good("火山", "MEANING"), v => v.ok && v.link === "WORD" && v.corrected],
+  ["FORM verified from decomposition", "日", "月", good("明", "WORD"), v => v.ok && v.link === "FORM"],
+  ["dictionary pinyin overrides AI pinyin", "水", "冷", J({ result: "冰", pinyin: "WRONG", meaning: "WRONG", link_type: "MEANING", explanation: "x" }), v => v.ok && v.pinyin === "bīng" && v.meaning !== "WRONG"],
+  ["hallucinated (fake) word", "火", "水", good("火水龙"), v => !v.ok && v.reason === "not_a_word"],
+  ["English instead of hanzi", "火", "水", good("steam"), v => !v.ok && v.reason === "non_cjk"],
+  ["mixed English + hanzi", "火", "水", good("汽steam"), v => !v.ok && v.reason === "non_cjk"],
+  ["empty result", "火", "水", good(""), v => !v.ok && v.reason === "empty"],
+  ["whitespace / punctuation only", "火", "水", good("  。，！ "), v => !v.ok && v.reason === "empty"],
+  ["echo of an input", "火", "水", good("火"), v => !v.ok && v.reason === "echo"],
+  ["already found from this pair", "女", "子", good("好"), v => !v.ok && v.reason === "duplicate", ["好"]],
+  ["too long (spam)", "火", "水", good("水火不容水火不容"), v => !v.ok && v.reason === "too_long"],
+  ["malformed JSON", "火", "水", '{"result": "汽", "pinyin": ', v => !v.ok && v.reason === "malformed"],
+  ["JSON wrapped in prose is salvaged", "火", "水", 'Sure! {"result":"汽","link_type":"MEANING","explanation":"steam"} hope this helps', v => v.ok && v.result === "汽"],
+  ["not JSON at all", "火", "水", "I think the answer is steam.", v => !v.ok && v.reason === "malformed"],
+  ["result is a number type", "火", "水", J({ result: 42, link_type: "WORD" }), v => !v.ok && v.reason === "empty"],
+  ["quoted / bracketed result is cleaned", "火", "水", good("「汽」"), v => v.ok && v.result === "汽"],
+  ["bogus link_type is replaced", "水", "冷", J({ result: "冰", link_type: "BANANA", explanation: "x" }), v => v.ok && Guardrail.LINKS.includes(v.link)],
+  ["over-long explanation is trimmed", "水", "冷", J({ result: "冰", link_type: "MEANING", explanation: "word ".repeat(200) }), v => v.ok && v.why.length <= 241],
+  ["null response", "火", "水", null, v => !v.ok && v.reason === "malformed"],
+];
+cases.forEach(([name, a, b, raw, check, exclude], i) => {
+  let v; try { v = Guardrail.validate(raw, a, b, exclude || []); } catch (e) { v = { crash: String(e) }; }
+  row("t1", [i + 1, `${esc(name)}<br><code>${a} + ${b}</code>`, `<code>${esc(String(raw).slice(0, 70))}</code>`, `<code>${esc(check.toString().replace(/^v => /, ""))}</code>`, `<code>${esc(J(v)).slice(0, 140)}</code>`], !!(v && !v.crash && check(v)));
+});
+
+// ---------- 1b. sentence judge + example guardrails ----------
+const jcases = [
+  ["judge: valid grade passes through", J({ grammatical: true, score: 4, translation: "I love you", correction: "我爱你", matches_prompt: true, feedback: "nice" }), "我爱你。", v => v.ok && v.score === 4 && v.grammatical],
+  ["judge: score clamped to 1..5", J({ grammatical: true, score: 99, translation: "x", correction: "", matches_prompt: true, feedback: "" }), "我爱你", v => v.ok && v.score === 5],
+  ["judge: ungrammatical caps score at 2", J({ grammatical: false, score: 5, translation: "x", correction: "我爱你", matches_prompt: true, feedback: "" }), "爱我你", v => v.ok && !v.grammatical && v.score <= 2],
+  ["judge: fake-word correction is dropped", J({ grammatical: false, score: 2, translation: "x", correction: "龙火猫水星", matches_prompt: true, feedback: "" }), "爱我你", v => v.ok && v.correction === "" && v.notes.length > 0],
+  ["judge: 'wrong' with no fix is trusted as fine", J({ grammatical: false, score: 2, translation: "x", correction: "我爱你", matches_prompt: true, feedback: "" }), "我爱你", v => v.ok && v.grammatical],
+  ["judge: hanzi stripped from translation", J({ grammatical: true, score: 4, translation: "I 爱 love you", correction: "", matches_prompt: true, feedback: "" }), "我爱你", v => v.ok && !/[\u3400-\u9fff]/.test(v.translation)],
+  ["judge: pinyin in brackets stripped from correction", J({ grammatical: false, score: 2, translation: "x", correction: "我爱你 (Wǒ ài nǐ)", matches_prompt: true, feedback: "" }), "你我爱", v => v.ok && v.correction === "我爱你"],
+  ["judge: non-numeric score rejected", J({ grammatical: true, score: "great", translation: "x", correction: "", matches_prompt: true, feedback: "" }), "我爱你", v => !v.ok],
+  ["judge: garbage rejected", "lol", "我爱你", v => !v.ok && v.reason === "malformed"],
+  ["example: valid sentence accepted", J({ sentence: "我很关心你。", translation: "I care about you." }), "关心", v => v.ok && v.words.includes("关心")],
+  ["example: must contain the word", J({ sentence: "我爱你。", translation: "I love you." }), "关心", v => !v.ok && v.reason === "missing_word"],
+  ["example: invented words rejected", J({ sentence: "关心龘龘龘", translation: "x" }), "关心", v => !v.ok],
+  ["example: English rejected", J({ sentence: "I care", translation: "x" }), "关心", v => !v.ok && v.reason === "non_cjk"],
+  ["segment: real sentence splits into words", null, "我们关心你", () => J(Guardrail.segment("我们关心你")) === J(["我们", "关心", "你"])],
+];
+jcases.forEach(([name, raw, arg, check], i) => {
+  let v; try { v = name.startsWith("example") ? Guardrail.example(raw, arg) : name.startsWith("judge") ? Guardrail.judge(raw, arg, true) : null; } catch (e) { v = { crash: String(e) }; }
+  let ok; try { ok = !(v && v.crash) && !!check(v); } catch { ok = false; }
+  row("t1", [cases.length + i + 1, esc(name), `<code>${esc(String(raw).slice(0, 70))}</code>`, `<code>${esc(check.toString().replace(/^v => /, ""))}</code>`, `<code>${esc(J(v)).slice(0, 140)}</code>`], ok);
+});
+
+// ---------- 1c. journey guardrails ----------
+const vcases = [
+  ["npc: valid reply accepted", () => Guardrail.npcReply(J({ reply_zh: "你好！我很好。", reply_en: "Hi! I'm well.", understood: true, mood: 1 })), v => v.ok && v.zh === "你好！我很好。"],
+  ["npc: pinyin in brackets stripped", () => Guardrail.npcReply(J({ reply_zh: "你好 (nǐ hǎo)", reply_en: "Hi", understood: true, mood: 0 })), v => v.ok && v.zh === "你好"],
+  ["npc: English-only reply rejected", () => Guardrail.npcReply(J({ reply_zh: "Hello there", reply_en: "Hi", understood: true, mood: 0 })), v => !v.ok],
+  ["npc: rambling reply rejected", () => Guardrail.npcReply(J({ reply_zh: "我".repeat(60), reply_en: "x", understood: true, mood: 0 })), v => !v.ok && v.reason === "too_long"],
+  ["npc: mood clamped to -2..2", () => Guardrail.npcReply(J({ reply_zh: "好", reply_en: "ok", understood: true, mood: 99 })), v => v.ok && v.mood === 2],
+  ["buddha: sincerity clamped 0..10", () => Guardrail.persuasion(J({ grammatical: true, polite: true, sincerity: 50, reply_zh: "善", reply_en: "good" })), v => v.ok && v.sincerity === 10],
+  ["buddha: missing score rejected", () => Guardrail.persuasion(J({ grammatical: true, polite: true, reply_zh: "好", reply_en: "ok" })), v => !v.ok],
+  ["choice: AI can't pick outside the list", () => Guardrail.choice(J({ index: 7 }), 3), v => v === 0],
+  ["choice: valid pick kept", () => Guardrail.choice(J({ index: 2 }), 3), v => v === 2],
+  ["wish lookup: dragon → 龙", () => Lexicon.byMeaning("dragon"), v => v[0] === "龙"],
+  ["wish lookup: explicit words never granted", () => Lexicon.byMeaning("porn").concat(Lexicon.byMeaning("prostitute")), v => v.length === 0],
+  ["wish lookup: nonsense gives nothing", () => Lexicon.byMeaning("qwzx"), v => v.length === 0],
+];
+vcases.forEach(([name, run, check], i) => {
+  let v; try { v = run(); } catch (e) { v = { crash: String(e) }; }
+  let ok; try { ok = !(v && v.crash) && !!check(v); } catch { ok = false; }
+  row("t1", [cases.length + jcases.length + i + 1, esc(name), "", `<code>${esc(check.toString().replace(/^v => /, ""))}</code>`, `<code>${esc(J(v)).slice(0, 140)}</code>`], ok);
+});
+
+// ---------- 2. engine invariants ----------
+localStorage.removeItem("hf.test.save");
+Engine.load(); Engine.reset();
+(async () => {
+  // AI forced offline so we test the fallback path
+  const t2 = (name, exp, got, ok) => row("t2", [document.getElementById("t2").rows.length, esc(name), `<code>${esc(exp)}</code>`, `<code>${esc(got)}</code>`], ok);
+  t2("dictionary loaded", "> 100,000 words", Lexicon.size(), Lexicon.size() > 100000);
+  t2("every starter is a real word", "all in CC-CEDICT", STARTERS.filter(s => !Lexicon.has(s)).join(",") || "ok", STARTERS.every(s => Lexicon.has(s)));
+  const badRecipes = Object.entries(RECIPES).flatMap(([k, l]) => l.map(([r]) => r)).filter(r => !Lexicon.has(r));
+  t2("every recorded recipe result is a real word", "0 invalid", badRecipes.length, badRecipes.length === 0);
+  const unreachable = PUZZLES.filter(p => !Engine.plan(p.t));
+  t2("every quest target is reachable from starters", "0 unreachable", unreachable.map(p => p.t).join(",") || 0, unreachable.length === 0);
+  let r = await Engine.fuse("日", "月");
+  t2("日 + 月 (offline)", "new 明 FORM", `${r.kind} ${r.item} ${r.type}`, r.kind === "new" && r.item === "明" && r.type === "FORM");
+  r = await Engine.fuse("月", "日");
+  t2("same pair, reversed order", "known 明", `${r.kind} ${r.item}`, r.kind === "known" && r.item === "明");
+  r = await Engine.fuse("女", "子"); const r2 = await Engine.fuse("子", "女");
+  t2("pair with several secrets gives a new one each time", "好 then 女子/子女", `${r.item} then ${r2.item}`, r.item === "好" && r2.kind === "new" && r2.item !== "好");
+  r = await Engine.fuse("心", "土");
+  t2("unknown pair while AI offline → fizzle, no crash", "fizzle offline", `${r.kind} ${r.reason}`, r.kind === "fizzle" && r.reason === "offline");
+  r = Engine.split("明");
+  t2("split 明", "日 + 月", r.parts?.map(p => p.item).join(" + "), r.kind === "split" && r.parts.map(p => p.item).join("") === "日月");
+  r = Engine.split("人");
+  t2("split a root character", "unsplittable", r.kind, r.kind === "unsplittable");
+  r = Engine.split("好");
+  t2("split 好 → known parts are not double-counted", "0 new", r.parts.filter(p => p.isNew).length, r.parts.every(p => !p.isNew));
+  const before = Engine.all().length;
+  await Promise.all([Engine.fuse("木", "木"), Engine.fuse("木", "木"), Engine.fuse("木", "木")]);
+  t2("rapid triple-fuse of same pair adds item once", `${before + 1} items`, Engine.all().length, Engine.all().length === before + 1);
+  const plan = Engine.plan("森");
+  t2("hint planner finds a path to 森", "steps ending in 森", plan?.map(s => s.result).join("→"), plan && plan[plan.length - 1].result === "森");
+  // new paths: a known word reached from a different pair (AI answer injected so it works offline)
+  Engine.state.aiCache["土|心"] = [{ r: "明", type: "MEANING", why: "test" }];
+  r = await Engine.fuse("心", "土");
+  t2("known word from a NEW pair → new path (+XP, graph edge)", "route 明, 2 ways", `${r.kind} ${r.item} ${r.paths}`, r.kind === "route" && r.item === "明" && r.paths === 2 && Engine.edges().some(e => e.alt && e.to === "明" && e.from === "心"));
+  r = await Engine.fuse("土", "心");
+  t2("same new path again → just known", "known", r.kind, r.kind === "known");
+  // flashcards
+  const q0 = Engine.cardQueue();
+  t2("every discovered item is a flashcard", `${Engine.all().length} new`, q0.fresh.length, q0.fresh.length === Engine.all().length && q0.due.length === 0);
+  const c1 = Engine.review("明", 2), c2 = Engine.review("明", 2);
+  t2("Good moves a card up a box; reviewing early gives no XP", "box 1 → 2, 2nd xp 0", `box ${c1.box} → ${c2.box}, xp ${c1.xp}/${c2.xp}`, c1.box === 1 && c2.box === 2 && c1.xp > 0 && c2.xp === 0);
+  const c3 = Engine.review("明", 0);
+  t2("Again resets to box 0", "box 0", c3.box, c3.box === 0);
+  // sentence challenges
+  const allowed = new Set(GLUE);
+  const badRefs = SENTENCES.filter(ch => !ch.refs.some(ref => { const seg = Guardrail.segment(ref); return seg && ref.includes(ch.need.join("").slice(0, 1)); }));
+  t2("every challenge answer is made of dictionary words", "0 invalid", badRefs.map(c => c.en).join(" | ") || 0, badRefs.length === 0);
+  const unreach = [...new Set(SENTENCES.flatMap(ch => ch.need))].filter(w => !Engine.has(w) && !Engine.plan(w));
+  t2("every word a challenge needs can be forged", "0 unreachable", unreach.join(",") || 0, unreach.length === 0);
+  const buildable = SENTENCES.filter(ch => !ch.refs.some(ref => {
+    // can the reference be tiled with glue + needed words (+ single chars of them)?
+    const pieces = [...allowed, ...ch.need]; const ok = (s) => !s || pieces.some(p => s.startsWith(p) && ok(s.slice(p.length)));
+    return ok(ref);
+  }));
+  t2("every challenge has an answer buildable from glue + its needed words", "0 unbuildable", buildable.map(c => c.en).join(" | ") || 0, buildable.length === 0);
+  // journey data
+  const badNpc = NPCS.flatMap(n => n.quests.filter(q => !QUESTS[q] || QUESTS[q].npc !== n.id));
+  t2("every NPC quest exists and points back to its NPC", "0 broken", badNpc.join(",") || 0, badNpc.length === 0);
+  const unsolvable = Object.entries(QUESTS).filter(([id, q]) => !q.steps.every(st => {
+    if (st.type === "own") return Engine.has(st.word) || !!Engine.plan(st.word);
+    if (st.type === "say") return st.refs.every(r => Guardrail.segment(r)) && st.need.every(w => Engine.has(w) || Engine.plan(w));
+    if (st.type === "read") return st.pages.length > 0;
+    if (st.type === "give") return Object.keys(RECIPES).length && [...new Set([...(st.accept || []), ...Lexicon.byMeaning((st.meanings || [""])[0], 20)])].some(w => (Engine.has(w) || Engine.plan(w)) && Talk_giveOk(st, w));
+    return false;
+  })).map(([id]) => id);
+  function Talk_giveOk(step, w) { if (step.accept?.includes(w)) return true; if (step.contains && w.includes(step.contains)) return true; const g = Lexicon.get(w)?.g.toLowerCase() || ""; return (step.meanings || []).some(m => new RegExp(`\b${m}s?\b`).test(g)); }
+  t2("every quest can be finished with forgeable words", "0 unsolvable", unsolvable.join(",") || 0, unsolvable.length === 0);
+  const badLines = NPCS.flatMap(n => [n.hello[0]]).concat(Object.values(QUESTS).flatMap(q => [q.done[0], ...q.steps.map(s => s.prompt[0])])).concat(Object.values(OFFLINE_TALK).map(l => l[0])).concat(Object.values(QUESTS).flatMap(q => q.steps.flatMap(s => (s.pages || []).map(p => p[0]))))
+    .concat(CHAPTERS.flatMap(c => [...c.intro.map(p => p[0]), c.outro[0]]))
+    .filter(z => !Guardrail.line(z, "x").ok && !/阿弥陀佛/.test(z));
+  t2("all hand-written NPC lines pass the same guardrail as AI lines", "0 failing", badLines.join(" | ") || 0, badLines.length === 0);
+  // story chapters
+  t2("6 chapters, HSK 1 → 6, each with new roots", "6 chapters", CHAPTERS.map(c => `${c.hsk}:${[...c.roots].length}`).join(" "), CHAPTERS.length === 6 && CHAPTERS.every((c, i) => c.hsk === i + 1 && [...c.roots].length >= 20 && [...c.roots].every(r => Lexicon.has(r))));
+  const before0 = Engine.reachable().size;
+  const added = Engine.grantRoots([...CHAPTERS[0].roots], "阿福", 1);
+  t2("chapter 1 roots are added as common ROOT items (no fake legendaries)", "ROOT + common", `${added.length} added, ${Engine.info(added[0]).type}, ${Lexicon.rarity(added[0])}`, added.length > 20 && Engine.info(added[0]).type === "ROOT" && added.every(r => Lexicon.rarity(r) === "common"));
+  const hsk1 = Object.keys(HSK_LEVEL).filter(w => HSK_LEVEL[w] === 1), reach1 = Engine.reachable();
+  const cov1 = hsk1.filter(w => reach1.has(w)).length / hsk1.length;
+  t2("chapter 1 roots make most of HSK 1 forgeable", "≥ 55%", `${Math.round(cov1 * 100)}% (was ${before0} reachable items)`, cov1 >= 0.55);
+  CHAPTERS.slice(1).forEach(c => Engine.grantRoots([...c.roots], "阿福", c.n));
+  const reachAll = Engine.reachable(), covs = [1, 2, 3, 4, 5, 6].map(l => { const ws = Object.keys(HSK_LEVEL).filter(w => HSK_LEVEL[w] === l); return Math.round(100 * ws.filter(w => reachAll.has(w)).length / ws.length); });
+  t2("after all chapters, every HSK level is mostly forgeable", "each ≥ 70%", covs.map((c, i) => `HSK${i + 1}:${c}%`).join(" "), covs.every(c => c >= 70));
+  const goalsOk = CHAPTERS.every(c => Object.keys(HSK_LEVEL).filter(w => HSK_LEVEL[w] === c.hsk && reachAll.has(w)).length >= c.goal * 3);
+  t2("chapter goals are reachable with plenty of slack", "forgeable ≥ 3× goal", goalsOk, goalsOk);
+  const deck = Engine.cardQueue();
+  t2("root components that aren't HSK words stay out of the flashcard deck", "no 囗", deck.fresh.includes("囗"), !deck.fresh.includes("囗") && Engine.has("囗"));
+  const planW = [...reachAll].find(w => HSK_LEVEL[w] === 2 && !Engine.has(w));
+  const pl = Engine.plan(planW);
+  t2("book: every 'forgeable now' word has a real plan", `plan for ${planW}`, pl ? pl.map(s => s.result).join("→") : "null", !!pl && pl[pl.length - 1].result === planW);
+  const g1 = Engine.grant("龙", "佛", "test");
+  t2("Buddha gift: grants a real word as GIFT", "new 龙 GIFT", `${g1.kind} ${g1.item} ${g1.type}`, g1.kind === "new" && Engine.info("龙").type === "GIFT" && Engine.info("龙").giver === "佛");
+  t2("gifts can't be fake words", "invalid", Engine.grant("龙火猫", "佛", "x").kind, Engine.grant("龙火猫", "佛", "x").kind === "invalid");
+  const sv = Engine.exportSave(); Engine.reset(); Engine.importSave(sv);
+  t2("export → import round-trips the save", "明 kept, path kept", `${Engine.has("明")} ${Engine.routesOf("明").length}`, Engine.has("明") && Engine.routesOf("明").length === 1);
+  let threw = false; try { Engine.importSave('{"state":{"discovered":{"FAKEWORD":{}}}}'); } catch { threw = true; }
+  t2("importing a tampered save is refused", "throws", threw, threw && Engine.has("明"));
+  Engine.reset(); localStorage.removeItem("hf.test.save");
+
+  // ---------- 3. live AI ----------
+  const st = await Ollama.probe();
+  if (!st.online) { row("t3", ["–", "Ollama not running at localhost:11434", "Start Ollama and reload to run live tests"], null); }
+  else {
+    for (const [s, tgt] of [["我爱你。", "I love you."], ["你我爱。", "I love you."]]) {
+      const j = await Ollama.judge(s, tgt);
+      const okj = j.ok ? (s === "我爱你。" ? j.grammatical && j.score >= 3 : !(j.grammatical && j.score >= 4 && j.matches)) : false;
+      row("t3", [document.getElementById("t3").rows.length, `judge “${s}” <span class="skip">(${st.model})</span>`, `<code>${esc(J(j)).slice(0, 200)}</code>`], okj);
+    }
+    const ex = await Ollama.example("关心");
+    row("t3", [document.getElementById("t3").rows.length, `example for 关心 <span class="skip">(${st.model})</span>`, `<code>${esc(J(ex)).slice(0, 200)}</code>`], !!ex && (ex.ok ? ex.sentence.includes("关心") : true));
+    for (const [a, b] of [["水", "冷"], ["龙", "火"], ["电", "人"]]) {
+      const logs = [];
+      const res = await Ollama.fuse(a, b, [], l => logs.push(l));
+      const detail = logs.map(l => `try ${l.attempt + 1}: <code>${esc(String(l.raw).slice(0, 90))}</code> → <b>${l.verdict.ok ? "accept " + l.verdict.result + " (" + l.verdict.link + ")" : "reject: " + l.verdict.reason + " (" + esc(l.verdict.detail || "") + ")"}</b>`).join("<br>");
+      const ok = res.ok ? Lexicon.has(res.result) : ["not_a_word", "echo", "non_cjk", "duplicate", "too_long", "empty", "malformed"].includes(res.reason);
+      row("t3", [document.getElementById("t3").rows.length, `${a} + ${b} <span class="skip">(${st.model})</span>`, detail || esc(J(res))], ok);
+    }
+  }
+  document.getElementById("summary").innerHTML = `<span class="pass">${pass} passed</span> · <span class="${fail ? "fail" : "skip"}">${fail} failed</span> · <span class="skip">${skip} skipped</span>`;
+  document.title = `${fail ? "✗" : "✓"} ${pass}/${pass + fail} · Guardrail Tests`;
+})();
+</script>
+</body>
+</html>

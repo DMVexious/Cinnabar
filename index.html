@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>字炉 Hanzi Forge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="css/style.css?v=5">
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<!-- ===== Title screen ===== -->
+<section id="title" class="screen active">
+  <div class="title-inner">
+    <div class="title-seal">炉</div>
+    <h1 class="title-hanzi"><span>字</span><span>炉</span></h1>
+    <p class="title-en">HANZI&nbsp;FORGE</p>
+    <p class="title-tag">Fuse characters. Split them apart. Watch the language grow.</p>
+    <button id="btn-start" class="btn-primary">点火 · Ignite the Forge</button>
+    <div id="title-ai" class="title-ai">checking local AI…</div>
+    <div class="title-how">
+      <div><b>Drag</b> a tile onto another to <b>fuse</b> 合</div>
+      <div><b>Double-click</b> a tile to <b>split</b> 拆</div>
+      <div><b>Right-click</b> any tile to open its <b>codex</b> 典</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Game ===== -->
+<section id="game" class="screen">
+  <header id="hud">
+    <div class="brand"><span class="brand-zh">字炉</span><span class="brand-en">HANZI FORGE</span></div>
+    <div class="level">
+      <div class="lv-badge"><span id="lv-num">1</span><small>LV</small></div>
+      <div class="xp"><div class="xp-fill" id="xp-fill"></div><span id="xp-text">0 / 100</span></div>
+    </div>
+    <div class="stat"><span id="disc-count">0</span><small>discovered</small></div>
+    <div class="combo" id="combo"><span class="combo-x">×<b id="combo-num">1</b></span><div class="combo-bar"><div id="combo-fill"></div></div><small>combo</small></div>
+    <div class="spacer"></div>
+    <nav class="views">
+      <button class="view-btn active" data-view="forge">合 <span class="vb-en">Forge</span></button>
+      <button class="view-btn" data-view="adv">旅 <span class="vb-en">Journey</span></button>
+      <button class="view-btn" data-view="loom">句 <span class="vb-en">Sentences</span></button>
+      <button class="view-btn" data-view="cards">卡 <span class="vb-en">Cards</span> <b id="cards-due" class="due"></b></button>
+      <button class="view-btn" data-view="graph">星 <span class="vb-en">Constellation</span></button>
+    </nav>
+    <div id="ai-pill" class="ai-pill off" title="Local AI status"><i></i><span>AI offline</span></div>
+    <button id="btn-book" class="icon-btn book-btn" title="HSK Book (B)">书</button>
+    <button id="btn-sound" class="icon-btn" title="Sound">♪</button>
+    <button id="btn-menu" class="icon-btn" title="Menu">☰</button>
+  </header>
+
+  <main id="views">
+    <!-- Forge view -->
+    <div id="forge-view" class="view active">
+      <div id="board">
+        <div class="board-grid"></div>
+        <div id="board-hint">Drag one tile onto another</div>
+      </div>
+      <aside id="inventory">
+        <div class="inv-head">
+          <input id="inv-search" type="search" placeholder="Search 字 / pinyin / meaning" autocomplete="off">
+          <div class="inv-sort">
+            <button data-sort="new" class="active">New</button>
+            <button data-sort="rarity">Rarity</button>
+            <button data-sort="pinyin">A–Z</button>
+          </div>
+        </div>
+        <div class="inv-len" title="Filter by number of characters">
+          <button data-len="0" class="active">All <i></i></button>
+          <button data-len="1">1字 <i></i></button>
+          <button data-len="2">2字 <i></i></button>
+          <button data-len="3">3字 <i></i></button>
+          <button data-len="4">4+字 <i></i></button>
+        </div>
+        <div id="inv-grid"></div>
+        <div class="inv-foot">
+          <button id="btn-clear" class="btn-ghost">Clear board</button>
+          <button id="btn-tidy" class="btn-ghost">Starters</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Journey view -->
+    <div id="adv-view" class="view">
+      <canvas id="world"></canvas>
+      <div class="adv-hud">
+        <div class="adv-res">
+          <span title="Incense: offer it to the Buddha to ask for a word">香 <b id="adv-incense">0</b></span>
+          <span title="Lesson credits: spend them with the teacher to learn new words">课 <b id="adv-credits">0</b></span>
+        </div>
+        <div class="adv-log" id="adv-log"></div>
+      </div>
+      <div class="adv-help">WASD / arrows to walk · Shift to run · E / Space to talk · Esc to leave a conversation</div>
+      <div id="talk" class="talk">
+        <div class="talk-card">
+          <canvas id="talk-portrait" width="120" height="160"></canvas>
+          <div class="talk-body">
+            <div class="talk-name" id="talk-name"></div>
+            <div class="talk-line"><div class="talk-zh" id="talk-zh"></div><button class="icon-btn small" id="talk-replay" title="Hear it again">🔊</button></div>
+            <div class="talk-py" id="talk-py"></div>
+            <div class="talk-en" id="talk-en"></div>
+            <div class="talk-you" id="talk-you"></div>
+            <div class="talk-opts" id="talk-opts"></div>
+            <div class="talk-compose" id="talk-compose">
+              <div class="talk-target" id="talk-target"></div>
+              <div class="talk-strip" id="talk-strip"></div>
+              <div class="talk-actions">
+                <button class="btn-ghost small" id="talk-undo">⌫ Undo</button>
+                <button class="btn-ghost small" id="talk-clear">Clear</button>
+                <button class="btn-primary small" id="talk-send">说 Say it <kbd>Enter</kbd></button>
+              </div>
+              <div class="talk-pal-head">
+                <input id="talk-search" type="search" placeholder="Search your words" autocomplete="off">
+                <div class="inv-len talk-len"><button data-len="0" class="active">All</button><button data-len="1">1字</button><button data-len="2">2字</button><button data-len="3">3字</button><button data-len="4">4+字</button></div>
+              </div>
+              <div class="talk-pal" id="talk-pal"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sentence Loom view -->
+    <div id="loom-view" class="view">
+      <div class="loom-main">
+        <div class="loom-modes">
+          <button class="active" data-mode="challenge">课 Challenges</button>
+          <button data-mode="free">织 Free weave</button>
+          <span class="loom-progress" id="loom-progress"></span>
+        </div>
+        <div class="loom-prompt" id="loom-prompt"></div>
+        <div class="loom-strip-wrap">
+          <div id="loom-strip" class="loom-strip"></div>
+          <div class="loom-thread"></div>
+        </div>
+        <div class="loom-actions">
+          <button id="loom-say" class="btn-ghost" title="Hear it">🔊 Listen</button>
+          <button id="loom-undo" class="btn-ghost" title="Backspace">⌫ Undo</button>
+          <button id="loom-clear" class="btn-ghost">Clear</button>
+          <button id="loom-weave" class="btn-primary small">织 Weave <kbd>Enter</kbd></button>
+        </div>
+        <div id="loom-result" class="loom-result"></div>
+        <div class="loom-journal"><h4>句集 Your sentences</h4><div id="loom-log"></div></div>
+      </div>
+      <aside class="loom-side">
+        <div class="inv-head">
+          <input id="loom-search" type="search" placeholder="Search your words" autocomplete="off">
+          <div class="inv-len loom-len">
+            <button data-len="0" class="active">All</button><button data-len="1">1字</button><button data-len="2">2字</button><button data-len="3">3字</button><button data-len="4">4+字</button>
+          </div>
+        </div>
+        <h5>Grammar words <small>always free</small></h5>
+        <div id="loom-glue" class="loom-grid"></div>
+        <h5>Your forged words <small>click to add · right-click for codex</small></h5>
+        <div id="loom-words" class="loom-grid"></div>
+      </aside>
+    </div>
+
+    <!-- Flashcards view -->
+    <div id="cards-view" class="view">
+      <div class="cards-main">
+        <div class="cards-top">
+          <div class="cards-modes">
+            <button class="active" data-mode="read">字→义 Read</button>
+            <button data-mode="recall">义→字 Recall</button>
+            <button data-mode="listen">音→字 Listen</button>
+          </div>
+          <div class="inv-len cards-len">
+            <button data-len="0" class="active">All</button><button data-len="1">1字</button><button data-len="2">2字</button><button data-len="3">3+字</button>
+          </div>
+          <div class="cards-stats" id="cards-stats"></div>
+        </div>
+        <div class="card-stage">
+          <div class="card" id="card">
+            <div class="card-face card-front" id="card-front"></div>
+            <div class="card-face card-back" id="card-back"></div>
+          </div>
+        </div>
+        <div class="card-hint" id="card-hint">Space / click to flip</div>
+        <div class="card-grades" id="card-grades">
+          <button data-g="0" class="g-again">Again <kbd>1</kbd></button>
+          <button data-g="1" class="g-hard">Hard <kbd>2</kbd></button>
+          <button data-g="2" class="g-good">Good <kbd>3</kbd></button>
+          <button data-g="3" class="g-easy">Easy <kbd>4</kbd></button>
+        </div>
+        <div class="card-boxes" id="card-boxes"></div>
+      </div>
+    </div>
+
+    <!-- Constellation view -->
+    <div id="graph-view" class="view">
+      <canvas id="graph"></canvas>
+      <div class="graph-legend">
+        <span class="lg form">形 Form</span><span class="lg word">词 Word</span><span class="lg meaning">义 Meaning</span><span class="lg sound">音 Sound</span><span class="lg split">拆 Split</span>
+      </div>
+      <div class="graph-help">scroll to zoom · drag to pan · hover to trace lineage · click to open</div>
+    </div>
+  </main>
+
+  <footer id="quest">
+    <div class="q-label">QUEST</div>
+    <div class="q-target" id="q-target">?</div>
+    <div class="q-info">
+      <div id="q-title">Forge the target</div>
+      <div id="q-sub">par 1 · moves 0</div>
+    </div>
+    <div class="q-stars" id="q-stars">☆☆☆</div>
+    <button id="q-hint" class="btn-ghost">Hint</button>
+    <button id="q-skip" class="btn-ghost">Skip</button>
+  </footer>
+</section>
+
+<!-- ===== Reveal (new discovery) ===== -->
+<div id="reveal" class="overlay">
+  <div class="reveal-card">
+    <div class="reveal-rarity" id="rv-rarity">COMMON</div>
+    <div class="reveal-glyph" id="rv-glyph"></div>
+    <div class="reveal-py" id="rv-py"></div>
+    <div class="reveal-mean" id="rv-mean"></div>
+    <div class="reveal-link" id="rv-link"></div>
+    <div class="reveal-seal" id="rv-seal">新</div>
+  </div>
+</div>
+
+<!-- ===== Codex ===== -->
+<div id="codex" class="overlay">
+  <div class="codex-card">
+    <button class="codex-close" id="cx-close">✕</button>
+    <div class="cx-left">
+      <div class="cx-glyph" id="cx-glyph"></div>
+      <button class="btn-ghost" id="cx-replay">↻ strokes</button>
+    </div>
+    <div class="cx-right">
+      <div class="cx-top"><span class="cx-rarity" id="cx-rarity"></span><span class="cx-hsk" id="cx-hsk"></span></div>
+      <h2 id="cx-word"></h2>
+      <div class="cx-py"><span id="cx-py"></span><button class="icon-btn small" id="cx-say" title="Pronounce">🔊</button></div>
+      <p class="cx-mean" id="cx-mean"></p>
+      <div class="cx-section"><h4>Forged from</h4><div id="cx-from"></div></div>
+      <div class="cx-section"><h4>Why it connects</h4><p id="cx-why"></p></div>
+      <div class="cx-section"><h4>Built from</h4><div id="cx-parts"></div></div>
+      <div class="cx-section"><h4>Leads to</h4><div id="cx-leads"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HSK Book ===== -->
+<div id="book" class="overlay">
+  <div class="book-card">
+    <button class="codex-close" id="book-close">✕</button>
+    <div class="book-head">
+      <h3>书 HSK Book</h3>
+      <div class="book-tabs">
+        <button data-l="1">HSK 1 <i></i></button><button data-l="2">HSK 2 <i></i></button><button data-l="3">HSK 3 <i></i></button>
+        <button data-l="4">HSK 4 <i></i></button><button data-l="5">HSK 5 <i></i></button><button data-l="6">HSK 6 <i></i></button><button data-l="7">7-9 <i></i></button>
+      </div>
+    </div>
+    <div class="book-tools">
+      <div class="book-filter"><button data-f="all" class="active">All</button><button data-f="own">Known</button><button data-f="forge">⚒ Forgeable</button><button data-f="miss">Not yet</button></div>
+      <input id="book-search" type="search" placeholder="Search 字 / pinyin / meaning" autocomplete="off">
+    </div>
+    <div class="book-progress" id="book-progress"></div>
+    <div class="book-body">
+      <div class="book-grid" id="book-grid"></div>
+      <div class="book-detail" id="book-detail"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Menu ===== -->
+<div id="menu" class="overlay">
+  <div class="menu-card">
+    <h3>设置 Settings</h3>
+    <label class="row"><span>Sound effects</span><input type="range" id="vol-sfx" min="0" max="1" step="0.05" value="0.8"></label>
+    <label class="row"><span>Ambient music</span><input type="range" id="vol-music" min="0" max="1" step="0.05" value="0.35"></label>
+    <label class="row"><span>Speak new words aloud</span><input type="checkbox" id="opt-tts" checked></label>
+    <label class="row"><span>Screen shake</span><input type="checkbox" id="opt-shake" checked></label>
+    <label class="row"><span>AI model</span><select id="opt-model"></select></label>
+    <div class="row stats" id="menu-stats"></div>
+    <p class="menu-note">Progress saves automatically in this browser after every move (for the address http://localhost:8765). Export a save file to back it up or move it to another PC.</p>
+    <div class="menu-actions">
+      <a class="btn-ghost" href="tests/guardrail.html" target="_blank">Run guardrail tests</a>
+      <button class="btn-ghost" id="btn-export" title="Download your progress as a file">💾 Export save</button>
+      <button class="btn-ghost" id="btn-import" title="Load a save file">📂 Import save</button>
+      <input type="file" id="file-import" accept=".json,application/json" hidden>
+      <button class="btn-ghost danger" id="btn-reset">Reset progress</button>
+      <button class="btn-primary" id="btn-close-menu">Back</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<canvas id="fx"></canvas>
+
+<script src="data/lexicon.js?v=5"></script>
+<script src="data/recipes.js?v=5"></script>
+<script src="data/sentences.js?v=5"></script>
+<script src="data/world.js?v=5"></script>
+<script src="data/story.js?v=5"></script>
+<script src="js/lexicon.js?v=5"></script>
+<script src="js/audio.js?v=5"></script>
+<script src="js/vfx.js?v=5"></script>
+<script src="js/strokes.js?v=5"></script>
+<script src="js/ollama.js?v=5"></script>
+<script src="js/engine.js?v=5"></script>
+<script src="js/graph.js?v=5"></script>
+<script src="js/ui.js?v=5"></script>
+<script src="js/loom.js?v=5"></script>
+<script src="js/cards.js?v=5"></script>
+<script src="js/world.js?v=5"></script>
+<script src="js/talk.js?v=5"></script>
+<script src="js/book.js?v=5"></script>
+</body>
+</html>

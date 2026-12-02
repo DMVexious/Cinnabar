@@ -1,0 +1,15 @@
+# OS / editor junk
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Python / Node
+__pycache__/
+*.pyc
+node_modules/
+
+# Local exports and saves
+*.save.json
+save-backup*.json
