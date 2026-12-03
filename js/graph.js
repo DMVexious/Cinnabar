@@ -156,14 +156,21 @@ const Graph = (() => {
     cam.z = Math.max(0.25, Math.min(3.5, cam.z * Math.exp(-e.deltaY * 0.0012)));
     const [nx, ny] = toWorld(sx, sy); cam.x += wx - nx; cam.y += wy - ny;
   }, { passive: false });
+  // two-finger pinch zoom on touch screens
+  const pts = new Map(); let pinch = null;
+  const pinchDist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   cv.addEventListener("pointerdown", (e) => {
     const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+    pts.set(e.pointerId, { x: sx, y: sy });
+    if (pts.size === 2) { pinch = { d: pinchDist(), z: cam.z }; drag = null; return; }
     const n = pick(sx, sy);
     drag = { sx, sy, cx: cam.x, cy: cam.y, node: n, moved: false };
     cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing";
   });
   cv.addEventListener("pointermove", (e) => {
     const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: sx, y: sy });
+    if (pinch && pts.size >= 2) { cam.z = Math.max(0.25, Math.min(3.5, pinch.z * pinchDist() / pinch.d)); return; }
     if (drag) {
       if (Math.hypot(sx - drag.sx, sy - drag.sy) > 4) drag.moved = true;
       if (drag.node) { const [wx, wy] = toWorld(sx, sy); drag.node.x = wx; drag.node.y = wy; alpha = Math.max(alpha, 0.3); }
@@ -173,10 +180,13 @@ const Graph = (() => {
     const n = pick(sx, sy);
     if (n !== hover) { hover = n; lineage = computeLineage(n); cv.style.cursor = n ? "pointer" : "grab"; if (n) Sfx.hover(); }
   });
-  cv.addEventListener("pointerup", () => {
-    if (drag && !drag.moved && drag.node) onOpen(drag.node.id);
+  const endPointer = (e, open) => {
+    pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+    if (open && drag && !drag.moved && drag.node) onOpen(drag.node.id);
     drag = null; cv.style.cursor = "grab";
-  });
+  };
+  cv.addEventListener("pointerup", (e) => endPointer(e, true));
+  cv.addEventListener("pointercancel", (e) => endPointer(e, false));
   cv.addEventListener("pointerleave", () => { hover = null; lineage = null; });
 
   return {

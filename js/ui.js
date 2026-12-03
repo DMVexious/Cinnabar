@@ -58,8 +58,10 @@
     const e = Lexicon.get(item), d = Engine.info(item);
     el.className = "tile" + (pop ? " pop" : "") + (fresh ? " new-badge" : "") + (d?.ai ? " ai-made" : "");
     el.dataset.r = Lexicon.rarity(item);
-    el.innerHTML = `<span class="hz">${esc(item)}</span><span class="py">${esc(e?.py || "")}</span>`;
+    el.innerHTML = `<span class="hz" lang="zh-CN">${esc(item)}</span><span class="py">${esc(e?.py || "")}</span>`;
     el.title = e ? `${item} ${e.py} — ${e.g}` : item;
+    el.tabIndex = 0; el.setAttribute("role", "button");
+    el.setAttribute("aria-label", e ? `${item}, ${e.py}, ${e.g}` : item);
     const r = boardRect();
     const t = { el, item, x: Math.max(40, Math.min(r.width - 40, x)), y: Math.max(45, Math.min(r.height - 45, y)) };
     place(t);
@@ -98,6 +100,25 @@
     el.addEventListener("dblclick", () => { if (!t.busy) doSplit(t); });
     el.addEventListener("contextmenu", (e) => { e.preventDefault(); openCodex(t.item); });
     el.addEventListener("pointerenter", () => Sfx.hover());
+    // keyboard: Enter/Space picks a tile up, then Enter on another tile fuses them. S splits, C opens the codex, Delete removes.
+    el.addEventListener("keydown", (e) => {
+      if (t.busy) return;
+      const k = e.key;
+      if (k === "Enter" || k === " ") {
+        e.preventDefault();
+        if (kbSel && kbSel !== t && tiles.has(kbSel)) { const a = kbSel; setKbSel(null); doFuse(a, t); }
+        else setKbSel(kbSel === t ? null : t);
+      } else if (k.toLowerCase() === "s") { e.preventDefault(); setKbSel(null); doSplit(t); }
+      else if (k.toLowerCase() === "c") { e.preventDefault(); openCodex(t.item); }
+      else if (k === "Delete" || k === "Backspace") { e.preventDefault(); setKbSel(null); removeTile(t); Sfx.drop(); }
+      else if (k === "Escape") setKbSel(null);
+    });
+  }
+  let kbSel = null;
+  function setKbSel(t) {
+    kbSel?.el.classList.remove("kb-selected"); kbSel?.el.setAttribute("aria-pressed", "false");
+    kbSel = t;
+    if (t) { t.el.classList.add("kb-selected"); t.el.setAttribute("aria-pressed", "true"); toast(`<b>${esc(t.item)}</b> picked up. Press Enter on another tile to fuse, or Esc to cancel.`); }
   }
 
   let dragState = null;
@@ -122,6 +143,15 @@
       if (target) { target.el.classList.add("target"); Sfx.hoverTarget(); }
     }
   });
+  /** Abort a drag (long-press opened the codex, or the browser took the touch). */
+  function cancelDrag() {
+    if (!dragState) return;
+    const { t, target, fromInv } = dragState;
+    dragState = null;
+    t.el.classList.remove("dragging"); target?.el.classList.remove("target");
+    if (fromInv) removeTile(t, false); else place(t);
+  }
+  addEventListener("pointercancel", cancelDrag);
   addEventListener("pointerup", (e) => {
     if (!dragState) return;
     const { t, target, moved, fromInv } = dragState;
@@ -132,6 +162,12 @@
     const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     if (outside) { removeTile(t); Sfx.drop(); return; }
     if (fromInv && !moved) return;
+    // touch has no double-click: two quick taps on a tile split it
+    if (!fromInv && !moved && e.pointerType !== "mouse") {
+      const now = performance.now();
+      if (t.lastTap && now - t.lastTap < 350) { t.lastTap = 0; place(t); if (!t.busy) doSplit(t); return; }
+      t.lastTap = now;
+    }
     if (target && moved) doFuse(t, target);
     else { place(t); Sfx.drop(); }
   });
@@ -168,7 +204,6 @@
     const [vx, vy] = toViewport(mx, my);
     const vort = Vfx.vortex(vx, vy, "#f2c14e");
     let charging = false;
-    const offThinking = () => {};
     thinkingHook = () => {
       charging = true; Sfx.chargeStart();
       $("#ai-pill").classList.add("busy"); $("#ai-pill span").textContent = "AI forging…";
@@ -176,7 +211,7 @@
     };
     Sfx.chargeStart(); charging = true;
     const [res] = await Promise.all([Engine.fuse(A.item, B.item), sleep(420)]);
-    thinkingHook = offThinking;
+    thinkingHook = () => {};
     if (charging) Sfx.chargeStop();
     vort.stop();
     updateAiPill();
@@ -254,7 +289,8 @@
   }
   let thinkingHook = () => {};
   Engine.on("thinking", (d) => thinkingHook(d));
-  Engine.on("ailog", (l) => console.log("[AI]", l.a, "+", l.b, "attempt", l.attempt + 1, l.verdict.ok ? "ACCEPT" : "REJECT", l.verdict, l.raw));
+  // AI attempt log: only printed when you opt in with  localStorage.setItem("hf.debug", "1")
+  Engine.on("ailog", (l) => { try { if (localStorage.getItem("hf.debug")) console.log("[AI]", l.a, "+", l.b, "attempt", l.attempt + 1, l.verdict.ok ? "ACCEPT" : "REJECT", l.verdict, l.raw); } catch {} });
 
   // ---------------- split ----------------
   function doSplit(t) {
@@ -372,8 +408,8 @@
     if (!steps) return toast("No recorded path from what you own. Explore, or let the AI surprise you.");
     const s = steps[0];
     Engine.state.quest.moves++; renderQuest();
-    if (s.op === "split") { toast(`💡 Try <b>splitting</b> <b>${esc(s.c)}</b> (double-click it)`, "gold"); highlightInv([s.c]); }
-    else { toast(`💡 Try fusing <b>${esc(s.a)}</b> + <b>${esc(s.b)}</b> (${steps.length} step${steps.length > 1 ? "s" : ""} to go)`, "gold"); highlightInv([s.a, s.b]); }
+    if (s.op === "split") { toast(`💡 Try <b>splitting</b> <b>${esc(s.c)}</b> (double-click or double-tap it) · hint cost 1 move`, "gold"); highlightInv([s.c]); }
+    else { toast(`💡 Try fusing <b>${esc(s.a)}</b> + <b>${esc(s.b)}</b> (${steps.length} step${steps.length > 1 ? "s" : ""} to go) · hint cost 1 move`, "gold"); highlightInv([s.a, s.b]); }
   };
   function highlightInv(items) {
     query = ""; $("#inv-search").value = ""; renderInventory();
@@ -397,8 +433,10 @@
       el.className = "inv-tile" + (freshItems.has(w) ? " fresh" : "");
       el.dataset.r = Lexicon.rarity(w); el.dataset.w = w;
       const e = Lexicon.get(w);
-      el.innerHTML = `<span class="hz">${esc(w)}</span><span class="py">${esc(e?.py || "")}</span>`;
+      el.innerHTML = `<span class="hz" lang="zh-CN">${esc(w)}</span><span class="py">${esc(e?.py || "")}</span>`;
       el.title = e ? `${w} ${e.py} — ${e.g}` : w;
+      el.tabIndex = 0; el.setAttribute("role", "button");
+      el.setAttribute("aria-label", e ? `${w}, ${e.py}, ${e.g}. Enter to put it on the board, C for details` : w);
       frag.appendChild(el);
     }
     invGrid.appendChild(frag);
@@ -421,8 +459,13 @@
       cleanup();
       if (!started) { const [x, y] = freeSpot(); makeTile(w, x, y); Sfx.spawn(); const [vx, vy] = toViewport(x, y); Vfx.burst(vx, vy, RCOL[Lexicon.rarity(w)], 12, 3, 2); }
     };
-    const cleanup = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
-    addEventListener("pointermove", move); addEventListener("pointerup", up);
+    const cleanup = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", cleanup); };
+    addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", cleanup);
+  });
+  invGrid.addEventListener("keydown", (e) => {
+    const el = e.target.closest(".inv-tile"); if (!el) return;
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); const [x, y] = freeSpot(); makeTile(el.dataset.w, x, y); Sfx.spawn(); toast(`<b>${esc(el.dataset.w)}</b> added to the board`); }
+    else if (e.key.toLowerCase() === "c") { e.preventDefault(); openCodex(el.dataset.w); }
   });
   invGrid.addEventListener("contextmenu", (e) => { const el = e.target.closest(".inv-tile"); if (el) { e.preventDefault(); openCodex(el.dataset.w); } });
   $$("#inventory .inv-len button").forEach(b => b.onclick = () => { $$("#inventory .inv-len button").forEach(x => x.classList.toggle("active", x === b)); lenFilter = +b.dataset.len; Sfx.ui(); renderInventory(); });
@@ -576,7 +619,7 @@
   });
 
   // shared helpers for other screens (sentence loom, flashcards)
-  window.UI = { reveal: showReveal, toast, say, shake, levelUp, updateHud, openCodex, renderInventory, lenOk, esc, RCOL, LINK, get opts() { return opts; } };
+  window.UI = { cancelDrag, reveal: showReveal, toast, say, shake, levelUp, updateHud, openCodex, renderInventory, lenOk, esc, RCOL, LINK, get opts() { return opts; } };
 
   // ---------------- boot ----------------
   Engine.load();

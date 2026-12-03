@@ -654,6 +654,7 @@ const World = (() => {
     npcScreen(id) { const n = npcs.find(n => n.id === id); return n ? screenOf(n.px, n.py - (id === "buddha" ? 90 : 30)) : { x: innerWidth / 2, y: innerHeight / 2 }; },
     drawChar, LOOKS,
     get active() { return active; },
+    get near() { return near; },
     get player() { return player; },
   };
   function screenOf(wx, wy) { const r = cv.getBoundingClientRect(), hw = VW / zoom / 2, hh = VH / zoom / 2; return { x: r.left + (wx - cam.x + hw) * zoom, y: r.top + (wy - cam.y + hh) * zoom }; }

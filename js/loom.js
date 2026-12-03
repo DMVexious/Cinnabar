@@ -51,7 +51,7 @@ const Loom = (() => {
   function tileHtml(w, glue) {
     const e = Lexicon.get(w), r = glue ? "glue" : Lexicon.rarity(w);
     const needed = mode === "challenge" && window.SENTENCES[ci].need.includes(w);
-    return `<div class="lw${needed ? " needed" : ""}" data-w="${esc(w)}" data-r="${r}" title="${esc(e ? `${w} ${e.py} — ${e.g}` : w)}"><span class="hz">${esc(w)}</span>${e ? `<span class="py">${esc(e.py)}</span>` : ""}</div>`;
+    return `<div class="lw${needed ? " needed" : ""}" data-w="${esc(w)}" data-r="${r}" title="${esc(e ? `${w} ${e.py} — ${e.g}` : w)}"><span class="hz" lang="zh-CN">${esc(w)}</span>${e ? `<span class="py">${esc(e.py)}</span>` : ""}</div>`;
   }
   function renderPalette() {
     $("#loom-glue").innerHTML = window.GLUE.filter(w => !query || IS_PUNCT(w) || Lexicon.matches(w, query)).map(w => tileHtml(w, true)).join("");
@@ -65,7 +65,7 @@ const Loom = (() => {
   function renderStrip(popIndex = -1) {
     strip.innerHTML = tokens.length ? tokens.map((w, i) => {
       const r = GLUE.has(w) ? "glue" : Lexicon.rarity(w), e = IS_PUNCT(w) ? null : Lexicon.get(w);
-      return `<div class="lt${i === popIndex ? " pop" : ""}" data-i="${i}" data-r="${r}"><span class="hz">${esc(w)}</span><span class="py">${esc(e?.py || "")}</span></div>`;
+      return `<div class="lt${i === popIndex ? " pop" : ""}" data-i="${i}" data-r="${r}"><span class="hz" lang="zh-CN">${esc(w)}</span><span class="py">${esc(e?.py || "")}</span></div>`;
     }).join("") : `<div class="loom-empty">Click words on the right to weave them here · drag to reorder · click a word to remove it</div>`;
     $(".loom-thread").style.width = "0";
   }
@@ -193,7 +193,7 @@ const Loom = (() => {
     const seg = Guardrail.segment(c) || [];
     const missing = seg.filter(w => !usable(w));
     // fall back to single characters when a multi-char dictionary word isn't owned but its parts are
-    return `<div class="lr-fix">Try: <b class="hz">${esc(c)}</b> ${missing.length
+    return `<div class="lr-fix">Try: <b class="hz" lang="zh-CN">${esc(c)}</b> ${missing.length
       ? `<span class="lr-miss">needs ${missing.map(w => `<span class="chip locked" data-forge="${esc(w)}">${esc(w)}</span>`).join("")} (forge ${missing.length > 1 ? "them" : "it"} first)</span>`
       : `<button class="btn-ghost small" data-use="${esc(seg.join("|"))}">Use this</button>`}</div>`;
   }
@@ -250,7 +250,7 @@ const Loom = (() => {
   function renderLog() {
     const log = L().log;
     $("#loom-log").innerHTML = log.length ? log.slice(0, 25).map(x => `<div class="ll" data-say="${esc(x.s)}">
-      <span class="hz">${esc(x.s)}</span><span class="ll-tr">${esc(x.tr || "")}</span>
+      <span class="hz" lang="zh-CN">${esc(x.s)}</span><span class="ll-tr">${esc(x.tr || "")}</span>
       <span class="ll-score">${x.un ? "unverified" : "★".repeat(Math.max(1, x.score - 2))}${x.ai ? ' <span class="tag AI">AI</span>' : ""}</span></div>`).join("")
       : `<div class="inv-empty">Sentences you weave are collected here. Click one to hear it.</div>`;
   }

@@ -1,0 +1,143 @@
+/* Hanzi Forge: touch, keyboard focus and phone layout. Loaded after style.css. */
+
+/* ---------- hint wording per input type ---------- */
+.touch-only { display: none; }
+body.touch .touch-only { display: inline; }
+body.touch .mouse-only { display: none; }
+.kb-only { display: none; }
+@media (pointer: fine) { .kb-only { display: block; } }
+body.touch .kb-only { display: none; }
+
+/* ---------- touch behaviour ---------- */
+html, body { height: 100%; height: 100dvh; }
+body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overscroll-behavior: none; }
+#world, #graph, #board { touch-action: none; }
+.inv-tile { touch-action: pan-y; -webkit-touch-callout: none; }
+.lw, .tile { -webkit-touch-callout: none; }
+input, select { user-select: text; -webkit-user-select: text; }
+
+/* ---------- keyboard focus ---------- */
+.tile:focus-visible, .inv-tile:focus-visible, .lw:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 2px solid var(--gold); outline-offset: 2px;
+}
+.tile.kb-selected { box-shadow: 0 0 0 3px var(--gold), 0 0 28px rgba(242,193,78,.6); transform: scale(1.06); }
+#q-hint small { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-left: 4px; }
+
+/* ---------- Journey controls (touch only) ---------- */
+#joy, #joy-talk, #joy-run { display: none; }
+body.touch[data-view="adv"]:not(.talking) #joy { display: block; }
+body.touch[data-view="adv"]:not(.talking) #joy-talk,
+body.touch[data-view="adv"]:not(.talking) #joy-run { display: flex; }
+body.touch .adv-help { display: none; }
+#joy { position: absolute; left: max(20px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%; z-index: 4; touch-action: none;
+  background: radial-gradient(circle, rgba(239,230,210,.06), rgba(239,230,210,.14)); border: 1px solid rgba(239,230,210,.3); backdrop-filter: blur(3px); }
+#joy-knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(242,193,78,.55); border: 1px solid var(--gold); box-shadow: 0 0 14px rgba(242,193,78,.4); pointer-events: none; }
+#joy-talk, #joy-run { position: absolute; z-index: 4; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid rgba(239,230,210,.35); background: rgba(7,8,12,.7); color: var(--paper); font-family: var(--hz); touch-action: manipulation; }
+#joy-talk { right: max(22px, env(safe-area-inset-right)); bottom: max(30px, env(safe-area-inset-bottom)); width: 84px; height: 84px; font-size: 24px; }
+#joy-run { right: max(114px, calc(env(safe-area-inset-right) + 92px)); bottom: max(26px, env(safe-area-inset-bottom)); width: 58px; height: 58px; font-size: 18px; }
+#joy-talk small, #joy-run small { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+#joy-talk.ready { border-color: var(--gold); box-shadow: 0 0 22px rgba(242,193,78,.6); animation: blink 1.2s infinite; }
+#joy-run.on { background: rgba(242,193,78,.4); border-color: var(--gold); }
+
+/* ---------- phones and small tablets (portrait) ---------- */
+@media (max-width: 760px) and (min-height: 521px) {
+  #hud { flex-wrap: wrap; gap: 6px 10px; padding: 6px 10px; }
+  #hud .brand, #hud .stat, #hud .combo { display: none; }
+  .xp { width: 84px; }
+  #hud .spacer { flex: 1 1 0; min-width: 0; }
+  .icon-btn { width: 40px; height: 40px; }
+  .views { order: 10; width: 100%; justify-content: space-between; }
+  .views .view-btn { flex: 1; min-height: 40px; padding: 4px 0; text-align: center; font-size: 20px; }
+  .ai-pill { padding: 6px 8px; }
+
+  #toasts { top: 112px; max-width: 92vw; }
+  .toast { font-size: 12px; padding: 7px 12px; text-align: center; }
+
+  /* Forge: board on top, word list underneath */
+  #forge-view.active { flex-direction: column; }
+  #inventory { width: 100%; height: 40%; border-left: 0; border-top: 1px solid var(--line); }
+  #inventory .inv-head { padding: 8px 10px; gap: 6px; }
+  #inventory .inv-len { padding: 6px 10px 0; }
+  #inv-grid { padding: 8px 10px; gap: 6px; }
+  #board-hint { font-size: 10px; bottom: 8px; }
+  .inv-foot { padding: 6px 10px; }
+
+  #quest { padding: 6px 10px; gap: 10px; }
+  .q-label { display: none; }
+  .q-target { font-size: 28px; min-width: 48px; height: 44px; }
+  .q-info { flex: 1; min-width: 0; }
+  #q-title { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #q-sub { font-size: 10px; }
+  #q-hint small { display: none; }
+  #quest .btn-ghost { padding: 8px 10px; }
+
+  /* Sentences */
+  #loom-view.active { flex-direction: column; }
+  .loom-main { flex: 1 1 0; min-height: 0; padding: 10px 12px; gap: 10px; }
+  .loom-side { width: 100%; flex: 0 0 42%; border-left: 0; border-top: 1px solid var(--line); }
+  .loom-actions { flex-wrap: wrap; }
+  .loom-journal { display: none; }
+
+  /* Cards */
+  .cards-main { padding: 10px 12px; gap: 10px; }
+  .card-stage { height: min(340px, 46dvh); }
+  .card-grades { gap: 6px; width: 100%; }
+  .card-grades button { flex: 1; min-width: 0; padding: 12px 4px; }
+  .card-boxes { display: none; }
+
+  /* Journey */
+  .adv-hud { max-width: min(250px, 62vw); top: 8px; left: 8px; }
+  .adv-log { max-height: 26vh; overflow-y: auto; font-size: 11px; }
+  .talk { padding: 0 6px 6px; }
+  .talk-card { flex-direction: column; max-height: 86dvh; overflow-y: auto; padding: 12px; gap: 8px; }
+  .talk-zh { font-size: 22px; }
+  .talk-pal { max-height: 22vh; }
+  .talk-pal-head { flex-wrap: wrap; }
+  .talk-len { width: 100%; }
+  .talk-opts button, .talk-opts .btn-ghost, .talk-opts .btn-primary { padding: 10px 12px; }
+
+  /* Constellation */
+  .graph-legend { gap: 8px; flex-wrap: wrap; left: 8px; right: 8px; top: 8px; }
+  .graph-help { font-size: 10px; width: 92%; text-align: center; }
+
+  /* Overlays */
+  .codex-card { flex-direction: column; gap: 14px; padding: 18px; width: 96vw; max-height: 92dvh; }
+  .cx-glyph svg, .cx-glyph .fallback { max-width: 55vw; }
+  .reveal-glyph svg { width: 150px; height: 150px; }
+  .reveal-glyph .fallback { font-size: 120px; }
+  .book-card { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; padding: 12px; }
+  .book-head { gap: 8px; padding-right: 44px; }
+  .book-head h3 { font-size: 22px; }
+  .book-tabs { flex-wrap: wrap; }
+  .book-tools { flex-wrap: wrap; }
+  .book-body { flex-direction: column; }
+  .book-detail { width: auto; max-height: 40%; border-left: 0; border-top: 1px solid var(--line); padding: 10px 0 0; }
+  .menu-card { padding: 16px; }
+
+  /* Title */
+  .title-seal { right: -6px; width: 44px; height: 44px; font-size: 30px; }
+  .title-en { letter-spacing: .5em; }
+  .title-tag { padding: 0 16px; text-align: center; }
+  .title-how { gap: 10px 18px; padding: 0 16px; }
+}
+
+/* ---------- phones held sideways ---------- */
+@media (max-height: 520px) {
+  #hud { padding: 4px 10px; gap: 8px; }
+  .icon-btn { width: 34px; height: 34px; }
+  .views .view-btn { min-height: 32px; }
+  #quest { padding: 4px 10px; }
+  .q-label { display: none; }
+  .q-target { font-size: 22px; height: 34px; min-width: 40px; }
+  #inventory { width: 38%; min-width: 220px; }
+  #hud .brand, #hud .stat { display: none; }
+  .adv-help { display: none; }
+  .talk-card { max-height: 92dvh; overflow-y: auto; }
+  #talk-portrait { display: none; }
+  .card-stage { height: 52dvh; }
+  .reveal-glyph svg { width: 120px; height: 120px; }
+  #joy { width: 108px; height: 108px; bottom: 14px; }
+  #joy-talk { bottom: 16px; width: 72px; height: 72px; }
+  #joy-run { bottom: 12px; }
+  .adv-hud { display: none; }
+}

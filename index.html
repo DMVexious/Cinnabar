@@ -2,11 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080c">
 <title>字炉 Hanzi Forge</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap">
 <link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/mobile.css?v=1">
 </head>
 <body>
 <canvas id="bg"></canvas>
@@ -15,15 +17,16 @@
 <section id="title" class="screen active">
   <div class="title-inner">
     <div class="title-seal">炉</div>
-    <h1 class="title-hanzi"><span>字</span><span>炉</span></h1>
+    <h1 class="title-hanzi" lang="zh-CN" aria-label="Zi Lu"><span>字</span><span>炉</span></h1>
     <p class="title-en">HANZI&nbsp;FORGE</p>
     <p class="title-tag">Fuse characters. Split them apart. Watch the language grow.</p>
     <button id="btn-start" class="btn-primary">点火 · Ignite the Forge</button>
     <div id="title-ai" class="title-ai">checking local AI…</div>
     <div class="title-how">
       <div><b>Drag</b> a tile onto another to <b>fuse</b> 合</div>
-      <div><b>Double-click</b> a tile to <b>split</b> 拆</div>
-      <div><b>Right-click</b> any tile to open its <b>codex</b> 典</div>
+      <div><b class="mouse-only">Double-click</b><b class="touch-only">Double-tap</b> a tile to <b>split</b> 拆</div>
+      <div><b class="mouse-only">Right-click</b><b class="touch-only">Long-press</b> any tile to open its <b>codex</b> 典</div>
+      <div class="kb-only"><b>Tab</b> to a tile, <b>Enter</b> to pick up and fuse, <b>S</b> split, <b>C</b> codex</div>
     </div>
   </div>
 </section>
@@ -39,23 +42,23 @@
     <div class="stat"><span id="disc-count">0</span><small>discovered</small></div>
     <div class="combo" id="combo"><span class="combo-x">×<b id="combo-num">1</b></span><div class="combo-bar"><div id="combo-fill"></div></div><small>combo</small></div>
     <div class="spacer"></div>
-    <nav class="views">
-      <button class="view-btn active" data-view="forge">合 <span class="vb-en">Forge</span></button>
-      <button class="view-btn" data-view="adv">旅 <span class="vb-en">Journey</span></button>
-      <button class="view-btn" data-view="loom">句 <span class="vb-en">Sentences</span></button>
-      <button class="view-btn" data-view="cards">卡 <span class="vb-en">Cards</span> <b id="cards-due" class="due"></b></button>
-      <button class="view-btn" data-view="graph">星 <span class="vb-en">Constellation</span></button>
+    <nav class="views" aria-label="Screens">
+      <button class="view-btn active" data-view="forge" aria-label="Forge">合 <span class="vb-en">Forge</span></button>
+      <button class="view-btn" data-view="adv" aria-label="Journey">旅 <span class="vb-en">Journey</span></button>
+      <button class="view-btn" data-view="loom" aria-label="Sentences">句 <span class="vb-en">Sentences</span></button>
+      <button class="view-btn" data-view="cards" aria-label="Cards">卡 <span class="vb-en">Cards</span> <b id="cards-due" class="due"></b></button>
+      <button class="view-btn" data-view="graph" aria-label="Constellation">星 <span class="vb-en">Constellation</span></button>
     </nav>
     <div id="ai-pill" class="ai-pill off" title="Local AI status"><i></i><span>AI offline</span></div>
-    <button id="btn-book" class="icon-btn book-btn" title="HSK Book (B)">书</button>
-    <button id="btn-sound" class="icon-btn" title="Sound">♪</button>
-    <button id="btn-menu" class="icon-btn" title="Menu">☰</button>
+    <button id="btn-book" class="icon-btn book-btn" title="HSK Book (B)" aria-label="HSK Book">书</button>
+    <button id="btn-sound" class="icon-btn" title="Sound" aria-label="Mute or unmute sound">♪</button>
+    <button id="btn-menu" class="icon-btn" title="Menu" aria-label="Settings menu">☰</button>
   </header>
 
   <main id="views">
     <!-- Forge view -->
     <div id="forge-view" class="view active">
-      <div id="board">
+      <div id="board" role="application" aria-label="Forge board. Tab between tiles, Enter to pick up and fuse, S to split, C for details">
         <div class="board-grid"></div>
         <div id="board-hint">Drag one tile onto another</div>
       </div>
@@ -75,7 +78,7 @@
           <button data-len="3">3字 <i></i></button>
           <button data-len="4">4+字 <i></i></button>
         </div>
-        <div id="inv-grid"></div>
+        <div id="inv-grid" role="list" aria-label="Your words"></div>
         <div class="inv-foot">
           <button id="btn-clear" class="btn-ghost">Clear board</button>
           <button id="btn-tidy" class="btn-ghost">Starters</button>
@@ -94,6 +97,9 @@
         <div class="adv-log" id="adv-log"></div>
       </div>
       <div class="adv-help">WASD / arrows to walk · Shift to run · E / Space to talk · Esc to leave a conversation</div>
+      <div id="joy" aria-hidden="true"><div id="joy-knob"></div></div>
+      <button id="joy-talk" aria-label="Talk">对话<small>talk</small></button>
+      <button id="joy-run" aria-label="Run" aria-pressed="false">跑<small>run</small></button>
       <div id="talk" class="talk">
         <div class="talk-card">
           <canvas id="talk-portrait" width="120" height="160"></canvas>
@@ -208,13 +214,13 @@
       <div id="q-sub">par 1 · moves 0</div>
     </div>
     <div class="q-stars" id="q-stars">☆☆☆</div>
-    <button id="q-hint" class="btn-ghost">Hint</button>
+    <button id="q-hint" class="btn-ghost" title="Shows the next step. Costs 1 move, which can cost a star.">Hint <small>−1 move</small></button>
     <button id="q-skip" class="btn-ghost">Skip</button>
   </footer>
 </section>
 
 <!-- ===== Reveal (new discovery) ===== -->
-<div id="reveal" class="overlay">
+<div id="reveal" class="overlay" role="dialog" aria-label="New discovery">
   <div class="reveal-card">
     <div class="reveal-rarity" id="rv-rarity">COMMON</div>
     <div class="reveal-glyph" id="rv-glyph"></div>
@@ -226,9 +232,9 @@
 </div>
 
 <!-- ===== Codex ===== -->
-<div id="codex" class="overlay">
+<div id="codex" class="overlay" role="dialog" aria-modal="true" aria-label="Codex">
   <div class="codex-card">
-    <button class="codex-close" id="cx-close">✕</button>
+    <button class="codex-close" id="cx-close" aria-label="Close">✕</button>
     <div class="cx-left">
       <div class="cx-glyph" id="cx-glyph"></div>
       <button class="btn-ghost" id="cx-replay">↻ strokes</button>
@@ -247,9 +253,9 @@
 </div>
 
 <!-- ===== HSK Book ===== -->
-<div id="book" class="overlay">
+<div id="book" class="overlay" role="dialog" aria-modal="true" aria-label="HSK Book">
   <div class="book-card">
-    <button class="codex-close" id="book-close">✕</button>
+    <button class="codex-close" id="book-close" aria-label="Close">✕</button>
     <div class="book-head">
       <h3>书 HSK Book</h3>
       <div class="book-tabs">
@@ -270,7 +276,7 @@
 </div>
 
 <!-- ===== Menu ===== -->
-<div id="menu" class="overlay">
+<div id="menu" class="overlay" role="dialog" aria-modal="true" aria-label="Settings">
   <div class="menu-card">
     <h3>设置 Settings</h3>
     <label class="row"><span>Sound effects</span><input type="range" id="vol-sfx" min="0" max="1" step="0.05" value="0.8"></label>
@@ -293,7 +299,7 @@
   </div>
 </div>
 
-<div id="toasts"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 
 <script src="data/lexicon.js?v=6"></script>
@@ -314,5 +320,6 @@
 <script src="js/world.js?v=6"></script>
 <script src="js/talk.js?v=6"></script>
 <script src="js/book.js?v=6"></script>
+<script src="js/touch.js?v=1"></script>
 </body>
 </html>

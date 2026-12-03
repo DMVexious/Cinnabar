@@ -25,7 +25,7 @@ const Book = (() => {
     list = list.slice(0, limit);
     $("#book-grid").innerHTML = list.map(w => {
       const e = Lexicon.get(w), st = status(w, reach);
-      return `<div class="bw ${st}${w === selected ? " sel" : ""}" data-w="${esc(w)}" title="${esc(e ? `${e.py}: ${e.g}` : w)}"><span class="hz">${esc(w)}</span><span class="py">${esc(e?.py || "")}</span></div>`;
+      return `<div class="bw ${st}${w === selected ? " sel" : ""}" data-w="${esc(w)}" title="${esc(e ? `${e.py}: ${e.g}` : w)}"><span class="hz" lang="zh-CN">${esc(w)}</span><span class="py">${esc(e?.py || "")}</span></div>`;
     }).join("") + (total > limit ? `<button class="btn-ghost small" id="book-more">Show ${Math.min(400, total - limit)} more (${total - limit} left)</button>` : "")
       || `<div class="inv-empty">Nothing here.</div>`;
   }

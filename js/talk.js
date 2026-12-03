@@ -222,7 +222,7 @@ const Talk = (() => {
     $("#talk-pal").innerHTML = list.map(w => {
       const free = mode === "compose" && FREE_SET.has(w), e = Lexicon.get(w);
       const dim = mode === "sell" && sold[w];
-      return `<div class="lw${free ? " free" : ""}${dim ? " sold" : ""}" data-w="${esc(w)}" data-r="${free ? "glue" : Lexicon.rarity(w)}" title="${esc(e ? `${w} ${e.py} — ${e.g}` : w)}"><span class="hz">${esc(w)}</span>${e ? `<span class="py">${esc(e.py)}</span>` : ""}</div>`;
+      return `<div class="lw${free ? " free" : ""}${dim ? " sold" : ""}" data-w="${esc(w)}" data-r="${free ? "glue" : Lexicon.rarity(w)}" title="${esc(e ? `${w} ${e.py} — ${e.g}` : w)}"><span class="hz" lang="zh-CN">${esc(w)}</span>${e ? `<span class="py">${esc(e.py)}</span>` : ""}</div>`;
     }).join("") || `<div class="inv-empty">No words match.</div>`;
   }
   function openPalette(kind, qid = null) {
