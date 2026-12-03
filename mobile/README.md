@@ -32,15 +32,13 @@ Ollama can't run on a phone. Open **☰ Menu → AI** in the app and either:
 
 The key is stored only in the app's local storage on that phone. It is not in the APK, not in the repo and not in save files. Words and sentences the AI sees are sent to the provider you chose. Without any AI the game still works from its recorded recipes.
 
-## A small model on the phone
+## AI that runs inside the app (no server, no key)
 
-☰ Menu → AI → **Find a model for this phone…** searches Hugging Face for small GGUF models and marks each file *fits* / *tight* / *too big* for your RAM (about half your RAM minus 0.6 GB is treated as room for the model file). Pick a file, download it, and run it with an app that serves an OpenAI-style address on the phone, for example llama.cpp's `llama-server` in Termux:
+☰ Menu → AI → **Find a model for this phone…** searches Hugging Face for small GGUF models and marks each file *fits* / *tight* / *too big* for your RAM (about half your RAM minus 0.6 GB is treated as room for the model file). In the Android app each file has a **Download to this app** button: the file is saved in the app's private storage (progress bar, Cancel, Resume; free space and the SHA-256 are checked), then **Use** switches ☰ Menu → AI → Provider to **On this device (built in)**. It runs the model with llama.cpp inside the app: no server, no key, nothing leaves the phone. **Delete** frees the space. Nothing is downloaded until you tap, and 1-2 GB is normal, so use Wi-Fi.
 
-```
-llama-server -m "model.gguf" --host 127.0.0.1 --port 8080 -c 4096
-```
+Every answer still goes through the Guardrail, so a small model's mistakes are caught (and a 0.5B model makes many; 1.5B-3B is better but slower). Design, pinned llama.cpp version, licences, rebuild steps and limits are in [`../docs/ENGINE.md`](../docs/ENGINE.md). To build, `npm install` then `node fetch-llama.cjs` (downloads the pinned llama.cpp source, not committed) then `npm run build:apk`. You also need the NDK (`ndk;27.2.12479018`) and `cmake;3.22.1` in the Android SDK. Needs Android 8 or newer for the engine.
 
-Then choose **This phone** (it uses `http://127.0.0.1:8080/v1`, no key) and press **Test connection**. The app does not run models itself. A bundled engine would need native code and a 1-2 GB in-app download, which is a bigger step that should be tested on a real phone first. Models are chosen by name from live Hugging Face results, so check a model's licence on its page; the finder skips gated models in its suggestions.
+On the web (and on older Android) the finder still only offers a download link, to run with an app that serves an OpenAI-style address on the phone, for example llama.cpp's `llama-server` in Termux, then choose **This phone**. Models are chosen by name from live Hugging Face results, so check a model's licence on its page; the finder skips gated models in its suggestions.
 
 ## Notes
 

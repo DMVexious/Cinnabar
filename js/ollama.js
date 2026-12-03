@@ -184,15 +184,20 @@ const Ollama = (() => {
     custom: { label: "Custom API", url: "", hosted: true },
     // a model server (for example llama.cpp's llama-server) running on the same phone: OpenAI-style, no key
     local: { label: "This phone", url: "http://127.0.0.1:8080/v1", hosted: true, keyless: true },
+    // the built-in engine of the Android app (llama.cpp via the LocalLlm plugin): no server, no key, nothing leaves the phone
+    device: { label: "On this device (built in)", url: "", hosted: false, keyless: true, device: true },
   };
+  // The plugin exists only inside the Android app. Looked up lazily so tests can mock window.Capacitor.
+  const plugin = () => (window.Capacitor?.isNativePlatform?.() && window.Capacitor?.Plugins?.LocalLlm) || null;
   // key: your secret, kept only in this browser/app (localStorage). It is never put in a save file.
   let cfg = { provider: "ollama", urls: {}, models: {}, key: "" };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || "{}")); } catch {}
-  if (!PRESETS[cfg.provider]) cfg.provider = "ollama";
+  if (!PRESETS[cfg.provider] || (cfg.provider === "device" && !plugin())) cfg.provider = "ollama";
   try { const old = localStorage.getItem("hf.model"); if (old && !cfg.models.ollama) cfg.models.ollama = old; } catch {}   // older saves
   const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch {} };
   const hosted = () => PRESETS[cfg.provider].hosted;
   const keyless = () => !!PRESETS[cfg.provider].keyless;
+  const isDevice = () => !!PRESETS[cfg.provider].device;
   const authHeaders = () => (cfg.key && !keyless() ? { Authorization: `Bearer ${cfg.key}` } : {});
   const baseUrl = () => String(cfg.urls[cfg.provider] || PRESETS[cfg.provider].url).trim().replace(/\/+$/, "");
 
@@ -235,6 +240,20 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
 
   async function probe(force = false) {
     lastError = "";
+    if (isDevice()) {
+      const L = plugin();
+      if (!L) { online = false; models = []; model = null; lastError = "The built-in engine only exists in the Android app."; return { online, models, model }; }
+      try {
+        const st = await L.status();
+        if (!st.available) throw new Error(st.error || "The built-in engine could not start on this phone.");
+        models = (st.models || []).filter(m => !m.partial).map(m => m.file);
+        model = chooseModel(models, []);
+        if (loadedModel && !models.includes(loadedModel)) loadedModel = null;   // deleted behind our back
+        online = !!model;
+        if (!online) lastError = "No model on this device yet. Open “Find a model for this phone” and tap “Download to this app”.";
+      } catch (e) { online = false; models = []; model = null; lastError = String(e.message || e); }
+      return { online, models, model };
+    }
     if (hosted()) {
       // hosted APIs cost a request to check, so re-check only now and then (or when asked)
       if ((!cfg.key && !keyless()) || !baseUrl()) { online = false; models = []; model = null; lastError = cfg.key ? "Enter the server URL." : "Paste an API key."; return { online, models, model }; }
@@ -263,12 +282,62 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
   }
 
   function warm() {
-    if (!online || hosted()) return;
+    if (!online || hosted() || isDevice()) return;   // the built-in model loads lazily on first use
     fetch(`${baseUrl()}/api/generate`, { method: "POST", body: JSON.stringify({ model, prompt: "", keep_alive: "30m" }) }).catch(() => {});
+  }
+
+  // ---------- built-in engine (Android app only) ----------
+  let loadedModel = null, loadPromise = null, lastStats = null;
+  const loadListeners = new Set();
+  const emitLoading = (on) => loadListeners.forEach(f => { try { f(on); } catch {} });
+  async function ensureLoaded(L) {
+    if (loadedModel === model) return;
+    if (!loadPromise) {
+      emitLoading(true);
+      loadPromise = L.load({ file: model }).then(() => { loadedModel = model; }).finally(() => { loadPromise = null; emitLoading(false); });
+    }
+    await loadPromise;
+    if (loadedModel !== model) return ensureLoaded(L);   // the player picked another file meanwhile
+  }
+  // {type:"object",properties:{...}} -> {"key": <placeholder>, ...} for small models
+  function templateOf(schema) {
+    const ph = (p, key) => {
+      if (p.enum) return `"${p.enum.join(" or ")}"`;
+      if (p.type === "boolean") return "<true or false>";
+      if (p.type === "integer" || p.type === "number") return `<a whole number${p.minimum != null ? ` from ${p.minimum} to ${p.maximum}` : ""}>`;
+      if (p.type === "array") return `[${ph(p.items || { type: "string" }, key)}, ...]`;
+      return `"<${p.description || key}>"`;
+    };
+    const props = schema?.properties || {};
+    const body = Object.keys(props).map(k => `"${k}": ${ph(props[k], k)}`).join(", ");
+    return `{${body}}`;
+  }
+  async function deviceComplete({ messages, schema, temperature, maxTokens, seed, ms }) {
+    const L = plugin();
+    if (!L) throw new Error("The built-in engine only exists in the Android app.");
+    if (!model) throw new Error("No model downloaded.");
+    // The engine's grammar only guarantees *valid JSON*, so the shape must be in the prompt. Tiny models copy a raw JSON
+    // schema back instead of answering it, so show a fill-in template (keys with a placeholder of the right type) instead.
+    const hint = `
+Reply with ONLY one JSON object in exactly this shape, replacing each <placeholder> with your real answer:
+${templateOf(schema)}`;
+    const msgs = messages.map((m, i) => i === 0 && m.role === "system" ? { ...m, content: m.content + hint } : m);
+    try { await ensureLoaded(L); }
+    catch (e) { online = false; lastError = String(e.message || e); loadedModel = null; throw new Error(lastError); }
+    // a phone is slower than a server: allow much more than the 30 s default, then ask the engine to stop
+    const limit = Math.max(ms, 120000);
+    let timer;
+    const timeout = new Promise((_, rej) => { timer = setTimeout(() => { L.cancelGenerate?.().catch?.(() => {}); const e = new Error("The built-in AI took too long."); e.name = "AbortError"; rej(e); }, limit); });
+    try {
+      const r = await Promise.race([L.generate({ messages: msgs, maxTokens, temperature, ...(seed != null ? { seed } : {}) }), timeout]);
+      lastStats = { tokens: r.tokens, ms: r.ms, promptTokens: r.promptTokens, tokensPerSec: r.tokensPerSec ?? (r.ms ? r.tokens * 1000 / r.ms : 0) };
+      return r.text ?? "";
+    } finally { clearTimeout(timer); }
   }
 
   /** One chat completion on whichever backend is selected. Returns the model's text (JSON). Throws on transport errors. */
   async function complete({ messages, schema, temperature = 0.3, maxTokens = 300, seed, ms = 30000 }) {
+    if (isDevice()) return deviceComplete({ messages, schema, temperature, maxTokens, seed, ms });
     if (!hosted()) {
       const r = await timed(`${baseUrl()}/api/chat`, { method: "POST", body: JSON.stringify({
         model, messages, stream: false, think: false, keep_alive: "30m", format: schema,
@@ -491,16 +560,28 @@ ${NOTHINK}`;
     get label() { return PRESETS[cfg.provider].label; },
     get hosted() { return hosted(); },
     get keyless() { return keyless(); },
+    get device() { return isDevice(); },
+    /** true inside the Android app when the built-in engine plugin is present */
+    get deviceAvailable() { return !!plugin(); },
+    get lastStats() { return lastStats; },
+    get loadedModel() { return loadedModel; },
+    onLoading(fn) { loadListeners.add(fn); return () => loadListeners.delete(fn); },
+    /** after a model file was deleted: drop it from memory if it was the loaded one */
+    forget(file) { if (loadedModel === file) loadedModel = null; if (model === file) { model = null; online = false; } },
     get url() { return baseUrl(); },
     get hasKey() { return !!cfg.key; },
     get lastError() { return lastError; },
     configure(patch = {}) {
-      if (patch.provider && PRESETS[patch.provider] && patch.provider !== cfg.provider) { cfg.provider = patch.provider; online = false; models = []; model = null; }
+      if (patch.provider && PRESETS[patch.provider] && patch.provider !== cfg.provider && !(patch.provider === "device" && !plugin())) {
+        if (isDevice() && loadedModel) { loadedModel = null; plugin()?.unload?.().catch?.(() => {}); }   // give the phone its memory back
+        cfg.provider = patch.provider; online = false; models = []; model = null;
+      }
       if (patch.url !== undefined) { cfg.urls[cfg.provider] = String(patch.url).trim(); online = false; }
       if (patch.key !== undefined) { cfg.key = String(patch.key).trim(); online = false; }
       saveCfg(); lastProbe = 0;
     },
     _complete: complete,   // exposed for tests
+    _templateOf: templateOf,
     _effortFor: effortFor,
   };
 })();

@@ -5,17 +5,19 @@
   "description": "Android (APK) wrapper for Hanzi Forge, built with Capacitor. The game itself is the plain web app one folder up.",
   "scripts": {
     "web": "node copy-web.cjs",
-    "android:init": "npm run web && npx cap add android",
-    "android:sync": "npm run web && npx cap sync android",
+    "android:init": "node fetch-llama.cjs && npm run web && npx cap add android",
+    "android:sync": "node fetch-llama.cjs && npm run web && npx cap sync android",
     "build:apk": "npm run android:sync && cd android && gradlew assembleDebug",
-    "open": "npx cap open android"
+    "open": "npx cap open android",
+    "llama": "node fetch-llama.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.2",
     "@capacitor/app": "^6.0.2",
     "@capacitor/core": "^6.1.2",
     "@capacitor/filesystem": "^6.0.1",
-    "@capacitor/share": "^6.0.2"
+    "@capacitor/share": "^6.0.2",
+    "capacitor-local-llm": "file:plugins/capacitor-local-llm"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.1.2"

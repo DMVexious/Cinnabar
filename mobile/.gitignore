@@ -1,3 +1,8 @@
 node_modules/
-www/
-android/
+/www/
+/android/
+
+# llama.cpp source is fetched by fetch-llama.cjs (pinned tag), never committed
+plugins/capacitor-local-llm/android/src/main/cpp/llama.cpp/
+plugins/capacitor-local-llm/android/build/
+plugins/capacitor-local-llm/android/.cxx/
