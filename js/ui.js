@@ -583,6 +583,8 @@
     Sfx.ui();
     const S = Engine.state, st = S.stats;
     renderAiBox();
+    // the web note talks about a browser and localhost, which is wrong inside the Android app
+    if (window.Capacitor?.isNativePlatform?.()) $("#save-note").textContent = "Progress saves automatically on this device after every move. Export a save file (it opens the share sheet) to back it up or move it to another device.";
     $("#menu-stats").innerHTML = `discovered ${Engine.all().length} · fusions ${st.fusions} · splits ${st.splits} · fizzles ${st.fizzles}<br>new paths ${st.routes} · sentences woven ${st.sentences} · cards reviewed ${st.reviews || 0}<br>AI calls ${st.aiCalls} · accepted ${st.aiAccepted} · guardrail rejections ${st.aiRejected}<br>dictionary ${Lexicon.size().toLocaleString()} words · ${Object.keys(window.RECIPES).length.toLocaleString()} recorded recipe pairs`;
     $("#opt-tts").checked = opts.tts; $("#opt-shake").checked = opts.shake; $("#opt-fx").value = opts.fx;
     $("#menu-badges").innerHTML = `<h4>🏅 Badges <small>${Engine.badgeList().filter(b => b.got).length}/${Engine.badgeList().length}</small></h4><div class="badge-grid">` +
