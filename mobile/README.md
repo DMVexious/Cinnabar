@@ -38,4 +38,5 @@ The key is stored only in the app's local storage on that phone. It is not in th
 - **Export save** opens the Android share sheet (the web version downloads a file). **Import save** uses the normal file picker.
 - Text-to-speech uses the phone's own Chinese voice if one is installed (Settings → Language → Text-to-speech).
 - The debug APK is unsigned for the Play Store. A release build needs your own signing key.
-- I could not compile the APK on the machine this was written on (no Android SDK there). The generated Android project and the web bundle were checked, and the app's AI layer is covered by `tests/guardrail.html`; the first real device test is yours.
+- **Build status:** the debug APK compiles. It was built with Capacitor 6, JDK 17 and Android SDK 34 (`BUILD SUCCESSFUL`, about 12 MB, package `app.hanziforge.game`, minSdk 22, targetSdk 34, `INTERNET` permission only), and the game's HTML, JS, CSS, data and all stroke files are inside it. It has **not** been installed and run on a phone or emulator yet, so treat the first launch as the real device test.
+- The AI layer is covered by `tests/guardrail.html`, and the hosted-API path was also run against a real OpenAI-compatible server (a local Ollama) while writing it. It has not been run against Groq itself.
