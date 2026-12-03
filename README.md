@@ -5,7 +5,7 @@
 
 **Fuse characters. Split them apart. Watch Mandarin grow.**
 
-[![Fully local](https://img.shields.io/badge/AI-100%25%20local-e8412f?style=for-the-badge)](#-ai-runs-on-your-machine)
+[![AI: local or your own key](https://img.shields.io/badge/AI-local%20or%20your%20own%20key-e8412f?style=for-the-badge)](#-ai-runs-on-your-machine-or-with-your-own-key)
 [![HSK 1–6](https://img.shields.io/badge/HSK-1%E2%80%936-f2c14e?style=for-the-badge)](#-a-story-that-follows-hsk-1--6)
 [![No build step](https://img.shields.io/badge/build-none-3fe0a8?style=for-the-badge)](#-quick-start)
 [![Vanilla JS](https://img.shields.io/badge/vanilla-JS%20%2B%20canvas-8f9bff?style=for-the-badge)](#-under-the-hood)
@@ -27,7 +27,7 @@
 - 🔥 **110,000+ dictionary words** to discover (CC-CEDICT, 109,739 entries)
 - 🧩 **21,000+ recorded recipes**: 21,404 pairs of characters that are known to combine
 - 🌀 **Every pair is a possible combination.** 100 items give 4,950 pairs. 1,000 items give **499,500**. Your collection grows quadratically, so the more you find, the more you can try.
-- 🏠 **Fully local.** The AI runs on your own computer through [Ollama](https://ollama.com). No cloud API, no account, no tracking.
+- 🏠 **Local by default.** The AI runs on your own computer through [Ollama](https://ollama.com): no account, no tracking. Or plug in your own [Groq](https://console.groq.com/keys) key (or any OpenAI-compatible API), which is what the phone app uses.
 - ✍️ **3,052 characters** with animated brush strokes, drawn from Make Me a Hanzi
 - 📚 **11,423 HSK words** (levels 1–6, plus 7–9) in a built-in HSK Book
 - 🏅 **17 badges**, 6 story chapters, 118 quests and a daily streak
@@ -119,9 +119,17 @@ Each card's back shows an example sentence with pinyin. 100+ are hand-written, s
 
 ---
 
-## 🤖 AI runs on your machine
+## 🤖 AI runs on your machine, or with your own key
 
-Pairs that nobody has recorded go to a **local LLM through Ollama**:
+Pairs that nobody has recorded go to an LLM. Pick the backend in **☰ Menu → AI**:
+
+| Provider | Needs | Where your words go |
+|---|---|---|
+| **Ollama** (default) | Ollama on this PC, or on another PC on your network | nowhere: it stays on your machine |
+| **Groq** | a free API key from [console.groq.com](https://console.groq.com/keys) | to Groq's servers |
+| **Other OpenAI-compatible API** | a server URL and a key | to that server |
+
+Your key is typed into the menu and stored only in the browser or app on that device. It is never part of a save file, and it is not in this repo. The same Guardrail checks every answer, whichever backend gave it:
 
 ```
 fuse(A, B)
@@ -133,7 +141,7 @@ fuse(A, B)
             ✓ pinyin + meaning come from the dictionary, never from the AI
 ```
 
-The guardrail means the AI can add real words but can't teach you fake ones. The sentence judge and the NPC dialogue follow the same rule.
+The guardrail means the AI can add real words but can't teach you fake ones. A hosted model can't get around it either. The sentence judge and the NPC dialogue follow the same rule.
 
 Without Ollama, the game still works: the 21,000+ recorded recipes are always there. Unknown pairs just fizzle. In Sentences, a free sentence that matches one of the hand-checked examples is verified offline too.
 
@@ -160,13 +168,23 @@ Progress saves automatically in your browser. Use **☰ → Export save** to bac
 
 ---
 
+## 📱 Android app
+
+The phone app is the same game wrapped with [Capacitor](https://capacitorjs.com). There is no Ollama on a phone, so open **☰ Menu → AI**, choose **Groq**, and paste your key (or point **Ollama** at one running on your PC). Without any AI the app still plays with all the recorded recipes.
+
+**Build the APK** (details in [`mobile/README.md`](mobile/README.md)):
+- **No setup:** on GitHub, open **Actions → Build Android APK → Run workflow**, then download the `hanzi-forge-debug-apk` artifact.
+- **Locally:** install Node, JDK 17 and the Android SDK, then `cd mobile && npm install && npm run android:init && npm run build:apk`.
+
+---
+
 ## 🧰 Under the hood
 
 - **No framework, no build step.** Plain JavaScript, canvas and Web Audio. Edit a file and reload.
 - **Procedural audio.** Karplus-Strong guqin plucks, gongs and bells, synthesised live.
 - **Effects you can tune.** Full or reduced motion (☰ menu). Reduced mode follows your OS setting by default.
 - **Self-test suite.** Open `tests/guardrail.html` (also linked from the ☰ menu) to run the automated checks.
-- **One honest footnote on "fully local":** the AI, the dictionary, the strokes and your save all stay on your machine. The only outside request is the typeface from Google Fonts.
+- **One honest footnote on "local":** with Ollama, the AI, the dictionary, the strokes and your save all stay on your machine. The only outside request is the typeface from Google Fonts (it loads without blocking, and falls back to system fonts offline). If you choose a hosted provider, the words and sentences the AI sees are sent to that provider.
 
 ### Project layout
 
@@ -174,9 +192,11 @@ Progress saves automatically in your browser. Use **☰ → Export save** to bac
 index.html            UI shell
 css/style.css         cyber-ink theme, tile/rarity styles, animations
 css/mobile.css        touch controls, keyboard focus, phone and landscape layouts
+mobile/               Android (APK) wrapper built with Capacitor
+.github/workflows/    android.yml builds a debug APK in GitHub Actions
 js/lexicon.js         dictionary lookup, rarity tiers, search, retrieval for the AI
 js/engine.js          game logic: fuse/split, XP, combo, quests, badges, streak, save
-js/ollama.js          Ollama bridge + Guardrail sanitizer
+js/ollama.js          AI bridge (Ollama / Groq / any OpenAI-compatible API) + Guardrail sanitizer
 js/vfx.js             canvas particles: bursts, shockwaves, rays, ink, vortex, ambient bg
 js/audio.js           Web Audio synthesis: guqin plucks, gongs, bells, ambience
 js/strokes.js         animated brush strokes from Make Me a Hanzi stroke data
@@ -204,7 +224,7 @@ Rebuild the data with `python tools/build_data.py <raw_dir>` (see the docstring 
 
 ## 🗺️ Roadmap
 
-- 📦 **An Android app (APK).** Ollama can't run on a phone, so the AI will become pluggable: local Ollama on a PC, or a hosted API (such as Groq) with your own key, stored only on your device.
+- 🔏 **A signed release APK and a Play Store listing.** The workflow builds a debug APK you can sideload.
 - 🌐 **A free hosted API.** So people can play without installing Ollama. The AI stays optional, and the recorded recipes always work offline.
 
 ---

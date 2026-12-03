@@ -171,10 +171,31 @@ const Guardrail = (() => {
   return { validate, verifyLink, LINKS, segment, judge, example, line, npcReply, persuasion, choice };
 })();
 
+// The AI bridge. Named "Ollama" for history; it now talks to any of three backends:
+//   ollama  - a local (or LAN) Ollama server, no key
+//   groq    - Groq's hosted OpenAI-compatible API, with your own key
+//   custom  - any other OpenAI-compatible /chat/completions server, with your own key
+// Whatever answers, its output goes through the same Guardrail before it touches the game.
 const Ollama = (() => {
-  const BASE = "http://localhost:11434";
-  let online = false, models = [], model = null;
+  const CFG_KEY = "hf.ai";
+  const PRESETS = {
+    ollama: { label: "Ollama", url: "http://localhost:11434", hosted: false },
+    groq: { label: "Groq", url: "https://api.groq.com/openai/v1", hosted: true },
+    custom: { label: "Custom API", url: "", hosted: true },
+  };
+  // key: your secret, kept only in this browser/app (localStorage). It is never put in a save file.
+  let cfg = { provider: "ollama", urls: {}, models: {}, key: "" };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || "{}")); } catch {}
+  if (!PRESETS[cfg.provider]) cfg.provider = "ollama";
+  try { const old = localStorage.getItem("hf.model"); if (old && !cfg.models.ollama) cfg.models.ollama = old; } catch {}   // older saves
+  const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch {} };
+  const hosted = () => PRESETS[cfg.provider].hosted;
+  const baseUrl = () => String(cfg.urls[cfg.provider] || PRESETS[cfg.provider].url).trim().replace(/\/+$/, "");
+
+  let online = false, models = [], model = null, lastError = "", lastProbe = 0;
   const PREFERRED = ["gemma4:mini", "qwen3.5:2b", "qwen3:4b", "qwen2.5:3b", "gemma3:4b", "llama3.2:3b", "llama3.2:1b"];
+  const PREFERRED_HOSTED = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "openai/gpt-oss-20b", "gemma2-9b-it", "qwen/qwen3-32b"];
+  const NOT_CHAT = /whisper|tts|guard|embed|playai|orpheus|moderation|rerank|transcri/i;
 
   // Pinyin/meaning are not requested: the dictionary supplies them (fewer tokens, nothing to hallucinate).
   const SCHEMA = {
@@ -202,23 +223,63 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
     try { return await fetch(url, { ...opts, signal: ac.signal }); } finally { clearTimeout(t); }
   }
 
-  async function probe() {
+  function chooseModel(list, prefs) {
+    const saved = cfg.models[cfg.provider];
+    return (saved && list.includes(saved)) ? saved : (prefs.find(p => list.includes(p)) || list.find(m => !NOT_CHAT.test(m)) || null);
+  }
+
+  async function probe(force = false) {
+    lastError = "";
+    if (hosted()) {
+      // hosted APIs cost a request to check, so re-check only now and then (or when asked)
+      if (!cfg.key || !baseUrl()) { online = false; models = []; model = null; lastError = cfg.key ? "Enter the server URL." : "Paste an API key."; return { online, models, model }; }
+      if (!force && online && Date.now() - lastProbe < 300000) return { online, models, model };
+      try {
+        const r = await timed(`${baseUrl()}/models`, { headers: { Authorization: `Bearer ${cfg.key}` } }, 8000);
+        if (r.status === 401 || r.status === 403) throw new Error("The server rejected that API key.");
+        if (!r.ok) throw new Error(`The server answered HTTP ${r.status}.`);
+        const j = await r.json();
+        models = (j.data || []).map(m => m.id).filter(id => !NOT_CHAT.test(id)).sort();
+        model = chooseModel(models, PREFERRED_HOSTED);
+        online = !!model; lastProbe = Date.now();
+        if (!online) lastError = "Connected, but the server lists no chat models.";
+      } catch (e) { online = false; lastError = e.name === "AbortError" ? "The server didn't answer in time." : /rejected|answered/.test(e.message) ? e.message : "Couldn't reach the server (check the URL and your connection)."; }
+      return { online, models, model };
+    }
     try {
-      const r = await timed(`${BASE}/api/tags`, {}, 2500);
+      const r = await timed(`${baseUrl()}/api/tags`, {}, 2500);
       const j = await r.json();
       models = (j.models || []).map(m => m.name);
-      if (!model || !models.includes(model)) {
-        const saved = localStorage.getItem("hf.model");
-        model = (saved && models.includes(saved)) ? saved : (PREFERRED.find(p => models.includes(p)) || models.find(m => !/embed/i.test(m)) || null);
-      }
+      if (!model || !models.includes(model)) model = chooseModel(models.filter(m => !/embed/i.test(m)), PREFERRED);
       online = !!model;
-    } catch { online = false; }
+      if (!online) lastError = "Ollama is running but has no models. Run: ollama pull gemma4:mini";
+    } catch { online = false; lastError = "Ollama not found at " + baseUrl(); }
     return { online, models, model };
   }
 
   function warm() {
-    if (!online) return;
-    fetch(`${BASE}/api/generate`, { method: "POST", body: JSON.stringify({ model, prompt: "", keep_alive: "30m" }) }).catch(() => {});
+    if (!online || hosted()) return;
+    fetch(`${baseUrl()}/api/generate`, { method: "POST", body: JSON.stringify({ model, prompt: "", keep_alive: "30m" }) }).catch(() => {});
+  }
+
+  /** One chat completion on whichever backend is selected. Returns the model's text (JSON). Throws on transport errors. */
+  async function complete({ messages, schema, temperature = 0.3, maxTokens = 300, seed, ms = 30000 }) {
+    if (!hosted()) {
+      const r = await timed(`${baseUrl()}/api/chat`, { method: "POST", body: JSON.stringify({
+        model, messages, stream: false, think: false, keep_alive: "30m", format: schema,
+        options: { temperature, num_predict: maxTokens, ...(seed != null ? { seed } : {}) } }) }, ms);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return (await r.json()).message?.content ?? "";
+    }
+    // OpenAI-compatible: JSON mode doesn't enforce a schema, so spell the schema out in the prompt
+    const hint = `\nRespond with a single JSON object that matches this JSON schema:\n${JSON.stringify(schema)}`;
+    const msgs = messages.map((m, i) => i === 0 && m.role === "system" ? { ...m, content: m.content + hint } : m);
+    const r = await timed(`${baseUrl()}/chat/completions`, { method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.key}` },
+      body: JSON.stringify({ model, messages: msgs, temperature, max_tokens: maxTokens, response_format: { type: "json_object" }, ...(seed != null ? { seed } : {}) }) }, ms);
+    if (r.status === 401 || r.status === 403) { online = false; lastError = "The server rejected that API key."; throw new Error("HTTP " + r.status); }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return (await r.json()).choices?.[0]?.message?.content ?? "";
   }
 
   function describe(x) {
@@ -226,18 +287,7 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
     return e ? `${x} (${e.py}: ${e.g})` : x;
   }
 
-  async function chat(messages, temperature, ms) {
-    const r = await timed(`${BASE}/api/chat`, {
-      method: "POST",
-      body: JSON.stringify({
-        model, messages, stream: false, think: false, keep_alive: "30m", format: SCHEMA,
-        options: { temperature, num_predict: 300, seed: 7 },
-      }),
-    }, ms);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const j = await r.json();
-    return j.message?.content ?? "";
-  }
+  const chat = (messages, temperature, ms) => complete({ messages, schema: SCHEMA, temperature, maxTokens: 300, seed: 7, ms });
 
   const JUDGE_SCHEMA = {
     type: "object",
@@ -270,11 +320,7 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
     for (let attempt = 0; attempt < 2; attempt++) {
       let raw;
       try {
-        const r = await timed(`${BASE}/api/chat`, { method: "POST", body: JSON.stringify({
-          model, messages, stream: false, think: false, keep_alive: "30m", format: JUDGE_SCHEMA,
-          options: { temperature: attempt ? 0.4 : 0, num_predict: 300, seed: 7 } }) }, 30000);
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        raw = (await r.json()).message?.content ?? "";
+        raw = await complete({ messages, schema: JUDGE_SCHEMA, temperature: attempt ? 0.4 : 0, maxTokens: 300, seed: 7 });
       } catch (e) { return { ok: false, reason: e.name === "AbortError" ? "timeout" : "network", detail: String(e.message || e) }; }
       const v = Guardrail.judge(raw, sentence, !!target);
       if (v.ok) return { ...v, raw };
@@ -295,11 +341,7 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
     for (let attempt = 0; attempt < 3; attempt++) {
       let raw;
       try {
-        const r = await timed(`${BASE}/api/chat`, { method: "POST", body: JSON.stringify({
-          model, messages, stream: false, think: false, keep_alive: "30m", format: EX_SCHEMA,
-          options: { temperature: attempt ? 0.7 : 0.3, num_predict: 200, seed: 7 + attempt } }) }, 30000);
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        raw = (await r.json()).message?.content ?? "";
+        raw = await complete({ messages, schema: EX_SCHEMA, temperature: attempt ? 0.7 : 0.3, maxTokens: 200, seed: 7 + attempt });
       } catch (err) { return { ok: false, reason: err.name === "AbortError" ? "timeout" : "network" }; }
       const v = Guardrail.example(raw, word);
       if (v.ok) return { ...v, attempts: attempt + 1 };
@@ -312,12 +354,7 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
   // ---------- Journey: village characters ----------
   const NOTHINK = "Reply with the JSON object only. Do not explain or reason step by step.";
   async function ask(system, user, schema, temperature = 0.4, num = 300) {
-    const r = await timed(`${BASE}/api/chat`, { method: "POST", body: JSON.stringify({
-      model, stream: false, think: false, keep_alive: "30m", format: schema,
-      messages: [{ role: "system", content: system }, { role: "user", content: user }],
-      options: { temperature, num_predict: num } }) }, 30000);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return (await r.json()).message?.content ?? "";
+    return complete({ messages: [{ role: "system", content: system }, { role: "user", content: user }], schema, temperature, maxTokens: num });
   }
   const errReason = (e) => ({ ok: false, reason: e.name === "AbortError" ? "timeout" : "network" });
 
@@ -405,7 +442,7 @@ ${NOTHINK}`;
 
   /** Ask the model to fuse a + b. Returns validated result or {ok:false}. */
   async function fuse(a, b, exclude = [], log = () => {}) {
-    if (!online) return { ok: false, reason: "offline", detail: "Ollama is not running" };
+    if (!online) return { ok: false, reason: "offline", detail: "no AI is connected" };
     const messages = [
       { role: "system", content: SYSTEM },
       { role: "user", content: `A: ${describe(a)}\nB: ${describe(b)}\nDictionary shortlist: ${[...Lexicon.containing(a), ...Lexicon.containing(b)].filter(w => !exclude.includes(w)).join(" ")}${exclude.length ? `\nAlready discovered from this pair (give something different): ${exclude.join(", ")}` : ""}` },
@@ -429,6 +466,21 @@ ${NOTHINK}`;
     probe, warm, fuse, judge, example, npcTalk, persuade, chooseWord, teach, suggestWords,
     get online() { return online; }, get models() { return models; },
     get model() { return model; },
-    setModel(m) { model = m; localStorage.setItem("hf.model", m); },
+    setModel(m) { model = m; cfg.models[cfg.provider] = m; saveCfg(); },
+    // ---- provider settings (the key never leaves this object except in requests to the chosen server) ----
+    PRESETS,
+    get provider() { return cfg.provider; },
+    get label() { return PRESETS[cfg.provider].label; },
+    get hosted() { return hosted(); },
+    get url() { return baseUrl(); },
+    get hasKey() { return !!cfg.key; },
+    get lastError() { return lastError; },
+    configure(patch = {}) {
+      if (patch.provider && PRESETS[patch.provider] && patch.provider !== cfg.provider) { cfg.provider = patch.provider; online = false; models = []; model = null; }
+      if (patch.url !== undefined) { cfg.urls[cfg.provider] = String(patch.url).trim(); online = false; }
+      if (patch.key !== undefined) { cfg.key = String(patch.key).trim(); online = false; }
+      saveCfg(); lastProbe = 0;
+    },
+    _complete: complete,   // exposed for tests
   };
 })();

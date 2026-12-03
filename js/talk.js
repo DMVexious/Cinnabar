@@ -146,7 +146,7 @@ const Talk = (() => {
     if (kind === "own") return advance(qid);
     if (kind === "give") return openPalette("give", qid);
     if (kind === "say") { const st = QUESTS[qid].steps[qs(qid).step]; return openCompose({ kind: "say", qid, target: st.target, prompt: st.prompt[1] }); }
-    if (kind === "chat") return openCompose({ kind: "chat", prompt: `Say anything to ${npc.name}. ${Ollama.online ? `${Ollama.model} plays the character.` : "Start Ollama for real conversations."}` });
+    if (kind === "chat") return openCompose({ kind: "chat", prompt: `Say anything to ${npc.name}. ${Ollama.online ? `${Ollama.model} plays the character.` : "Connect an AI (☰ Menu) for real conversations."}` });
     if (kind === "wish") return wishStart();
     if (kind === "lesson") return lessonStart();
     if (kind === "teach") {
@@ -308,7 +308,7 @@ const Talk = (() => {
     const fresh = all.filter(w => !Engine.has(w)).slice(0, 8);
     if (!all.length) {
       await say("此字不在经中。换一个说法吧。", `There is no word for “${wish}” in the scriptures. Try saying it more simply.`);
-      UI.toast(`Try one simple English word, like “dragon”, “friend”, “happy” or “ocean”.${Ollama.online ? "" : " (With Ollama running, the Buddha can also understand phrases.)"}`, "gold");
+      UI.toast(`Try one simple English word, like “dragon”, “friend”, “happy” or “ocean”.${Ollama.online ? "" : " (With an AI connected, the Buddha can also understand phrases.)"}`, "gold");
       return menu();
     }
     if (!fresh.length) { await say("你已经有这个字了。", `You already own every word for “${wish}”.`); return menu(); }
@@ -382,7 +382,7 @@ const Talk = (() => {
   async function grade(sentence, target, refs) {
     const p = sentence.replace(PUNCT, "");
     if (refs?.includes(p)) return { pass: true, stars: 3, feedback: "" };
-    if (!Ollama.online) return { pass: false, feedback: "That doesn't match the answer key. Start Ollama to grade other phrasings." };
+    if (!Ollama.online) return { pass: false, feedback: "That doesn't match the answer key. Connect an AI (☰ Menu) to grade other phrasings." };
     busy = true; thinking(true); Sfx.chargeStart();
     const j = await Ollama.judge(sentence, target);
     Sfx.chargeStop(); thinking(false); busy = false;
@@ -473,7 +473,7 @@ const Talk = (() => {
     }
     if (Ollama.online && res && !res.ok) UI.toast(`🛡 The AI's reply failed the guardrail (${esc(res.detail || res.reason)}), so a canned line is used.`, "ai");
     const line = window.OFFLINE_TALK[intent(tokens)];
-    if (!Ollama.online) UI.toast("🔌 AI offline: Ollama isn't running, so villagers only know a few canned replies. Start Ollama for real conversations.", "red");
+    if (!Ollama.online) UI.toast("🔌 AI offline, so villagers only know a few canned replies. Connect an AI (☰ Menu → AI) for real conversations.", "red");
     return say(line[0], line[1]);
   }
 

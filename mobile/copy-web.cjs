@@ -1,0 +1,12 @@
+// Copy just the game (no tests, docs, tools or this wrapper) into mobile/www, which Capacitor packages into the APK.
+const fs = require("fs"), path = require("path");
+const root = path.join(__dirname, ".."), out = path.join(__dirname, "www");
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out, { recursive: true });
+for (const name of ["index.html", "css", "js", "data"]) fs.cpSync(path.join(root, name), path.join(out, name), { recursive: true });
+// the in-app link to the self-test page points outside the APK
+const idx = path.join(out, "index.html");
+fs.writeFileSync(idx, fs.readFileSync(idx, "utf8").replace(/<a class="btn-ghost" href="tests\/guardrail\.html"[^>]*>[^<]*<\/a>\s*/, ""));
+let n = 0, bytes = 0;
+(function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else { n++; bytes += fs.statSync(p).size; } } })(out);
+console.log(`mobile/www: ${n} files, ${(bytes / 1048576).toFixed(1)} MB`);

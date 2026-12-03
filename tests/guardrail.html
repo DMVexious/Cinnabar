@@ -25,6 +25,8 @@
 <table id="t2"><tr><th>#</th><th>Case</th><th>Expected</th><th>Got</th><th></th></tr></table>
 <h2>3 · Live Ollama (skipped if not running)</h2>
 <table id="t3"><tr><th>#</th><th>Pair</th><th>Raw / verdict</th><th></th></tr></table>
+<h2>4 · AI providers (mocked network: no key or server needed)</h2>
+<table id="t4"><tr><th>#</th><th>Case</th><th>Expected</th><th>Got</th><th></th></tr></table>
 
 <script src="../data/lexicon.js"></script>
 <script src="../data/recipes.js"></script>
@@ -219,6 +221,9 @@ Engine.load(); Engine.reset();
   Engine.reset(); localStorage.removeItem("hf.test.save");
 
   // ---------- 3. live AI ----------
+  // the test page must never touch (or use) the AI settings you saved for the game
+  const keepAi = localStorage.getItem("hf.ai");
+  Ollama.configure({ provider: "ollama", key: "" });
   const st = await Ollama.probe();
   if (!st.online) { row("t3", ["–", "Ollama not running at localhost:11434", "Start Ollama and reload to run live tests"], null); }
   else {
@@ -237,6 +242,63 @@ Engine.load(); Engine.reset();
       row("t3", [document.getElementById("t3").rows.length, `${a} + ${b} <span class="skip">(${st.model})</span>`, detail || esc(J(res))], ok);
     }
   }
+  // ---------- 4. providers, with a mocked fetch ----------
+  const t4 = (name, exp, got, ok) => row("t4", [document.getElementById("t4").rows.length, esc(name), `<code>${esc(String(exp))}</code>`, `<code>${esc(String(got)).slice(0, 160)}</code>`], ok);
+  const realFetch = window.fetch, calls = [];
+  const SECRET = "gsk_test_SECRET_123";
+  let chatReply = '{"result":"汽","link_type":"WORD","explanation":"steam"}', chatStatus = 200;
+  window.fetch = async (url, o = {}) => {
+    calls.push({ url: String(url), o });
+    const json = (x, status = 200) => ({ ok: status < 400, status, json: async () => x });
+    if (/\/models$/.test(url)) return o.headers?.Authorization === `Bearer ${SECRET}` ? json({ data: [{ id: "whisper-large-v3" }, { id: "llama-3.1-8b-instant" }, { id: "llama-3.3-70b-versatile" }, { id: "llama-guard-4" }] }) : json({}, 401);
+    if (/\/chat\/completions$/.test(url)) return chatStatus >= 400 ? json({}, chatStatus) : json({ choices: [{ message: { content: chatReply } }] });
+    if (/\/api\/chat$/.test(url)) return json({ message: { content: chatReply } });
+    return json({}, 404);
+  };
+  try {
+    Ollama.configure({ provider: "groq", key: "" });
+    let pr = await Ollama.probe(true);
+    t4("hosted provider with no key stays offline and says why", "offline, 'Paste an API key.'", `${pr.online} ${Ollama.lastError}`, !pr.online && /key/i.test(Ollama.lastError));
+    Ollama.configure({ key: "wrong" });
+    pr = await Ollama.probe(true);
+    t4("a rejected key is reported", "offline, 'rejected'", `${pr.online} ${Ollama.lastError}`, !pr.online && /rejected/.test(Ollama.lastError));
+    Ollama.configure({ key: SECRET });
+    pr = await Ollama.probe(true);
+    t4("probe lists chat models only (no whisper / guard)", "llama-3.1-8b-instant, llama-3.3-70b-versatile", pr.models.join(", "), pr.online && pr.models.length === 2 && !pr.models.some(m => /whisper|guard/.test(m)));
+    t4("picks the preferred hosted model", "llama-3.3-70b-versatile", pr.model, pr.model === "llama-3.3-70b-versatile");
+    t4("Groq preset points at api.groq.com", "https://api.groq.com/openai/v1", Ollama.url, Ollama.url === "https://api.groq.com/openai/v1");
+    calls.length = 0;
+    const raw = await Ollama._complete({ messages: [{ role: "system", content: "SYS" }, { role: "user", content: "USER" }], schema: { type: "object", properties: { a: { type: "string" } } }, temperature: 0.2, maxTokens: 50, seed: 3 });
+    const c = calls[0], body = JSON.parse(c.o.body);
+    t4("hosted request: OpenAI-style URL, Bearer key, JSON mode", "…/chat/completions + Bearer + json_object", `${c.url.split("/openai")[1]} ${c.o.headers.Authorization === "Bearer " + SECRET} ${body.response_format?.type}`, /\/chat\/completions$/.test(c.url) && c.o.headers.Authorization === `Bearer ${SECRET}` && body.response_format.type === "json_object");
+    t4("hosted request spells the schema out in the system prompt", "SYS + schema, user untouched", `${body.messages[0].content.includes("SYS") && body.messages[0].content.includes('"properties"')} ${body.messages[1].content}`, body.messages[0].content.includes('"properties"') && body.messages[1].content === "USER" && body.max_tokens === 50 && body.temperature === 0.2);
+    t4("hosted response is read from choices[0].message.content", "the reply text", raw, raw === chatReply);
+    // the Guardrail applies to hosted output exactly as it does to Ollama output
+    let f = await Ollama.fuse("火", "水");
+    t4("hosted AI: a real word is accepted through the Guardrail", "ok 汽", `${f.ok} ${f.result}`, f.ok && f.result === "汽");
+    chatReply = '{"result":"火猫龙","link_type":"WORD","explanation":"made up"}';
+    f = await Ollama.fuse("火", "水");
+    t4("hosted AI: an invented word is rejected after retries", "not ok, not_a_word", `${f.ok} ${f.reason}`, !f.ok && f.reason === "not_a_word");
+    chatStatus = 401; chatReply = "{}";
+    f = await Ollama.fuse("火", "水");
+    t4("hosted AI: a bad key mid-game fails cleanly and goes offline", "not ok, offline", `${f.ok} ${f.reason} online=${Ollama.online}`, !f.ok && !Ollama.online);
+    // the key must never end up in a save file
+    Engine.load(); Engine.reset();
+    const exported = Engine.exportSave();
+    t4("the API key is not in an exported save", "no secret in the save", exported.includes(SECRET), !exported.includes(SECRET) && !JSON.stringify(Engine.state).includes(SECRET));
+    // local Ollama request is unchanged
+    Ollama.configure({ provider: "ollama" }); chatStatus = 200; chatReply = '{"result":"汽","link_type":"WORD","explanation":"steam"}'; calls.length = 0;
+    await Ollama.probe(true); Ollama.configure({ provider: "ollama" });
+    await Ollama._complete({ messages: [{ role: "system", content: "S" }], schema: { type: "object" }, temperature: 0, maxTokens: 10 }).catch(() => {});
+    const oc = calls.find(x => /\/api\/chat$/.test(x.url));
+    t4("Ollama request unchanged: /api/chat, no auth header, format = schema", "POST /api/chat, no Authorization", oc ? `${oc.url} auth=${!!oc.o.headers?.Authorization}` : "no call", !!oc && !oc.o.headers?.Authorization && JSON.parse(oc.o.body).format?.type === "object");
+  } catch (e) { t4("provider tests ran without crashing", "no exception", String(e), false); }
+  finally {
+    window.fetch = realFetch;
+    if (keepAi === null) localStorage.removeItem("hf.ai"); else localStorage.setItem("hf.ai", keepAi);
+    localStorage.removeItem("hf.test.save");
+  }
+
   document.getElementById("summary").innerHTML = `<span class="pass">${pass} passed</span> · <span class="${fail ? "fail" : "skip"}">${fail} failed</span> · <span class="skip">${skip} skipped</span>`;
   document.title = `${fail ? "✗" : "✓"} ${pass}/${pass + fail} · Guardrail Tests`;
 })();

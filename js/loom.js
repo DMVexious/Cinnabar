@@ -29,7 +29,7 @@ const Loom = (() => {
     if (mode === "free") {
       box.className = "loom-prompt free";
       box.innerHTML = `<div class="lp-label">FREE WEAVE</div><div class="lp-en">Build any sentence you like.</div>
-        <div class="lp-sub">${Ollama.online ? `The AI (${esc(Ollama.model)}) grades grammar and naturalness, then the guardrail checks its answer.` : "Start Ollama to have free sentences graded. Offline they're saved unverified, with no XP, unless they match a hand-checked example sentence."}</div>`;
+        <div class="lp-sub">${Ollama.online ? `The AI (${esc(Ollama.model)}) grades grammar and naturalness, then the guardrail checks its answer.` : "Connect an AI (☰ Menu) to have free sentences graded. Offline they're saved unverified, with no XP, unless they match a hand-checked example sentence."}</div>`;
       return;
     }
     const ch = S[ci], st = done[ci] || 0, ok = ready(ch);
@@ -141,7 +141,7 @@ const Loom = (() => {
       $("#ai-pill").classList.add("busy"); Sfx.chargeStart();
       const j = await Ollama.judge(sentence, ch?.en);
       Sfx.chargeStop(); $("#ai-pill").classList.remove("busy");
-      if (!j.ok) verdict = { ok: false, reason: j.reason === "timeout" ? "The AI took too long. Try again." : j.reason === "network" ? "Lost contact with Ollama." : "The AI's grade was unusable, and the guardrail threw it out." };
+      if (!j.ok) verdict = { ok: false, reason: j.reason === "timeout" ? "The AI took too long. Try again." : j.reason === "network" ? "Lost contact with the AI." : "The AI's grade was unusable, and the guardrail threw it out." };
       else {
         // a 3/5 that still needed fixing is "almost", not a pass
         const pass = j.grammatical && (j.score >= 4 || (j.score === 3 && !j.correction)) && (!ch || j.matches);
@@ -153,8 +153,8 @@ const Loom = (() => {
       verdict = { ok: true, pass: true, score: 5, stars: hintUsed ? 2 : 3, translation: hit[1], feedback: "This matches a hand-checked example sentence.", ref: true };
     } else if (ch) {
       const best = ch.refs.filter(r => [...r].length).sort((a, b) => a.length - b.length)[0];
-      verdict = { ok: false, reason: `That doesn't match the answer key (${[...best].length} characters long). Start Ollama to grade other phrasings.` };
-    } else verdict = { ok: true, pass: false, unverified: true, score: 0, translation: "", feedback: "Saved unverified. Start Ollama to have the AI grade free sentences." };
+      verdict = { ok: false, reason: `That doesn't match the answer key (${[...best].length} characters long). Connect an AI (☰ Menu) to grade other phrasings.` };
+    } else verdict = { ok: true, pass: false, unverified: true, score: 0, translation: "", feedback: "Saved unverified. Connect an AI to have it grade free sentences." };
     await anim;
     busy = false; $("#loom-weave").disabled = false;
     if (!verdict.ok) return fail(verdict);

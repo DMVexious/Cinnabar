@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap"></noscript>
-<link rel="stylesheet" href="css/style.css?v=15">
+<link rel="stylesheet" href="css/style.css?v=16">
 <link rel="stylesheet" href="css/mobile.css?v=1">
 </head>
 <body>
@@ -289,7 +289,19 @@
     <label class="row"><span>Speak new words aloud</span><input type="checkbox" id="opt-tts" checked></label>
     <label class="row"><span>Screen shake</span><input type="checkbox" id="opt-shake" checked></label>
     <label class="row"><span>Effects</span><select id="opt-fx" title="Reduced: fewer particles, no shake, no looping animation"><option value="full">Full</option><option value="reduced">Reduced motion</option></select></label>
-    <label class="row"><span>AI model</span><select id="opt-model"></select></label>
+    <fieldset class="ai-box">
+      <legend>AI</legend>
+      <label class="row"><span>Provider</span><select id="ai-provider">
+        <option value="ollama">Ollama (this PC, or one on your network)</option>
+        <option value="groq">Groq (hosted, bring your own key)</option>
+        <option value="custom">Other OpenAI-compatible API</option>
+      </select></label>
+      <label class="row" id="ai-url-row"><span>Server URL</span><input id="ai-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://localhost:11434"></label>
+      <label class="row" id="ai-key-row"><span>API key</span><input id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="paste your key"></label>
+      <label class="row"><span>Model</span><select id="opt-model"></select></label>
+      <div class="row ai-test"><button class="btn-ghost small" id="ai-test" type="button">Test connection</button><span id="ai-status" role="status"></span></div>
+      <p class="menu-note" id="ai-note"></p>
+    </fieldset>
     <div class="row stats" id="menu-stats"></div>
     <div class="menu-badges" id="menu-badges"></div>
     <p class="menu-note">Progress saves automatically in this browser after every move (for the address http://localhost:8765). Export a save file to back it up or move it to another PC.</p>

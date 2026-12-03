@@ -225,11 +225,11 @@
       setTimeout(() => { A.el.classList.remove("shake"); B.el.classList.remove("shake"); }, 450);
       A.x = mx - 50; B.x = mx + 50; place(A); place(B);
       const why = {
-        offline: "No recipe for this pair. Start <b>Ollama</b> to let the AI forge freely.",
+        offline: "No recipe for this pair. Connect an AI (☰ Menu → AI) to let it forge freely.",
         inert: `<b>${esc(A.item)}</b> + <b>${esc(B.item)}</b> is inert. Nothing real comes of it.`,
         not_a_word: "The AI invented a fake word, and the guardrail rejected it.",
         timeout: "The AI took too long. Try again.",
-        network: "Lost contact with Ollama.",
+        network: "Lost contact with the AI.",
       }[res.reason] || `The forge fizzles (${esc(res.detail || res.reason)}).`;
       toast(`💨 ${why}`, "red");
       updateHud(); return;
@@ -559,7 +559,9 @@
     pill.classList.remove("busy");
     pill.classList.toggle("on", Ollama.online); pill.classList.toggle("off", !Ollama.online);
     pill.querySelector("span").textContent = Ollama.online ? `AI · ${Ollama.model}` : "AI offline";
-    pill.title = Ollama.online ? "Local Ollama model is connected. Unknown pairs are forged by AI and checked against CC-CEDICT." : "Ollama not detected at localhost:11434. Only recorded recipes work.";
+    pill.title = Ollama.online
+      ? `${Ollama.label} is connected${Ollama.hosted ? " (hosted: your words are sent to that server)" : ""}. Unknown pairs are forged by AI and checked against CC-CEDICT.`
+      : `No AI connected (${Ollama.lastError || "see ☰ Menu → AI"}). Only recorded recipes work.`;
   }
   setInterval(async () => { if (!busy) { await Ollama.probe(); updateAiPill(); } }, 15000);
 
@@ -580,8 +582,7 @@
   $("#btn-menu").onclick = () => {
     Sfx.ui();
     const S = Engine.state, st = S.stats;
-    const sel = $("#opt-model");
-    sel.innerHTML = Ollama.models.length ? Ollama.models.map(m => `<option ${m === Ollama.model ? "selected" : ""}>${esc(m)}</option>`).join("") : "<option>(Ollama offline)</option>";
+    renderAiBox();
     $("#menu-stats").innerHTML = `discovered ${Engine.all().length} · fusions ${st.fusions} · splits ${st.splits} · fizzles ${st.fizzles}<br>new paths ${st.routes} · sentences woven ${st.sentences} · cards reviewed ${st.reviews || 0}<br>AI calls ${st.aiCalls} · accepted ${st.aiAccepted} · guardrail rejections ${st.aiRejected}<br>dictionary ${Lexicon.size().toLocaleString()} words · ${Object.keys(window.RECIPES).length.toLocaleString()} recorded recipe pairs`;
     $("#opt-tts").checked = opts.tts; $("#opt-shake").checked = opts.shake; $("#opt-fx").value = opts.fx;
     $("#menu-badges").innerHTML = `<h4>🏅 Badges <small>${Engine.badgeList().filter(b => b.got).length}/${Engine.badgeList().length}</small></h4><div class="badge-grid">` +
@@ -596,16 +597,55 @@
   $("#opt-shake").onchange = (e) => { opts.shake = e.target.checked; saveOpts(); };
   $("#opt-fx").onchange = (e) => { opts.fx = e.target.value; saveOpts(); applyFx(); };
   $("#opt-model").onchange = (e) => { Ollama.setModel(e.target.value); updateAiPill(); Ollama.warm(); };
+
+  // ---------------- AI provider settings ----------------
+  function renderAiBox() {
+    const prov = Ollama.provider, sel = $("#opt-model");
+    $("#ai-provider").value = prov;
+    $("#ai-url-row").style.display = prov === "groq" ? "none" : "";
+    $("#ai-key-row").style.display = Ollama.hosted ? "" : "none";
+    $("#ai-url").value = prov === "groq" ? "" : Ollama.url;
+    $("#ai-url").placeholder = prov === "custom" ? "https://your-server/v1" : "http://localhost:11434";
+    $("#ai-key").value = ""; $("#ai-key").placeholder = Ollama.hasKey ? "key saved on this device (type to replace)" : "paste your key";
+    sel.innerHTML = Ollama.models.length ? Ollama.models.map(m => `<option ${m === Ollama.model ? "selected" : ""}>${esc(m)}</option>`).join("") : `<option>(${Ollama.online ? "no models" : "not connected"})</option>`;
+    $("#ai-note").textContent = Ollama.hosted
+      ? "Your key is kept only on this device and is sent only to the server above. It is never put in a save file. In hosted mode the words and sentences the AI sees are sent to that server."
+      : "Runs on your own machine. On a phone, point this at an Ollama running on your PC (use its network address and start Ollama with OLLAMA_HOST=0.0.0.0).";
+    setAiStatus();
+  }
+  function setAiStatus(text, cls) {
+    const el = $("#ai-status");
+    if (text === undefined) { text = Ollama.online ? `✓ ${Ollama.label} · ${Ollama.model}` : Ollama.lastError ? `✗ ${Ollama.lastError}` : ""; cls = Ollama.online ? "ok" : Ollama.lastError ? "bad" : ""; }
+    el.textContent = text; el.className = cls || "";
+  }
+  async function reconnect() {
+    setAiStatus("connecting…", "");
+    await Ollama.probe(true); renderAiBox(); updateAiPill(); Ollama.warm();
+  }
+  $("#ai-provider").onchange = async (e) => { Ollama.configure({ provider: e.target.value }); renderAiBox(); await reconnect(); };
+  $("#ai-url").onchange = async (e) => { Ollama.configure({ url: e.target.value }); await reconnect(); };
+  $("#ai-key").onchange = async (e) => { if (e.target.value.trim()) { Ollama.configure({ key: e.target.value }); await reconnect(); } };
+  $("#ai-test").onclick = async () => { const k = $("#ai-key").value.trim(); if (k) Ollama.configure({ key: k }); await reconnect(); };
   let resetArmed = false;
   $("#btn-reset").onclick = (e) => {
     if (!resetArmed) { resetArmed = true; e.target.textContent = "Click again to confirm"; setTimeout(() => { resetArmed = false; e.target.textContent = "Reset progress"; }, 3000); return; }
     Engine.reset(); [...tiles].forEach(t => removeTile(t, false)); spawnStarters(); renderInventory(); updateHud(); Graph.sync(); window.Loom?.refresh(); window.Cards?.refresh(); window.World?.refresh();
     $("#menu").classList.remove("show"); toast("Progress reset. The forge is cold again.", "red");
   };
-  $("#btn-export").onclick = () => {
-    const blob = new Blob([Engine.exportSave()], { type: "application/json" });
+  $("#btn-export").onclick = async () => {
+    const json = Engine.exportSave(), name = `hanzi-forge-save-${new Date().toISOString().slice(0, 10)}.json`;
+    // In the Android app a download link does nothing, so write the file and open the share sheet instead
+    const cap = window.Capacitor, P = cap?.Plugins;
+    if (cap?.isNativePlatform?.() && P?.Filesystem && P?.Share) {
+      try {
+        const f = await P.Filesystem.writeFile({ path: name, data: json, directory: "CACHE", encoding: "utf8" });
+        await P.Share.share({ title: "Hanzi Forge save", url: f.uri, dialogTitle: "Save or send your progress" });
+        return toast("💾 Save ready to share", "gold");
+      } catch (err) { if (/cancel/i.test(String(err?.message || err))) return; }
+    }
+    const blob = new Blob([json], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = `hanzi-forge-save-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast("💾 Save exported", "gold");
   };
@@ -636,8 +676,8 @@
   (async () => {
     const st = await Ollama.probe();
     const el = $("#title-ai");
-    if (st.online) { el.textContent = `● local AI ready: ${st.model} (unknown pairs are forged by AI)`; el.classList.add("on"); }
-    else el.innerHTML = `○ Ollama not detected. Playing with ${Object.keys(window.RECIPES).length.toLocaleString()} recorded recipes only`;
+    if (st.online) { el.textContent = `● AI ready (${Ollama.label}): ${st.model}. Unknown pairs are forged by AI`; el.classList.add("on"); }
+    else el.innerHTML = `○ No AI connected. Playing with ${Object.keys(window.RECIPES).length.toLocaleString()} recorded recipes only (☰ Menu → AI to connect one)`;
     updateAiPill();
   })();
 

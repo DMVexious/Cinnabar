@@ -1,0 +1,13 @@
+{
+  "appId": "app.hanziforge.game",
+  "appName": "Hanzi Forge",
+  "webDir": "www",
+  "backgroundColor": "#07080c",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}
