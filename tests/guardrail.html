@@ -36,6 +36,7 @@
 <script src="../js/lexicon.js"></script>
 <script>const Sfx = { ready: false, hover() {} }; window.HF_SAVE_KEY = "hf.test.save";</script>
 <script src="../js/ollama.js"></script>
+<script src="../js/modelfit.js"></script>
 <script src="../js/engine.js"></script>
 <script>
 let pass = 0, fail = 0, skip = 0;
@@ -251,6 +252,7 @@ Engine.load(); Engine.reset();
   window.fetch = async (url, o = {}) => {
     calls.push({ url: String(url), o });
     const json = (x, status = 200) => ({ ok: status < 400, status, json: async () => x });
+    if (/127\.0\.0\.1:8080\/v1\/models$/.test(url)) return json({ data: [{ id: "gemma-3-4b-it-Q4_K_M.gguf" }] });
     if (/\/models$/.test(url)) return o.headers?.Authorization === `Bearer ${SECRET}` ? json({ data: [{ id: "whisper-large-v3" }, { id: "llama-3.1-8b-instant" }, { id: "llama-3.3-70b-versatile" }, { id: "llama-guard-4" }] }) : json({}, 401);
     if (/\/chat\/completions$/.test(url)) {
       if (chatStatus >= 400) return json({}, chatStatus);
@@ -292,6 +294,27 @@ Engine.load(); Engine.reset();
     Engine.load(); Engine.reset();
     const exported = Engine.exportSave();
     t4("the API key is not in an exported save", "no secret in the save", exported.includes(SECRET), !exported.includes(SECRET) && !JSON.stringify(Engine.state).includes(SECRET));
+    // ---- model finder: the "fits your phone" rules (pure functions) ----
+    const MFt = ModelFit;
+    t4("room for the model on 8 GB and 4 GB phones", "3.4 and 1.4 GB", `${MFt.budgetGB(8).toFixed(1)} and ${MFt.budgetGB(4).toFixed(1)} GB`, MFt.budgetGB(8).toFixed(1) === "3.4" && MFt.budgetGB(4).toFixed(1) === "1.4");
+    t4("fit labels: comfortable, tight, too big (3.4 GB of room)", "good, tight, too-big", [2.0, 3.0, 4.0].map(g => MFt.fitOf(g * 1e9, 3.4)).join(", "), MFt.fitOf(2e9, 3.4) === "good" && MFt.fitOf(3e9, 3.4) === "tight" && MFt.fitOf(4e9, 3.4) === "too-big");
+    t4("quant names are read from file names", "Q4_K_M, IQ4_XS, Q4_0, BF16", ["x-q4_k_m.gguf", "x-IQ4_XS.gguf", "x-Q4_0.gguf", "x-BF16.gguf"].map(MFt.quantOf).join(", "), ["x-q4_k_m.gguf", "x-IQ4_XS.gguf", "x-Q4_0.gguf", "x-BF16.gguf"].map(MFt.quantOf).join(",") === "Q4_K_M,IQ4_XS,Q4_0,BF16");
+    const sib = [{ rfilename: "m-Q4_K_M.gguf", size: 2.5e9 }, { rfilename: "m-Q6_K.gguf", size: 3.2e9 }, { rfilename: "m-BF16.gguf", size: 7.7e9 }, { rfilename: "mmproj-F16.gguf", size: 8e8 }, { rfilename: "m-Q8_0-00001-of-00002.gguf", size: 4e9 }, { rfilename: "README.md", size: 5e3 }, { rfilename: "m-Q2_K.gguf", size: 1.7e9 }];
+    const gf = MFt.ggufFiles(sib);
+    t4("file list drops vision projectors, split shards and non-model files", "Q2_K, Q4_K_M, Q6_K, BF16", gf.map(f => f.quant).join(", "), gf.map(f => f.quant).join(",") === "Q2_K,Q4_K_M,Q6_K,BF16");
+    t4("suggested file prefers Q4_K_M over a bigger Q6_K, and never full precision", "Q4_K_M good", (p => `${p.quant} ${p.fit}`)(MFt.pickQuant(gf, 3.4)), MFt.pickQuant(gf, 3.4).quant === "Q4_K_M" && MFt.pickQuant(gf, 3.4).fit === "good");
+    t4("when nothing is comfortable it offers one that just fits", "Q2_K tight", (p => `${p?.quant} ${p?.fit}`)(MFt.pickQuant(gf, 1.9)), MFt.pickQuant(gf, 1.9)?.quant === "Q2_K" && MFt.pickQuant(gf, 1.9).fit === "tight");
+    t4("when nothing fits it says so", "null", MFt.pickQuant(gf, 1.0), MFt.pickQuant(gf, 1.0) === null);
+    t4("Chinese-friendly families rank higher at the same size", "Qwen > Gemma > Llama at 3B", [MFt.score("Qwen/Qwen2.5-3B", 3), MFt.score("google/gemma-3-3b", 3), MFt.score("meta/Llama-3.2-3B", 3)].map(x => x.toFixed(2)).join(" > "), MFt.score("Qwen/Qwen2.5-3B", 3) > MFt.score("google/gemma-3-3b", 3) && MFt.score("google/gemma-3-3b", 3) > MFt.score("meta/Llama-3.2-3B", 3));
+    const su = MFt.searchUrl("qwen 3b"), du = MFt.downloadUrl("a/b-GGUF", "dir/m Q4.gguf");
+    t4("search URL asks for GGUF models by downloads, with the query encoded", "filter=gguf, qwen%203b", su.includes("filter=gguf") && su.includes("search=qwen%203b") && su.includes("sort=downloads"), su.includes("filter=gguf") && su.includes("search=qwen%203b") && su.includes("sort=downloads"));
+    t4("download link points at the file and encodes it", "…/a/b-GGUF/resolve/main/dir/m%20Q4.gguf?download=true", du, du === "https://huggingface.co/a/b-GGUF/resolve/main/dir/m%20Q4.gguf?download=true");
+    t4("parameters are read from the name when the search omits them", "3.5", MFt.paramsB({ id: "x/Phi-3.5-mini-3.5B-gguf" }), MFt.paramsB({ id: "x/Phi-3.5-mini-3.5B-gguf" }) === 3.5 && MFt.paramsB({ gguf: { total: 3.88e9 }, id: "z" }) === 3.88);
+    t4("vision and audio models are left out of the list", "VL/Omni out, Instruct in", ["ggml-org/Qwen2.5-VL-3B-Instruct-GGUF", "ggml-org/Qwen2.5-Omni-3B-GGUF", "Qwen/Qwen2.5-3B-Instruct-GGUF"].map(MFt.isTextModel).join(", "), !MFt.isTextModel("ggml-org/Qwen2.5-VL-3B-Instruct-GGUF") && !MFt.isTextModel("ggml-org/Qwen2.5-Omni-3B-GGUF") && MFt.isTextModel("Qwen/Qwen2.5-3B-Instruct-GGUF"));
+    // ---- the keyless "This phone" provider ----
+    Ollama.configure({ provider: "local", key: SECRET }); calls.length = 0;
+    const lp = await Ollama.probe(true), lc = calls.find(x => /8080\/v1\/models$/.test(x.url));
+    t4("'This phone' needs no key and never sends one", "online, no Authorization header", `${lp.online} auth=${!!lc?.o.headers?.Authorization}`, lp.online && !!lc && !lc.o.headers?.Authorization && Ollama.keyless && Ollama.url === "http://127.0.0.1:8080/v1");
     // reasoning models that answer with empty text are retried with reasoning turned down, and it is remembered
     Ollama.configure({ provider: "groq", key: SECRET }); await Ollama.probe(true);
     chatStatus = 200; chatReply = '{"result":"汽","link_type":"WORD","explanation":"steam"}'; thinker = true; calls.length = 0;

@@ -134,6 +134,9 @@ Pairs that nobody has recorded go to an LLM. Pick the backend in **☰ Menu → 
 | **Ollama** (default) | Ollama on this PC, or on another PC on your network | nowhere: it stays on your machine |
 | **Groq** | a free API key from [console.groq.com](https://console.groq.com/keys) | to Groq's servers |
 | **Other OpenAI-compatible API** | a server URL and a key | to that server |
+| **This phone** | a small model running in a server app on the same phone (no key) | nowhere: it stays on the phone |
+
+**Find a model for this phone** (☰ Menu → AI) searches Hugging Face live for small GGUF models, asks for your phone's RAM (it reads what the browser reports and lets you correct it), and labels every file *fits*, *tight* or *too big*. It suggests the best-fitting builds first, favouring families that handle Chinese well, and gives you a download link and the command to serve the file. The app **can't run a model by itself yet**: you download the file, run it with a model-server app (for example llama.cpp's `llama-server` in Termux), then choose **This phone**. The fit rule is an estimate (room for the file is about half your RAM minus 0.6 GB), not a measurement.
 
 Your key is typed into the menu and stored only in the browser or app on that device. It is never part of a save file, and it is not in this repo. The same Guardrail checks every answer, whichever backend gave it:
 

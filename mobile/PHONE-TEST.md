@@ -36,6 +36,12 @@ The Android app was run on an emulator and passed (see `README.md`). These are t
 
 If the model name Groq picks first is slow or gives empty replies, choose another from the **Model** list and tell me which one.
 
+## Model finder (needs a real phone's RAM and a runner app)
+- [ ] ☰ Menu → AI → **Find a model for this phone…**: the RAM it detected is roughly right, or you can correct it.
+- [ ] The suggestions load, and a search such as *qwen 3b* returns models. Opening one lists files with *fits / tight / too big*.
+- [ ] **Download** hands off to the phone's browser or download manager. A model of 2-3 GB downloads on Wi-Fi.
+- [ ] After you start a model server on the phone, ☰ Menu → AI → **This phone** → **Test connection** shows the model name, and forging an unrecorded pair works. Note the speed and whether the phone gets hot.
+
 ## Performance (low-end phones)
 - [ ] The title screen and the Forge open within a few seconds.
 - [ ] Dragging tiles and the Journey stay smooth. If not, set ☰ Menu → **Effects → Reduced motion**.

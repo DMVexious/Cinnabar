@@ -182,6 +182,8 @@ const Ollama = (() => {
     ollama: { label: "Ollama", url: "http://localhost:11434", hosted: false },
     groq: { label: "Groq", url: "https://api.groq.com/openai/v1", hosted: true },
     custom: { label: "Custom API", url: "", hosted: true },
+    // a model server (for example llama.cpp's llama-server) running on the same phone: OpenAI-style, no key
+    local: { label: "This phone", url: "http://127.0.0.1:8080/v1", hosted: true, keyless: true },
   };
   // key: your secret, kept only in this browser/app (localStorage). It is never put in a save file.
   let cfg = { provider: "ollama", urls: {}, models: {}, key: "" };
@@ -190,6 +192,8 @@ const Ollama = (() => {
   try { const old = localStorage.getItem("hf.model"); if (old && !cfg.models.ollama) cfg.models.ollama = old; } catch {}   // older saves
   const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch {} };
   const hosted = () => PRESETS[cfg.provider].hosted;
+  const keyless = () => !!PRESETS[cfg.provider].keyless;
+  const authHeaders = () => (cfg.key && !keyless() ? { Authorization: `Bearer ${cfg.key}` } : {});
   const baseUrl = () => String(cfg.urls[cfg.provider] || PRESETS[cfg.provider].url).trim().replace(/\/+$/, "");
 
   let online = false, models = [], model = null, lastError = "", lastProbe = 0;
@@ -233,10 +237,10 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
     lastError = "";
     if (hosted()) {
       // hosted APIs cost a request to check, so re-check only now and then (or when asked)
-      if (!cfg.key || !baseUrl()) { online = false; models = []; model = null; lastError = cfg.key ? "Enter the server URL." : "Paste an API key."; return { online, models, model }; }
+      if ((!cfg.key && !keyless()) || !baseUrl()) { online = false; models = []; model = null; lastError = cfg.key ? "Enter the server URL." : "Paste an API key."; return { online, models, model }; }
       if (!force && online && Date.now() - lastProbe < 300000) return { online, models, model };
       try {
-        const r = await timed(`${baseUrl()}/models`, { headers: { Authorization: `Bearer ${cfg.key}` } }, 8000);
+        const r = await timed(`${baseUrl()}/models`, { headers: authHeaders() }, 8000);
         if (r.status === 401 || r.status === 403) throw new Error("The server rejected that API key.");
         if (!r.ok) throw new Error(`The server answered HTTP ${r.status}.`);
         const j = await r.json();
@@ -277,7 +281,7 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
     const msgs = messages.map((m, i) => i === 0 && m.role === "system" ? { ...m, content: m.content + hint } : m);
     const send = async (extra, tokens) => {
       const r = await timed(`${baseUrl()}/chat/completions`, { method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.key}` },
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ model, messages: msgs, temperature, max_tokens: tokens, response_format: { type: "json_object" }, ...(seed != null ? { seed } : {}), ...extra }) }, ms);
       if (r.status === 401 || r.status === 403) { online = false; lastError = "The server rejected that API key."; throw new Error("HTTP " + r.status); }
       return r.ok ? { ok: true, msg: (await r.json()).choices?.[0]?.message } : { ok: false, status: r.status };
@@ -486,6 +490,7 @@ ${NOTHINK}`;
     get provider() { return cfg.provider; },
     get label() { return PRESETS[cfg.provider].label; },
     get hosted() { return hosted(); },
+    get keyless() { return keyless(); },
     get url() { return baseUrl(); },
     get hasKey() { return !!cfg.key; },
     get lastError() { return lastError; },

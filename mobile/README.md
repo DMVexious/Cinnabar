@@ -32,6 +32,16 @@ Ollama can't run on a phone. Open **☰ Menu → AI** in the app and either:
 
 The key is stored only in the app's local storage on that phone. It is not in the APK, not in the repo and not in save files. Words and sentences the AI sees are sent to the provider you chose. Without any AI the game still works from its recorded recipes.
 
+## A small model on the phone
+
+☰ Menu → AI → **Find a model for this phone…** searches Hugging Face for small GGUF models and marks each file *fits* / *tight* / *too big* for your RAM (about half your RAM minus 0.6 GB is treated as room for the model file). Pick a file, download it, and run it with an app that serves an OpenAI-style address on the phone, for example llama.cpp's `llama-server` in Termux:
+
+```
+llama-server -m "model.gguf" --host 127.0.0.1 --port 8080 -c 4096
+```
+
+Then choose **This phone** (it uses `http://127.0.0.1:8080/v1`, no key) and press **Test connection**. The app does not run models itself. A bundled engine would need native code and a 1-2 GB in-app download, which is a bigger step that should be tested on a real phone first. Models are chosen by name from live Hugging Face results, so check a model's licence on its page; the finder skips gated models in its suggestions.
+
 ## Notes
 
 - Network requests go through Capacitor's native HTTP (`CapacitorHttp` in `capacitor.config.json`), which avoids browser cross-origin limits and allows plain-`http` addresses on your home network.

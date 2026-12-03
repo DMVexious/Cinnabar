@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap"></noscript>
-<link rel="stylesheet" href="css/style.css?v=16">
-<link rel="stylesheet" href="css/mobile.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=17">
+<link rel="stylesheet" href="css/mobile.css?v=3">
 </head>
 <body>
 <canvas id="bg"></canvas>
@@ -295,11 +295,13 @@
         <option value="ollama">Ollama (this PC, or one on your network)</option>
         <option value="groq">Groq (hosted, bring your own key)</option>
         <option value="custom">Other OpenAI-compatible API</option>
+        <option value="local">This phone (a model server running on the phone)</option>
       </select></label>
       <label class="row" id="ai-url-row"><span>Server URL</span><input id="ai-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://localhost:11434"></label>
       <label class="row" id="ai-key-row"><span>API key</span><input id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="paste your key"></label>
       <label class="row"><span>Model</span><select id="opt-model"></select></label>
       <div class="row ai-test"><button class="btn-ghost small" id="ai-test" type="button">Test connection</button><span id="ai-status" role="status"></span></div>
+      <div class="row"><button class="btn-ghost small" id="ai-find" type="button">Find a model for this phone…</button></div>
       <p class="menu-note" id="ai-note"></p>
     </fieldset>
     <div class="row stats" id="menu-stats"></div>
@@ -313,6 +315,23 @@
       <button class="btn-ghost danger" id="btn-reset">Reset progress</button>
       <button class="btn-primary" id="btn-close-menu">Back</button>
     </div>
+  </div>
+</div>
+
+<!-- ===== Model finder ===== -->
+<div id="models" class="overlay" role="dialog" aria-modal="true" aria-label="Find a model for your phone">
+  <div class="models-card">
+    <button class="codex-close" id="models-close" aria-label="Close">✕</button>
+    <h3>Find a model for your phone</h3>
+    <div id="models-dev"></div>
+    <p class="mf-msg">Small models can run on a phone, but this app can't run one by itself yet. Pick and download one here, run it with a model-server app on the phone, then choose <b>This phone</b> in ☰ Menu → AI. Every answer is still checked against the dictionary, so a small model's mistakes are caught.</p>
+    <h4>Suggested for your phone</h4>
+    <div id="models-sug" class="mf-list"></div>
+    <h4>Search Hugging Face</h4>
+    <input id="models-q" type="search" placeholder="e.g. qwen 3b, gemma, llama 3.2" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label class="mf-hide"><input type="checkbox" id="models-hide" checked> Hide models too big for my phone</label>
+    <div id="models-list" class="mf-list"></div>
+    <div id="models-detail"></div>
   </div>
 </div>
 
@@ -340,6 +359,8 @@
 <script src="js/talk.js?v=6"></script>
 <script src="js/book.js?v=6"></script>
 <script src="js/touch.js?v=2"></script>
+<script src="js/modelfit.js?v=2"></script>
+<script src="js/models.js?v=2"></script>
 <script src="js/demo.js?v=1"></script>
 </body>
 </html>

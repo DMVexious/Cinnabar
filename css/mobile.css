@@ -145,3 +145,8 @@ body.touch .adv-help { display: none; }
 /* ---------- panels stay readable even where backdrop blur isn't available (some phone WebViews) ---------- */
 .codex-card, .book-card, .menu-card { background-color: #0c0e14; }
 .overlay { background: rgba(3, 4, 7, .78); }
+
+@media (max-width: 760px) and (min-height: 521px) {
+  .models-card { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; padding: 14px 14px 20px; }
+  .mf-list { grid-template-columns: 1fr; }
+}

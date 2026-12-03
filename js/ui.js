@@ -605,12 +605,14 @@
     const prov = Ollama.provider, sel = $("#opt-model");
     $("#ai-provider").value = prov;
     $("#ai-url-row").style.display = prov === "groq" ? "none" : "";
-    $("#ai-key-row").style.display = Ollama.hosted ? "" : "none";
+    $("#ai-key-row").style.display = Ollama.hosted && !Ollama.keyless ? "" : "none";
     $("#ai-url").value = prov === "groq" ? "" : Ollama.url;
-    $("#ai-url").placeholder = prov === "custom" ? "https://your-server/v1" : "http://localhost:11434";
+    $("#ai-url").placeholder = prov === "custom" ? "https://your-server/v1" : prov === "local" ? "http://127.0.0.1:8080/v1" : "http://localhost:11434";
     $("#ai-key").value = ""; $("#ai-key").placeholder = Ollama.hasKey ? "key saved on this device (type to replace)" : "paste your key";
     sel.innerHTML = Ollama.models.length ? Ollama.models.map(m => `<option ${m === Ollama.model ? "selected" : ""}>${esc(m)}</option>`).join("") : `<option>(${Ollama.online ? "no models" : "not connected"})</option>`;
-    $("#ai-note").textContent = Ollama.hosted
+    $("#ai-note").textContent = Ollama.keyless
+      ? "A model server running on this phone (no key). Nothing leaves the phone. Use ‘Find a model for this phone’ to pick and download one, then start it and press Test connection."
+      : Ollama.hosted
       ? "Your key is kept only on this device and is sent only to the server above. It is never put in a save file. In hosted mode the words and sentences the AI sees are sent to that server."
       : "Runs on your own machine. On a phone, point this at an Ollama running on your PC (use its network address and start Ollama with OLLAMA_HOST=0.0.0.0).";
     setAiStatus();
