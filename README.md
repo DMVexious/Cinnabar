@@ -100,6 +100,12 @@ Your whole collection is a spaced-repetition deck (six Leitner boxes, from 1 min
 | 调 **Tones** | pick the reading with the right tones | the game |
 | 写 **Write** | trace the character, one stroke at a time, in the right order and direction | how clean it was |
 
+<div align="center">
+<img src="docs/demo-trace.gif" alt="Tracing 口 stroke by stroke in Write mode" width="45%">
+
+*Write mode: trace 口 one stroke at a time.*
+</div>
+
 Each card's back shows an example sentence with pinyin. 100+ are hand-written, so this works offline. With Ollama on you can also ask for an AI one.
 
 ---

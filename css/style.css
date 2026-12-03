@@ -276,12 +276,6 @@ body.shake-l #game { animation: shake-l .55s; }
 .stroke-svg .bg { fill: rgba(239,230,210,.07); }
 .stroke-svg .ink { fill: none; stroke: var(--paper); stroke-linecap: round; stroke-linejoin: round; }
 
-@media (max-width: 900px) {
-  #inventory { width: 220px; }
-  .brand-en, .combo, .xp span { display: none; }
-  .xp { width: 90px; }
-  #hud { gap: 12px; }
-}
 
 /* ============ v2: length filter, new paths, save note ============ */
 .inv-len { display: flex; gap: 4px; }
@@ -444,13 +438,6 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 1px 5px; border: 1px s
 .cb.b0 i { background: linear-gradient(0deg, rgba(232,65,47,.4), transparent); }
 .cb.b5 i { background: linear-gradient(0deg, rgba(255,201,77,.45), transparent); }
 
-@media (max-width: 900px) {
-  .loom-side { width: 230px; }
-  .loom-main, .cards-main { padding: 12px; }
-  .lp-en { font-size: 20px; }
-  .card-grades button { min-width: 70px; padding: 8px 10px; }
-  .views .view-btn { padding: 6px 8px; }
-}
 
 /* ============ Journey ============ */
 body[data-view="adv"] #quest { display: none; }
@@ -518,12 +505,6 @@ body[data-view="adv"] #quest { display: none; }
 .talk-pal .lw.free { border-style: dashed; }
 .talk-pal .lw.sold { opacity: .35; }
 .talk-compose.pick .talk-pal { max-height: 34vh; }
-@media (max-width: 900px) {
-  #talk-portrait { display: none; }
-  .talk-zh { font-size: 24px; }
-  .talk-len { width: 200px; }
-  .adv-help { display: none; }
-}
 
 /* header: five tabs on one line */
 #hud { gap: 16px; }
@@ -581,7 +562,6 @@ body[data-view="adv"] #quest { display: none; }
 .bd-how { font-size: 13px; color: var(--paper-dim); margin: 4px 0; }
 .bd-steps { font-size: 13px; color: var(--paper-dim); padding-left: 18px; line-height: 1.7; }
 .bd-steps b { font-family: var(--hz); font-weight: normal; font-size: 17px; color: var(--paper); }
-@media (max-width: 900px) { .book-detail { width: 200px; } }
 
 @media (max-width: 1180px) {
   .vb-en { display: none; }
@@ -642,7 +622,7 @@ body.fx-reduced .tile.target { box-shadow: 0 0 0 2px #fff; }
 .type-row input.right { border-color: var(--form); } .type-row input.wrong { border-color: var(--cinnabar); }
 .card-fb { align-self: stretch; text-align: center; font-size: 14px; padding: 6px 10px; border-radius: 6px; margin-bottom: 4px; }
 .card-fb.ok { color: var(--form); background: rgba(63,224,168,.1); } .card-fb.meh { color: var(--gold); background: rgba(242,193,78,.1); } .card-fb.bad { color: var(--cinnabar-2); background: rgba(232,65,47,.1); }
-.trace-box { width: min(250px, 62vw); aspect-ratio: 1; border: 1px solid var(--line); border-radius: 10px; background: rgba(0,0,0,.28); touch-action: none; }
+.trace-box { width: min(215px, 56vw); flex-shrink: 0; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 10px; background: rgba(0,0,0,.28); touch-action: none; }
 #trace { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
 .trace-grid { stroke: rgba(255,255,255,.07); stroke-width: 6; stroke-dasharray: 24 18; }
 .trace-bg { fill: rgba(255,255,255,.08); stroke: rgba(255,255,255,.12); stroke-width: 6; }
@@ -661,3 +641,21 @@ body.fx-reduced .tile.target { box-shadow: 0 0 0 2px #fff; }
 .card-back .card-glyph.small svg { width: 70px; height: 70px; }
 .card-back .card-glyph.small .fallback { font-size: 60px; }
 #demo-pill { position: fixed; right: 10px; bottom: 6px; z-index: 80; font-family: var(--mono); font-size: 9px; letter-spacing: .15em; color: var(--gold); border: 1px solid rgba(242,193,78,.4); background: rgba(7,8,12,.8); padding: 2px 8px; border-radius: 10px; pointer-events: none; opacity: .75; }
+
+/* ---------- all <=900px tweaks, merged (they used to be four separate blocks) ---------- */
+@media (max-width: 900px) {
+  #inventory { width: 220px; }
+  .brand-en, .combo, .xp span { display: none; }
+  .xp { width: 90px; }
+  #hud { gap: 12px; }
+  .loom-side { width: 230px; }
+  .loom-main, .cards-main { padding: 12px; }
+  .lp-en { font-size: 20px; }
+  .card-grades button { min-width: 70px; padding: 8px 10px; }
+  .views .view-btn { padding: 6px 8px; }
+  #talk-portrait { display: none; }
+  .talk-zh { font-size: 24px; }
+  .talk-len { width: 200px; }
+  .adv-help { display: none; }
+  .book-detail { width: 200px; }
+}
