@@ -299,14 +299,28 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
     await loadPromise;
     if (loadedModel !== model) return ensureLoaded(L);   // the player picked another file meanwhile
   }
+  // {type:"object",properties:{...}} -> {"key": <placeholder>, ...} for small models
+  function templateOf(schema) {
+    const ph = (p, key) => {
+      if (p.enum) return `"${p.enum.join(" or ")}"`;
+      if (p.type === "boolean") return "<true or false>";
+      if (p.type === "integer" || p.type === "number") return `<a whole number${p.minimum != null ? ` from ${p.minimum} to ${p.maximum}` : ""}>`;
+      if (p.type === "array") return `[${ph(p.items || { type: "string" }, key)}, ...]`;
+      return `"<${p.description || key}>"`;
+    };
+    const props = schema?.properties || {};
+    const body = Object.keys(props).map(k => `"${k}": ${ph(props[k], k)}`).join(", ");
+    return `{${body}}`;
+  }
   async function deviceComplete({ messages, schema, temperature, maxTokens, seed, ms }) {
     const L = plugin();
     if (!L) throw new Error("The built-in engine only exists in the Android app.");
     if (!model) throw new Error("No model downloaded.");
-    // the grammar in the engine only guarantees *valid JSON*; the schema itself is spelled out in the prompt, as for hosted APIs
+    // The engine's grammar only guarantees *valid JSON*, so the shape must be in the prompt. Tiny models copy a raw JSON
+    // schema back instead of answering it, so show a fill-in template (keys with a placeholder of the right type) instead.
     const hint = `
-Respond with a single JSON object that matches this JSON schema:
-${JSON.stringify(schema)}`;
+Reply with ONLY one JSON object in exactly this shape, replacing each <placeholder> with your real answer:
+${templateOf(schema)}`;
     const msgs = messages.map((m, i) => i === 0 && m.role === "system" ? { ...m, content: m.content + hint } : m);
     try { await ensureLoaded(L); }
     catch (e) { online = false; lastError = String(e.message || e); loadedModel = null; throw new Error(lastError); }
@@ -567,6 +581,7 @@ ${NOTHINK}`;
       saveCfg(); lastProbe = 0;
     },
     _complete: complete,   // exposed for tests
+    _templateOf: templateOf,
     _effortFor: effortFor,
   };
 })();

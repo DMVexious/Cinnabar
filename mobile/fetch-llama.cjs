@@ -24,9 +24,8 @@ function get(url, file, hops = 0) {
   await get(`https://github.com/ggml-org/llama.cpp/archive/refs/tags/${TAG}.tar.gz`, tgz);
   fs.rmSync(dest, { recursive: true, force: true });
   fs.mkdirSync(dest, { recursive: true });
-  // strip the single top folder; skip things the Android build never needs (keeps the tree small and paths short)
-  const r = cp.spawnSync("tar", ["-xzf", path.relative(dest, tgz).split(path.sep).join("/"), "--strip-components=1",
-    "--exclude=*/tests", "--exclude=*/docs", "--exclude=*/media", "--exclude=*/models", "--exclude=*/tools", "--exclude=*/examples", "--exclude=*/benches", "--exclude=*/.github", "--exclude=*/ci", "--exclude=*/scripts"], { stdio: "inherit", cwd: dest });
+  // strip the single top folder (do not exclude anything: src/models and others are needed by the library)
+  const r = cp.spawnSync("tar", ["-xzf", path.relative(dest, tgz).split(path.sep).join("/"), "--strip-components=1"], { stdio: "inherit", cwd: dest });
   if (r.status !== 0) throw new Error("tar failed");
   fs.writeFileSync(stamp, TAG + "\n");
   fs.rmSync(tmp, { recursive: true, force: true });

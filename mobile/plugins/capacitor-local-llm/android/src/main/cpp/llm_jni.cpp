@@ -11,6 +11,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstring>
 #include <exception>
 #include <string>
@@ -104,6 +105,32 @@ int decodeTokens(std::vector<llama_token> & toks) {
     return 0;
 }
 
+void freeSamplers(llama_sampler *& smpl, llama_sampler *& gram) {
+    if (smpl) { llama_sampler_free(smpl); smpl = nullptr; }
+    if (gram) { llama_sampler_free(gram); gram = nullptr; }
+}
+
+// Sample one token that the JSON grammar accepts (see the comment where the samplers are built).
+llama_token sampleJson(llama_sampler * chain, llama_sampler * gram, const llama_vocab * vocab) {
+    llama_token id = llama_sampler_sample(chain, g_ctx, -1);
+    llama_token_data single = { id, 1.0f, 0.0f };
+    llama_token_data_array one = { &single, 1, -1, false };
+    llama_sampler_apply(gram, &one);
+    if (single.logit == -INFINITY) {
+        // rejected: constrain the whole vocabulary, then choose again
+        const int nVocab = llama_vocab_n_tokens(vocab);
+        const float * logits = llama_get_logits_ith(g_ctx, -1);
+        std::vector<llama_token_data> cand(nVocab);
+        for (int t = 0; t < nVocab; t++) cand[t] = { t, logits[t], 0.0f };
+        llama_token_data_array all = { cand.data(), (size_t) nVocab, -1, false };
+        llama_sampler_apply(gram, &all);
+        llama_sampler_apply(chain, &all);
+        id = all.data[all.selected].id;
+    }
+    llama_sampler_accept(gram, id);
+    return id;
+}
+
 }  // namespace
 
 extern "C" {
@@ -179,6 +206,7 @@ Java_app_hanziforge_localllm_LlamaBridge_nativeGenerate(JNIEnv * env, jclass, jo
                                                          jint maxTokens, jfloat temperature, jint seed) {
     if (!g_ctx || !g_model) { throwJava(env, "java/lang/IllegalStateException", "No model is loaded."); return nullptr; }
     llama_sampler * smpl = nullptr;
+    llama_sampler * gram = nullptr;
     try {
         g_cancel.store(false);
         g_stats = Stats();
@@ -231,9 +259,11 @@ Java_app_hanziforge_localllm_LlamaBridge_nativeGenerate(JNIEnv * env, jclass, jo
         llama_sampler_chain_params sp = llama_sampler_chain_default_params();
         sp.no_perf = true;
         smpl = llama_sampler_chain_init(sp);
-        llama_sampler * gram = llama_sampler_init_grammar(vocab, JSON_GBNF, "root");
-        if (!gram) { llama_sampler_free(smpl); smpl = nullptr; throwJava(env, "java/lang/RuntimeException", "Internal error: the JSON grammar was rejected."); return nullptr; }
-        llama_sampler_chain_add(smpl, gram);
+        // The grammar is kept OUT of the chain on purpose: applied first it scans the whole vocabulary (150k tokens
+        // for Qwen) on every step, which made generation ~100x slower. Like llama.cpp's own sampler we pick a token
+        // first and only run the grammar over the full vocabulary if that token turns out to be invalid.
+        gram = llama_sampler_init_grammar(vocab, JSON_GBNF, "root");
+        if (!gram) { freeSamplers(smpl, gram); throwJava(env, "java/lang/RuntimeException", "Internal error: the JSON grammar was rejected."); return nullptr; }
         if (temperature <= 0.0f) {
             llama_sampler_chain_add(smpl, llama_sampler_init_greedy());
         } else {
@@ -248,15 +278,15 @@ Java_app_hanziforge_localllm_LlamaBridge_nativeGenerate(JNIEnv * env, jclass, jo
         int64_t t0 = nowMs();
         int r = decodeTokens(toks);
         g_stats.promptTokens = nTok; g_stats.promptMs = nowMs() - t0;
-        if (r == 2) { llama_sampler_free(smpl); smpl = nullptr; throwJava(env, "java/util/concurrent/CancellationException", "Cancelled."); return nullptr; }
-        if (r != 0) { llama_sampler_free(smpl); smpl = nullptr; throwJava(env, "java/lang/RuntimeException", "The model failed while reading the prompt (code " + std::to_string(r) + ")."); return nullptr; }
+        if (r == 2) { freeSamplers(smpl, gram); throwJava(env, "java/util/concurrent/CancellationException", "Cancelled."); return nullptr; }
+        if (r != 0) { freeSamplers(smpl, gram); throwJava(env, "java/lang/RuntimeException", "The model failed while reading the prompt (code " + std::to_string(r) + ")."); return nullptr; }
 
         // ---- generate ----
         std::string out;
         int64_t t1 = nowMs();
         for (int i = 0; i < budget; i++) {
-            if (g_cancel.load()) { llama_sampler_free(smpl); smpl = nullptr; throwJava(env, "java/util/concurrent/CancellationException", "Cancelled."); return nullptr; }
-            llama_token tok = llama_sampler_sample(smpl, g_ctx, -1);
+            if (g_cancel.load()) { freeSamplers(smpl, gram); throwJava(env, "java/util/concurrent/CancellationException", "Cancelled."); return nullptr; }
+            llama_token tok = sampleJson(smpl, gram, vocab);
             if (llama_vocab_is_eog(vocab, tok)) break;
             char piece[256];
             int pl = llama_token_to_piece(vocab, tok, piece, sizeof(piece), 0, false);
@@ -265,23 +295,23 @@ Java_app_hanziforge_localllm_LlamaBridge_nativeGenerate(JNIEnv * env, jclass, jo
             llama_token one = tok;
             llama_batch b = llama_batch_get_one(&one, 1);
             int dr = llama_decode(g_ctx, b);
-            if (g_cancel.load()) { llama_sampler_free(smpl); smpl = nullptr; throwJava(env, "java/util/concurrent/CancellationException", "Cancelled."); return nullptr; }
+            if (g_cancel.load()) { freeSamplers(smpl, gram); throwJava(env, "java/util/concurrent/CancellationException", "Cancelled."); return nullptr; }
             if (dr != 0) { LOGW("decode returned %d", dr); break; }
         }
         g_stats.genMs = nowMs() - t1;
-        llama_sampler_free(smpl); smpl = nullptr;
+        freeSamplers(smpl, gram);
 
         jbyteArray arr = env->NewByteArray((jsize) out.size());
         env->SetByteArrayRegion(arr, 0, (jsize) out.size(), (const jbyte *) out.data());
         return arr;
     } catch (const std::bad_alloc &) {
-        if (smpl) llama_sampler_free(smpl);
+        freeSamplers(smpl, gram);
         throwJava(env, "java/lang/OutOfMemoryError", "Out of memory while generating. Try a smaller model.");
     } catch (const std::exception & e) {
-        if (smpl) llama_sampler_free(smpl);
+        freeSamplers(smpl, gram);
         throwJava(env, "java/lang/RuntimeException", std::string("The model stopped: ") + e.what());
     } catch (...) {
-        if (smpl) llama_sampler_free(smpl);
+        freeSamplers(smpl, gram);
         throwJava(env, "java/lang/RuntimeException", "The model stopped (unknown error).");
     }
     return nullptr;

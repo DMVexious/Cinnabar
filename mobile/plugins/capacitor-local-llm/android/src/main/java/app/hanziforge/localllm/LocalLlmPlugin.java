@@ -246,6 +246,8 @@ public class LocalLlmPlugin extends Plugin {
                 o.put("promptMs", st[2]);
                 o.put("genMs", st[3]);
                 o.put("tokensPerSec", st[3] > 0 ? st[1] * 1000.0 / st[3] : 0);
+                android.util.Log.i("LocalLlm", String.format(java.util.Locale.US, "generate: prompt %d tokens in %d ms, %d tokens in %d ms = %.2f tok/s",
+                        st[0], st[2], st[1], st[3], st[3] > 0 ? st[1] * 1000.0 / st[3] : 0));
                 call.resolve(o);
             } catch (CancellationException e) {
                 call.reject("Cancelled.", "cancelled");

@@ -33,6 +33,7 @@ android {
                 cppFlags "-std=c++17"
                 arguments "-DANDROID_STL=c++_shared",
                           "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
+                          "-DANDROID_PLATFORM=android-26",   // llama.cpp needs posix_madvise (API 23+); older phones just get "engine unavailable"
                           "-DCMAKE_BUILD_TYPE=Release"
             }
         }
