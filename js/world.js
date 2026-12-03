@@ -439,10 +439,31 @@ const World = (() => {
     zoom = Math.max(1.1, Math.min(2, VH / 560));
   }
 
+  // Walls, water, scenery: these are solid.
   function blocked(x, y) {
     for (const [ox, oy] of [[-8, -7], [8, -7], [-8, 1], [8, 1]]) if (SOLID.has(at(Math.floor((x + ox) / T), Math.floor((y + oy) / T)))) return true;
-    for (const n of npcs) { if (n.id === "buddha") continue; if (Math.hypot(n.px - x, n.py - y) < 15) return true; }
     return false;
+  }
+
+  // Villagers are SOFT: they never freeze you. If you touch one (or one wanders onto you) you are eased out
+  // of it and slide around it, so you can always walk past. dx, dy = the direction you are walking.
+  const NPC_R = 14, NPC_PUSH = 4;   // contact radius, and the most we move you per frame so it never pops
+  function separateFromNpcs(dx, dy) {
+    for (const n of npcs) {
+      if (n.id === "buddha") continue;
+      let ax = player.x - n.px, ay = player.y - n.py, d = Math.hypot(ax, ay);
+      if (d >= NPC_R) continue;
+      if (d < 0.01) { ax = 0; ay = 1; d = 1; }                       // exactly on top of each other: step down
+      const ux = ax / d, uy = ay / d, out = Math.min(NPC_R - d, NPC_PUSH);
+      const tx = -uy, ty = ux;                                        // sideways around the villager
+      let side = dx * tx + dy * ty;                                    // which way we are trying to go round
+      side = Math.abs(side) < 0.2 ? (tx >= 0 ? 1 : -1) : Math.sign(side);
+      // slide round (in the direction we're walking), else the other way, else just straight out; never into a wall
+      for (const [sx, k] of [[side, 1], [-side, 1], [0, 0]]) {
+        const nx = player.x + ux * out + tx * sx * out * k, ny = player.y + uy * out + ty * sx * out * k;
+        if (!blocked(nx, ny)) { player.x = nx; player.y = ny; break; }
+      }
+    }
   }
 
   function update(dt, t) {
@@ -460,12 +481,14 @@ const World = (() => {
       const nx = player.x + dx / len * sp, ny = player.y + dy / len * sp;
       if (!blocked(nx, player.y)) player.x = nx;
       if (!blocked(player.x, ny)) player.y = ny;
+      separateFromNpcs(dx / len, dy / len);
       player.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
       player.stepT -= dt;
       if (player.stepT <= 0) { player.stepT = keys.has("shift") ? 0.2 : 0.3; Sfx.step(at(Math.floor(player.x / T), Math.floor(player.y / T))); }
     }
     // gentle idle wander for the child; spirit floats in place
     for (const n of npcs) if (n.id === "child") { n.px = n.baseX + Math.sin(t * 0.5) * 14; n.dir = Math.cos(t * 0.5) > 0 ? "right" : "left"; }
+    if (!talking && !player.moving) separateFromNpcs(0, 0);
     // NPCs turn toward a nearby player
     near = null; let nd = 1e9;
     for (const n of npcs) {
@@ -656,6 +679,7 @@ const World = (() => {
     get active() { return active; },
     get near() { return near; },
     get player() { return player; },
+    _test: { step(dt) { update(dt, performance.now() / 1000); }, keys, npcs },   // for tests: step the game without waiting for frames
   };
   function screenOf(wx, wy) { const r = cv.getBoundingClientRect(), hw = VW / zoom / 2, hh = VH / zoom / 2; return { x: r.left + (wx - cam.x + hw) * zoom, y: r.top + (wy - cam.y + hh) * zoom }; }
 })();

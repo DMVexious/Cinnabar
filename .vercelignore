@@ -1,0 +1,9 @@
+# Only the game itself is published. Everything below stays out of the public site.
+mobile/
+docs/
+tools/
+.github/
+.claude/
+*.md
+start.bat
+node_modules/
