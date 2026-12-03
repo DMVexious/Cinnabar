@@ -193,6 +193,7 @@ const Ollama = (() => {
   const baseUrl = () => String(cfg.urls[cfg.provider] || PRESETS[cfg.provider].url).trim().replace(/\/+$/, "");
 
   let online = false, models = [], model = null, lastError = "", lastProbe = 0;
+  const effortFor = {};   // `${provider}|${model}` -> the reasoning_effort that made a thinking model answer
   const PREFERRED = ["gemma4:mini", "qwen3.5:2b", "qwen3:4b", "qwen2.5:3b", "gemma3:4b", "llama3.2:3b", "llama3.2:1b"];
   const PREFERRED_HOSTED = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "openai/gpt-oss-20b", "gemma2-9b-it", "qwen/qwen3-32b"];
   const NOT_CHAT = /whisper|tts|guard|embed|playai|orpheus|moderation|rerank|transcri/i;
@@ -240,7 +241,7 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
         if (!r.ok) throw new Error(`The server answered HTTP ${r.status}.`);
         const j = await r.json();
         models = (j.data || []).map(m => m.id).filter(id => !NOT_CHAT.test(id)).sort();
-        model = chooseModel(models, PREFERRED_HOSTED);
+        model = chooseModel(models, [...PREFERRED_HOSTED, ...PREFERRED]);
         online = !!model; lastProbe = Date.now();
         if (!online) lastError = "Connected, but the server lists no chat models.";
       } catch (e) { online = false; lastError = e.name === "AbortError" ? "The server didn't answer in time." : /rejected|answered/.test(e.message) ? e.message : "Couldn't reach the server (check the URL and your connection)."; }
@@ -274,12 +275,25 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
     // OpenAI-compatible: JSON mode doesn't enforce a schema, so spell the schema out in the prompt
     const hint = `\nRespond with a single JSON object that matches this JSON schema:\n${JSON.stringify(schema)}`;
     const msgs = messages.map((m, i) => i === 0 && m.role === "system" ? { ...m, content: m.content + hint } : m);
-    const r = await timed(`${baseUrl()}/chat/completions`, { method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.key}` },
-      body: JSON.stringify({ model, messages: msgs, temperature, max_tokens: maxTokens, response_format: { type: "json_object" }, ...(seed != null ? { seed } : {}) }) }, ms);
-    if (r.status === 401 || r.status === 403) { online = false; lastError = "The server rejected that API key."; throw new Error("HTTP " + r.status); }
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return (await r.json()).choices?.[0]?.message?.content ?? "";
+    const send = async (extra, tokens) => {
+      const r = await timed(`${baseUrl()}/chat/completions`, { method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.key}` },
+        body: JSON.stringify({ model, messages: msgs, temperature, max_tokens: tokens, response_format: { type: "json_object" }, ...(seed != null ? { seed } : {}), ...extra }) }, ms);
+      if (r.status === 401 || r.status === 403) { online = false; lastError = "The server rejected that API key."; throw new Error("HTTP " + r.status); }
+      return r.ok ? { ok: true, msg: (await r.json()).choices?.[0]?.message } : { ok: false, status: r.status };
+    };
+    // Reasoning ("thinking") models can spend the whole token budget thinking and return empty text. Once we've
+    // seen that for a model, ask for no/low reasoning (and remember what worked) instead of failing every call.
+    const known = effortFor[`${cfg.provider}|${model}`];
+    let res = await send(known ? { reasoning_effort: known } : {}, known ? Math.max(maxTokens, 600) : maxTokens);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.msg?.content && (res.msg?.reasoning || res.msg?.reasoning_content) && !known) {
+      for (const effort of ["none", "low"]) {
+        const retry = await send({ reasoning_effort: effort }, Math.max(maxTokens, 600));
+        if (retry.ok && retry.msg?.content) { effortFor[`${cfg.provider}|${model}`] = effort; return retry.msg.content; }
+      }
+    }
+    return res.msg?.content ?? "";
   }
 
   function describe(x) {
@@ -482,5 +496,6 @@ ${NOTHINK}`;
       saveCfg(); lastProbe = 0;
     },
     _complete: complete,   // exposed for tests
+    _effortFor: effortFor,
   };
 })();

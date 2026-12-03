@@ -1,11 +1,12 @@
 // Demo mode: open the game with  ?demo=1  to play on a separate, pre-filled save.
 // Your real progress is never touched (the demo save lives under its own storage key).
-// Add  &fresh=1  to wipe the demo save and rebuild it.
+// Add  &fresh=1  to wipe the demo save and rebuild it, or  &fresh=1&blank=1  for an empty one.
 (() => {
   if (!window.HF_DEMO) return;
   if (/[?&]fresh=1/.test(location.search)) { try { localStorage.removeItem(window.HF_SAVE_KEY); } catch {} Engine.load(); }
   const S = Engine.state;
-  if (Engine.all().length <= window.STARTERS.length + 1) {
+  // &blank=1 keeps the demo save empty (for recording a fresh start)
+  if (!/[?&]blank=1/.test(location.search) && Engine.all().length <= window.STARTERS.length + 1) {
     (async () => {
       // forge the first quests of the HSK track by following the game's own hint plans
       for (let n = 0; n < 40; n++) {

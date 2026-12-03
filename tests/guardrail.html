@@ -246,12 +246,18 @@ Engine.load(); Engine.reset();
   const t4 = (name, exp, got, ok) => row("t4", [document.getElementById("t4").rows.length, esc(name), `<code>${esc(String(exp))}</code>`, `<code>${esc(String(got)).slice(0, 160)}</code>`], ok);
   const realFetch = window.fetch, calls = [];
   const SECRET = "gsk_test_SECRET_123";
+  let thinker = false;
   let chatReply = '{"result":"汽","link_type":"WORD","explanation":"steam"}', chatStatus = 200;
   window.fetch = async (url, o = {}) => {
     calls.push({ url: String(url), o });
     const json = (x, status = 200) => ({ ok: status < 400, status, json: async () => x });
     if (/\/models$/.test(url)) return o.headers?.Authorization === `Bearer ${SECRET}` ? json({ data: [{ id: "whisper-large-v3" }, { id: "llama-3.1-8b-instant" }, { id: "llama-3.3-70b-versatile" }, { id: "llama-guard-4" }] }) : json({}, 401);
-    if (/\/chat\/completions$/.test(url)) return chatStatus >= 400 ? json({}, chatStatus) : json({ choices: [{ message: { content: chatReply } }] });
+    if (/\/chat\/completions$/.test(url)) {
+      if (chatStatus >= 400) return json({}, chatStatus);
+      // a "thinking" model: with no reasoning_effort it burns the budget thinking and returns empty text
+      if (thinker && !JSON.parse(o.body).reasoning_effort) return json({ choices: [{ message: { content: "", reasoning: "Let me think about this…" } }] });
+      return json({ choices: [{ message: { content: chatReply } }] });
+    }
     if (/\/api\/chat$/.test(url)) return json({ message: { content: chatReply } });
     return json({}, 404);
   };
@@ -286,6 +292,17 @@ Engine.load(); Engine.reset();
     Engine.load(); Engine.reset();
     const exported = Engine.exportSave();
     t4("the API key is not in an exported save", "no secret in the save", exported.includes(SECRET), !exported.includes(SECRET) && !JSON.stringify(Engine.state).includes(SECRET));
+    // reasoning models that answer with empty text are retried with reasoning turned down, and it is remembered
+    Ollama.configure({ provider: "groq", key: SECRET }); await Ollama.probe(true);
+    chatStatus = 200; chatReply = '{"result":"汽","link_type":"WORD","explanation":"steam"}'; thinker = true; calls.length = 0;
+    const th1 = await Ollama._complete({ messages: [{ role: "system", content: "S" }], schema: { type: "object" }, maxTokens: 50 });
+    const sent = calls.filter(x => /chat\/completions/.test(x.url)).map(x => JSON.parse(x.o.body).reasoning_effort || "-");
+    t4("empty reply from a thinking model → retried with reasoning_effort", "- then none, got the text", `${sent.join(" then ")}; ${th1 === chatReply}`, th1 === chatReply && sent[0] === "-" && sent[1] === "none");
+    calls.length = 0;
+    await Ollama._complete({ messages: [{ role: "system", content: "S" }], schema: { type: "object" }, maxTokens: 50 });
+    const sent2 = calls.filter(x => /chat\/completions/.test(x.url)).map(x => JSON.parse(x.o.body).reasoning_effort || "-");
+    t4("…and the working effort is remembered (one request next time)", "none", sent2.join(","), sent2.length === 1 && sent2[0] === "none");
+    thinker = false;
     // local Ollama request is unchanged
     Ollama.configure({ provider: "ollama" }); chatStatus = 200; chatReply = '{"result":"汽","link_type":"WORD","explanation":"steam"}'; calls.length = 0;
     await Ollama.probe(true); Ollama.configure({ provider: "ollama" });

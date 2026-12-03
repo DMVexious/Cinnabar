@@ -40,6 +40,12 @@
 </div>
 
 <div align="center">
+<img src="docs/demo-forge.gif" alt="A recording of the Forge: fusing 日 and 月, fusing 人 and 木, then splitting 明" width="75%">
+
+*A screen recording: fuse 日 + 月, fuse 人 + 木, then double-click 明 to split it.*
+</div>
+
+<div align="center">
 <img src="docs/demo-journey.gif" alt="Walking the village and talking to 阿福" width="45%">
 <img src="docs/demo-sentences.gif" alt="Weaving 你好 in Sentences" width="45%">
 <img src="docs/demo-cards.gif" alt="Quiz and Type modes on the cards" width="45%">
@@ -160,7 +166,7 @@ Without Ollama, the game still works: the 21,000+ recorded recipes are always th
    ```
    The game detects it at `localhost:11434`, and you can switch models in the ☰ menu.
 
-**Try it with progress already in it:** open **http://localhost:8765/?demo=1**. It plays on a separate demo save (79 words, level 16), so your real progress is untouched. Add `&fresh=1` to rebuild it.
+**Try it with progress already in it:** open **http://localhost:8765/?demo=1**. It plays on a separate demo save (79 words, level 16), so your real progress is untouched. Add `&fresh=1` to rebuild it, or `&fresh=1&blank=1` for an empty one.
 
 > Open the game through the local server, not by double-clicking `index.html`. Browsers block stroke-data loading and Ollama requests from `file://` pages.
 
