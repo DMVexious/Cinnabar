@@ -40,6 +40,15 @@
 </div>
 
 <div align="center">
+<img src="docs/demo-journey.gif" alt="Walking the village and talking to 阿福" width="45%">
+<img src="docs/demo-sentences.gif" alt="Weaving 你好 in Sentences" width="45%">
+<img src="docs/demo-cards.gif" alt="Quiz and Type modes on the cards" width="45%">
+<img src="docs/demo-constellation.gif" alt="Zooming and filtering the constellation" width="45%">
+
+*Journey · Sentences · Cards · Constellation*
+</div>
+
+<div align="center">
 <img src="docs/screenshot-journey.jpg" alt="The Journey: a night village with villagers and quests" width="45%">
 <img src="docs/screenshot-sentences.jpg" alt="Sentences: weave your forged words" width="45%">
 <img src="docs/screenshot-cards.jpg" alt="Cards: quiz mode" width="45%">
