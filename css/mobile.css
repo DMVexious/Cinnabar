@@ -80,7 +80,7 @@ body.touch .adv-help { display: none; }
 
   /* Cards */
   .cards-main { padding: 10px 12px; gap: 10px; }
-  .card-stage { height: min(340px, 46dvh); }
+  .card-stage { height: min(380px, 50dvh); }
   .card-grades { gap: 6px; width: 100%; }
   .card-grades button { flex: 1; min-width: 0; padding: 12px 4px; }
   .card-boxes { display: none; }

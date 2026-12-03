@@ -61,7 +61,7 @@
     setDir("ArrowLeft", dx < -dead); setDir("ArrowRight", dx > dead);
     setDir("ArrowUp", dy < -dead); setDir("ArrowDown", dy > dead);
   }
-  joy.addEventListener("pointerdown", (e) => { e.preventDefault(); joyId = e.pointerId; joy.setPointerCapture(joyId); track(e); });
+  joy.addEventListener("pointerdown", (e) => { e.preventDefault(); joyId = e.pointerId; try { joy.setPointerCapture(joyId); } catch {} track(e); });
   joy.addEventListener("pointermove", (e) => { if (e.pointerId === joyId) track(e); });
   for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) joy.addEventListener(t, (e) => { if (e.pointerId === joyId) { joyId = null; release(); } });
 
