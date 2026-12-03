@@ -178,6 +178,15 @@ Progress saves automatically in your browser. Use **☰ → Export save** to bac
 
 The phone app is the same game wrapped with [Capacitor](https://capacitorjs.com). There is no Ollama on a phone, so open **☰ Menu → AI**, choose **Groq**, and paste your key (or point **Ollama** at one running on your PC). Without any AI the app still plays with all the recorded recipes.
 
+<div align="center">
+<img src="docs/demo-android.gif" alt="A screen recording of the app running on an Android emulator: fusing, the codex, the Journey" width="22%">
+<img src="docs/screenshot-android-forge.jpg" alt="The Forge on Android" width="22%">
+<img src="docs/screenshot-android-codex.jpg" alt="The codex on Android" width="22%">
+<img src="docs/screenshot-android-journey.jpg" alt="The Journey on Android, with the joystick" width="22%">
+
+*Recorded on an Android 14 emulator.*
+</div>
+
 **Build the APK** (details in [`mobile/README.md`](mobile/README.md)):
 - **No setup:** on GitHub, open **Actions → Build Android APK → Run workflow**, then download the `hanzi-forge-debug-apk` artifact.
 - **Locally:** install Node, JDK 17 and the Android SDK, then `cd mobile && npm install && npm run android:init && npm run build:apk`.

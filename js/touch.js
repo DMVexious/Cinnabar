@@ -2,7 +2,9 @@
 // Everything here is additive: mouse and keyboard behave exactly as before.
 (() => {
   const $ = (s) => document.querySelector(s);
-  const coarse = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches) || navigator.maxTouchPoints > 0 && !matchMedia("(pointer: fine)").matches;
+  const native = !!window.Capacitor?.isNativePlatform?.();
+  const coarse = native || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    !!(window.matchMedia && matchMedia("(pointer: coarse)").matches) || navigator.maxTouchPoints > 0 && !matchMedia("(pointer: fine)").matches;
   if (coarse) document.body.classList.add("touch");
   // a real touch (even on a laptop with a touchscreen) switches the hints to touch wording
   addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") document.body.classList.add("touch"); }, { once: true, capture: true });
@@ -41,6 +43,20 @@
   }
   // iOS long-press selects text / shows a callout; the game never needs either
   addEventListener("contextmenu", (e) => { if (document.body.classList.contains("touch") && e.target.closest?.(".tile, .inv-tile, .lw, #world, #graph")) e.preventDefault(); });
+
+  // ---------- Android Back button (app only) ----------
+  // Back should close the open panel, then leave a side screen for the Forge, and only then put the app away.
+  const appPlugin = window.Capacitor?.Plugins?.App;
+  if (native && appPlugin?.addListener) {
+    appPlugin.addListener("backButton", () => {
+      const open = document.querySelector(".overlay.show");
+      if (open) { open.classList.remove("show"); return; }
+      if (window.Talk?.isOpen) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return; }
+      const cur = document.body.dataset.view;
+      if (cur && cur !== "forge") { document.querySelector('.view-btn[data-view="forge"]')?.click(); return; }
+      appPlugin.minimizeApp?.();
+    });
+  }
 
   // ---------- Journey: joystick + buttons ----------
   const joy = $("#joy"), knob = $("#joy-knob"), talkBtn = $("#joy-talk"), runBtn = $("#joy-run");

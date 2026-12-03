@@ -141,3 +141,7 @@ body.touch .adv-help { display: none; }
   #joy-run { bottom: 12px; }
   .adv-hud { display: none; }
 }
+
+/* ---------- panels stay readable even where backdrop blur isn't available (some phone WebViews) ---------- */
+.codex-card, .book-card, .menu-card { background-color: #0c0e14; }
+.overlay { background: rgba(3, 4, 7, .78); }
