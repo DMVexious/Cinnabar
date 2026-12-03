@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap"></noscript>
-<link rel="stylesheet" href="css/style.css?v=17">
+<link rel="stylesheet" href="css/style.css?v=18">
 <link rel="stylesheet" href="css/mobile.css?v=3">
 </head>
 <body>
@@ -23,6 +23,10 @@
     <p class="title-tag">Fuse characters. Split them apart. Watch the language grow.</p>
     <button id="btn-start" class="btn-primary">点火 · Ignite the Forge</button>
     <div id="title-ai" class="title-ai">checking local AI…</div>
+    <div class="official-attr" lang="zh-CN">
+      <b>2026 AI Vibe Coding 大赛</b><br>主办单位｜香港中文大学（深圳）人文社科学院跨文化交流学科部<br>
+      <b lang="en">2026 AI Vibe Coding Competition</b><br><span lang="en">Presented by the Division of Intercultural Communication<br>School of Humanities and Social Science<br>The Chinese University of Hong Kong, Shenzhen</span>
+    </div>
     <div class="title-how">
       <div><b>Drag</b> a tile onto another to <b>fuse</b> 合</div>
       <div><b class="mouse-only">Double-click</b><b class="touch-only">Double-tap</b> a tile to <b>split</b> 拆</div>
@@ -307,6 +311,16 @@
     <div class="row stats" id="menu-stats"></div>
     <div class="menu-badges" id="menu-badges"></div>
     <p class="menu-note" id="save-note">Progress saves automatically in this browser after every move (for the address http://localhost:8765). Export a save file to back it up or move it to another PC.</p>
+    <details class="menu-about" id="menu-about">
+      <summary>About · 关于 · Credits</summary>
+      <div class="official-attr" lang="zh-CN">
+      <b>2026 AI Vibe Coding 大赛</b><br>主办单位｜香港中文大学（深圳）人文社科学院跨文化交流学科部<br>
+      <b lang="en">2026 AI Vibe Coding Competition</b><br><span lang="en">Presented by the Division of Intercultural Communication<br>School of Humanities and Social Science<br>The Chinese University of Hong Kong, Shenzhen</span>
+    </div>
+      <p>Hanzi Forge is a Chinese-learning game: fuse and split character parts to discover words, with HSK-ordered quests, flashcards (including stroke tracing), a village to explore and an AI that can only add real dictionary words.</p>
+      <p>Made through natural-language collaboration with an AI coding assistant (Claude Code). See the README and <code>docs/competition/AI_COLLABORATION_LOG.md</code> for what the AI did and what the participant decided.</p>
+      <p>Data: CC-CEDICT (CC BY-SA 4.0), Make Me a Hanzi (LGPL / Arphic Public License), SUBTLEX-CH, complete-hsk-vocabulary (MIT); fonts: Google Fonts (Ma Shan Zheng, Noto Serif SC, Space Grotesk, JetBrains Mono; open licences). No personal data is collected; your progress stays on this device.</p>
+    </details>
     <div class="menu-actions">
       <a class="btn-ghost" href="tests/guardrail.html" target="_blank">Run guardrail tests</a>
       <button class="btn-ghost" id="btn-export" title="Download your progress as a file">💾 Export save</button>
