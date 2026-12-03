@@ -268,16 +268,16 @@ puzzle_pool = []
 for r in reachable:
     if r in STARTERS or parent[r][0] == "split": continue
     lvl = hsk.get(r)
-    if lvl is None or lvl > 4: continue
+    if lvl is None or lvl > 6: continue
     n = path_len(r)
     if 1 <= n <= 8:
-        puzzle_pool.append((n, rank.get(r, 10**6), r))
+        puzzle_pool.append((n, rank.get(r, 10**6), r, lvl > 4))
 puzzle_pool.sort()
 PUZZLES = []
 seen_steps = collections.Counter()
-for n, _, r in puzzle_pool:
-    if seen_steps[n] < 8:
-        seen_steps[n] += 1
+for n, _, r, hi in puzzle_pool:
+    if seen_steps[(hi, n)] < 8:   # HSK 1-4 and 5-6 have separate caps
+        seen_steps[(hi, n)] += 1
         PUZZLES.append({"t": r, "par": n})
 
 # ---------- emit ----------

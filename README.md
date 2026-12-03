@@ -30,7 +30,7 @@
 - 🏠 **Fully local.** The AI runs on your own computer through [Ollama](https://ollama.com). No cloud API, no account, no tracking.
 - ✍️ **3,052 characters** with animated brush strokes, drawn from Make Me a Hanzi
 - 📚 **11,423 HSK words** (levels 1–6, plus 7–9) in a built-in HSK Book
-- 🏅 **17 badges**, 6 story chapters, 62 quests and a daily streak
+- 🏅 **17 badges**, 6 story chapters, 118 quests and a daily streak
 - 🕸️ **A constellation** where every link tells you *why* two things connect
 
 <div align="center">
