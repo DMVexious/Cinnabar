@@ -332,6 +332,125 @@ Engine.load(); Engine.reset();
     await Ollama._complete({ messages: [{ role: "system", content: "S" }], schema: { type: "object" }, temperature: 0, maxTokens: 10 }).catch(() => {});
     const oc = calls.find(x => /\/api\/chat$/.test(x.url));
     t4("Ollama request unchanged: /api/chat, no auth header, format = schema", "POST /api/chat, no Authorization", oc ? `${oc.url} auth=${!!oc.o.headers?.Authorization}` : "no call", !!oc && !oc.o.headers?.Authorization && JSON.parse(oc.o.body).format?.type === "object");
+    // ---- built-in engine ("On this device"): provider routing against a MOCKED LocalLlm plugin ----
+    // (the real engine only exists in the Android app; docs/ENGINE.md records how it was run for real on an emulator)
+    const DEV_REPLY = '{"result":"汽","link_type":"WORD","explanation":"steam"}';
+    const mock = { files: [{ file: "qwen-0.5b-q4.gguf", bytes: 400e6, partial: false }, { file: "half.gguf", bytes: 1e8, partial: true }],
+      gen: [], loads: [], unloads: 0, cancels: 0, deletes: [], downloads: [], listeners: {}, loadFail: null, genFail: null, genDelay: 0, dlMode: "ok", free: 5e9, status: { available: true } };
+    window.Capacitor = { isNativePlatform: () => true, Plugins: { LocalLlm: {
+      status: async () => ({ ...mock.status, abi: "x86_64", models: mock.files, loaded: null, freeBytes: mock.free }),
+      listModels: async () => ({ models: mock.files, loaded: null, freeBytes: mock.free }),
+      load: async (a) => { mock.loads.push(a.file); if (mock.loadFail) throw Object.assign(new Error(mock.loadFail), { code: "load_failed" }); return { file: a.file }; },
+      unload: async () => { mock.unloads++; },
+      cancelGenerate: async () => { mock.cancels++; },
+      generate: async (a) => { mock.gen.push(a); if (mock.genDelay) await new Promise(r => setTimeout(r, mock.genDelay)); if (mock.genFail) throw new Error(mock.genFail); return { text: DEV_REPLY, tokens: 20, ms: 2000, tokensPerSec: 10, promptTokens: 150 }; },
+      deleteModel: async (a) => { mock.deletes.push(a.file); mock.files = mock.files.filter(f => f.file !== a.file); return { deleted: true, freeBytes: mock.free += 4e8 }; },
+      cancelDownload: async () => { mock.cancels++; if (mock.dlReject) mock.dlReject(Object.assign(new Error("Download cancelled."), { code: "cancelled" })); },
+      download: (a) => new Promise((res, rej) => { mock.downloads.push(a); mock.dlReject = rej; mock.dlResolve = () => { mock.files.push({ file: a.filename, bytes: 400e6, partial: false }); res({ file: a.filename, bytes: 400e6 }); }; if (mock.dlMode === "space") rej(Object.assign(new Error("Not enough free space: this file needs about 0.70 GB more and this phone has 0.20 GB free."), { code: "space" })); }),
+      addListener: (name, fn) => { mock.listeners[name] = fn; return Promise.resolve({ remove() {} }); },
+    } } };
+    Ollama.configure({ provider: "device", key: SECRET }); calls.length = 0;
+    t4("the 'device' provider exists and is keyless / not hosted", "device, keyless, not hosted", `${Ollama.provider} ${Ollama.keyless} ${Ollama.hosted}`, Ollama.provider === "device" && Ollama.keyless && !Ollama.hosted && Ollama.device && Ollama.deviceAvailable && Ollama.label === "On this device (built in)");
+    const dp = await Ollama.probe(true);
+    t4("probe: online when a model is downloaded (partial downloads don't count), no network used", "online, qwen-0.5b-q4.gguf, 0 fetches", `${dp.online} ${dp.model} fetches=${calls.length}`, dp.online && dp.model === "qwen-0.5b-q4.gguf" && dp.models.length === 1 && calls.length === 0);
+    t4("probe does not load the model (it loads lazily on first use)", "0 loads", mock.loads.length, mock.loads.length === 0);
+    const loadingEvents = []; const offL = Ollama.onLoading(on => loadingEvents.push(on));
+    const draw = await Ollama._complete({ messages: [{ role: "system", content: "SYS" }, { role: "user", content: "USER" }], schema: { type: "object", properties: { a: { type: "string" } } }, temperature: 0.2, maxTokens: 50, seed: 3 });
+    t4("complete() goes to the plugin, with no HTTP request and no key", "0 fetches, text returned", `fetches=${calls.length} ${draw === DEV_REPLY}`, calls.length === 0 && draw === DEV_REPLY && !JSON.stringify(mock.gen).includes(SECRET));
+    t4("first use loads the chosen file once and reports 'loading'", "load(qwen-0.5b-q4.gguf), events true,false", `${mock.loads.join()} ${loadingEvents.join()}`, mock.loads.length === 1 && mock.loads[0] === "qwen-0.5b-q4.gguf" && loadingEvents.join() === "true,false");
+    const g0 = mock.gen[0];
+    t4("same contract: schema hint in the system prompt, user untouched, maxTokens/temperature/seed passed", "SYS+schema, USER, 50, 0.2, 3", `${g0.messages[0].content.includes('"properties"')} ${g0.messages[1].content} ${g0.maxTokens} ${g0.temperature} ${g0.seed}`, g0.messages[0].content.startsWith("SYS") && g0.messages[0].content.includes('"properties"') && g0.messages[1].content === "USER" && g0.maxTokens === 50 && g0.temperature === 0.2 && g0.seed === 3);
+    await Ollama._complete({ messages: [{ role: "system", content: "S" }], schema: { type: "object" } });
+    t4("a second answer does not reload the model", "still 1 load", mock.loads.length, mock.loads.length === 1);
+    t4("tokens/sec of the last answer is kept for the status line", "10 tok/s, 20 tokens", JSON.stringify(Ollama.lastStats), Ollama.lastStats?.tokensPerSec === 10 && Ollama.lastStats.tokens === 20);
+    offL();
+    let df = await Ollama.fuse("火", "水");
+    t4("on-device AI: a real word is accepted through the Guardrail", "ok 汽", `${df.ok} ${df.result}`, df.ok && df.result === "汽");
+    const DEV_BAD = '{"result":"火猫龙","link_type":"WORD","explanation":"made up"}';
+    const realGen = window.Capacitor.Plugins.LocalLlm.generate;
+    window.Capacitor.Plugins.LocalLlm.generate = async () => ({ text: DEV_BAD, tokens: 5, ms: 100 });
+    df = await Ollama.fuse("火", "水");
+    t4("on-device AI: an invented word is rejected by the Guardrail like any other", "not ok, not_a_word", `${df.ok} ${df.reason}`, !df.ok && df.reason === "not_a_word");
+    window.Capacitor.Plugins.LocalLlm.generate = realGen;
+    mock.genFail = "Out of memory while generating. Try a smaller model.";
+    df = await Ollama.fuse("火", "水");
+    t4("an engine error is reported as a failure with its message, not a crash", "not ok, network, message kept", `${df.ok} ${df.reason} ${df.detail}`, !df.ok && df.reason === "network" && /Out of memory/.test(df.detail));
+    mock.genFail = null;
+    const jr = await Ollama.judge("我爱你");
+    t4("sentence grading also goes through the on-device engine (and the Guardrail rejects non-grades)", "not ok (reply has no score)", `${jr.ok} ${jr.reason}`, !jr.ok && jr.reason === "malformed" && mock.gen.length > 3);
+    mock.genDelay = 400;
+    const slow = Ollama._complete({ messages: [{ role: "system", content: "S" }], schema: { type: "object" }, ms: 50 });
+    t4("a slow model is allowed far longer than a server (floor of 120 s), so 50 ms does not time out", "text returned", await slow, (await slow) === DEV_REPLY);
+    mock.genDelay = 0;
+    mock.loadFail = "This file is not a GGUF model (it may be damaged). Delete it and download it again.";
+    Ollama.forget("qwen-0.5b-q4.gguf"); await Ollama.probe(true);
+    const bad = await Ollama.fuse("火", "水");
+    t4("a bad model file gives a clear error and the AI shows offline", "not ok, offline, 'not a GGUF'", `${bad.ok} online=${Ollama.online} ${Ollama.lastError}`, !bad.ok && !Ollama.online && /not a GGUF/.test(Ollama.lastError));
+    mock.loadFail = null;
+    mock.files = [{ file: "half.gguf", bytes: 1e8, partial: true }];
+    const nm = await Ollama.probe(true);
+    t4("no finished model: offline with a hint to download one", "offline, mentions 'Download to this app'", `${nm.online} ${Ollama.lastError}`, !nm.online && /Download to this app/.test(Ollama.lastError));
+    mock.status = { available: false, error: "The on-device engine could not start: dlopen failed" };
+    const na = await Ollama.probe(true);
+    t4("an engine that failed to load is reported, not hidden", "offline, dlopen message", `${na.online} ${Ollama.lastError}`, !na.online && /dlopen/.test(Ollama.lastError));
+    mock.status = { available: true };
+    mock.files = [{ file: "qwen-0.5b-q4.gguf", bytes: 400e6, partial: false }]; await Ollama.probe(true);
+    await Ollama._complete({ messages: [{ role: "system", content: "S" }], schema: { type: "object" } });
+    const un0 = mock.unloads;
+    Ollama.configure({ provider: "ollama" });
+    t4("leaving the on-device provider unloads the model (memory back to the phone)", "unload called", mock.unloads - un0, mock.unloads === un0 + 1);
+
+    // ---- the Model finder's native download UI, driven against the same mock ----
+    const host = document.createElement("div");
+    host.innerHTML = '<div id="models"><button id="models-close"></button><div id="models-dev"></div><div id="models-dl"></div><p id="models-intro"></p><div id="models-sug"></div><input id="models-q"><input type="checkbox" id="models-hide" checked><div id="models-list"></div><div id="models-detail"></div></div>';
+    document.body.appendChild(host);
+    const toasts = []; window.UI = { esc, toast: (m) => toasts.push(String(m)) };
+    mock.files = [{ file: "half.gguf", bytes: 1e8, partial: true }]; mock.free = 5e9;
+    await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "../js/models.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    t4("finder subscribes to download progress events", "downloadProgress listener", Object.keys(mock.listeners).join(), typeof mock.listeners.downloadProgress === "function");
+    ModelFinder.open(); await new Promise(r => setTimeout(r, 30));
+    const dlBox = document.getElementById("models-dl");
+    t4("finder lists an unfinished download, and the intro talks about downloading to the app", "'unfinished', 'Download to this app'", `${/unfinished/.test(dlBox.textContent)} ${/Download to this app/.test(document.getElementById("models-intro").textContent)}`, /unfinished/.test(dlBox.textContent) && /Download to this app/.test(document.getElementById("models-intro").textContent));
+    const mk = (attrs) => { const b = document.createElement("button"); for (const [k, v] of Object.entries(attrs)) b.setAttribute(k, v); document.getElementById("models").appendChild(b); return b; };
+    const click = (el) => el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    // not enough space: refused before any request is made
+    mock.free = 1e8; ModelFinder.open(); await new Promise(r => setTimeout(r, 30));
+    click(mk({ "data-dl": "https://huggingface.co/Qwen/x/resolve/main/q.gguf?download=true", "data-name": "q.gguf", "data-sha": "ab12", "data-bytes": "400000000" }));
+    await new Promise(r => setTimeout(r, 30));
+    t4("download refused up front when the file won't fit (no request made)", "0 downloads, 'Not enough free space'", `${mock.downloads.length} ${toasts[toasts.length - 1]}`, mock.downloads.length === 0 && /Not enough free space/.test(toasts[toasts.length - 1] || ""));
+    mock.free = 5e9; ModelFinder.open(); await new Promise(r => setTimeout(r, 30));
+    click(mk({ "data-dl": "https://huggingface.co/Qwen/x/resolve/main/q.gguf?download=true", "data-name": "q.gguf", "data-sha": "ab12", "data-bytes": "400000000" }));
+    await new Promise(r => setTimeout(r, 30));
+    t4("tapping Download starts exactly one download with the link, safe file name and SHA-256", "q.gguf, sha ab12, huggingface URL", JSON.stringify(mock.downloads[0]), mock.downloads.length === 1 && mock.downloads[0].filename === "q.gguf" && mock.downloads[0].sha256 === "ab12" && /^https:\/\/huggingface\.co\//.test(mock.downloads[0].url));
+    mock.listeners.downloadProgress({ file: "q.gguf", received: 200e6, total: 400e6, bytesPerSec: 5e6 });
+    t4("progress event updates the bar and the numbers", "50%, 200 MB of 400 MB, 5.0 MB/s", `${document.querySelector(".mf-bar i")?.style.width} ${dlBox.querySelector(".mf-dlrow.active small")?.textContent}`, document.querySelector(".mf-bar i")?.style.width === "50%" && /200 MB of 400 MB/.test(dlBox.textContent) && /5\.0 MB\/s/.test(dlBox.textContent));
+    click(mk({ "data-dl": "https://huggingface.co/x", "data-name": "again.gguf", "data-bytes": "1" })); await new Promise(r => setTimeout(r, 10));
+    t4("a second download while one runs is refused", "still 1 download", mock.downloads.length, mock.downloads.length === 1);
+    click(dlBox.querySelector("[data-cancel]")); await new Promise(r => setTimeout(r, 40));
+    t4("Cancel stops it, keeps the partial file for resume, and says so", "cancelDownload called, 'paused'", `${mock.cancels > 0} ${toasts[toasts.length - 1]}`, mock.cancels > 0 && /paused/.test(toasts[toasts.length - 1]) && !dlBox.querySelector(".mf-bar"));
+    mock.files.push({ file: "q.gguf", bytes: 2e8, partial: true });
+    ModelFinder.open(); await new Promise(r => setTimeout(r, 30));
+    const resume = dlBox.querySelector('[data-name="q.gguf"][data-dl]');
+    t4("the cancelled download offers Resume with the saved link", "Resume button, same URL", `${!!resume} ${resume?.dataset.dl}`, !!resume && /^https:\/\/huggingface\.co\//.test(resume.dataset.dl) && resume.dataset.sha === "ab12");
+    click(resume); await new Promise(r => setTimeout(r, 20));
+    mock.files = mock.files.filter(f => f.file !== "q.gguf"); mock.dlResolve(); await new Promise(r => setTimeout(r, 40));
+    t4("a finished download appears in the 'On this device' list with Use and Delete", "q.gguf, Use, Delete", `${/q\.gguf/.test(dlBox.textContent)} ${!!dlBox.querySelector('[data-use="q.gguf"]')} ${!!dlBox.querySelector('[data-del="q.gguf"]')}`, !!dlBox.querySelector('[data-use="q.gguf"]') && !!dlBox.querySelector('[data-del="q.gguf"]') && !JSON.parse(localStorage.getItem("hf.dl.pending") || "{}")["q.gguf"]);
+    Ollama.configure({ provider: "ollama" }); let changed = 0; document.addEventListener("hf-ai-changed", () => changed++, { once: true });
+    click(dlBox.querySelector('[data-use="q.gguf"]')); await new Promise(r => setTimeout(r, 20));
+    t4("Use switches the AI to 'On this device' with that file and tells the settings to refresh", "device, q.gguf, event", `${Ollama.provider} ${Ollama.model} ${changed}`, Ollama.provider === "device" && Ollama.model === "q.gguf" && changed === 1);
+    ModelFinder.open(); await new Promise(r => setTimeout(r, 30));
+    const delBtn = dlBox.querySelector('[data-del="q.gguf"]'); click(delBtn);
+    t4("Delete needs a second tap (no accidental 1 GB loss)", "not deleted yet", mock.deletes.length, mock.deletes.length === 0 && /again/i.test(delBtn.textContent));
+    click(delBtn); await new Promise(r => setTimeout(r, 40));
+    t4("second tap deletes it, frees the space and drops it from the list", "q.gguf deleted, not listed", `${mock.deletes.join()} ${/q\.gguf/.test(dlBox.textContent)}`, mock.deletes.includes("q.gguf") && !dlBox.querySelector('[data-use="q.gguf"]'));
+    mock.dlMode = "space"; mock.free = 5e9; ModelFinder.open(); await new Promise(r => setTimeout(r, 30));
+    click(mk({ "data-dl": "https://huggingface.co/Qwen/x/resolve/main/big.gguf?download=true", "data-name": "big.gguf", "data-bytes": "400000000" })); await new Promise(r => setTimeout(r, 40));
+    t4("the plugin's own refusal (disk full) is shown to the player", "'Not enough free space' toast, no stuck bar", `${toasts[toasts.length - 1]}`, /Not enough free space/.test(toasts[toasts.length - 1]) && !dlBox.querySelector(".mf-bar"));
+    t4("sha256 and a safe local name come from the file list", "sha from lfs, name without folders", `${ModelFit.ggufFiles([{ rfilename: "d/m Q4.gguf", size: 5, lfs: { sha256: "ff00" } }])[0].sha256} ${ModelFit.localName("d/m Q4.gguf")}`, ModelFit.ggufFiles([{ rfilename: "d/m Q4.gguf", size: 5, lfs: { sha256: "ff00" } }])[0].sha256 === "ff00" && ModelFit.localName("d/m Q4.gguf") === "m_Q4.gguf");
+    // ---- web (no plugin): nothing changes ----
+    document.body.removeChild(host); delete window.Capacitor; delete window.UI; delete window.ModelFinder;
+    Ollama.configure({ provider: "ollama" }); Ollama.configure({ provider: "device" });
+    t4("on the web (no plugin) the 'device' provider cannot be selected", "stays ollama, deviceAvailable false", `${Ollama.provider} ${Ollama.deviceAvailable}`, Ollama.provider === "ollama" && !Ollama.deviceAvailable);
   } catch (e) { t4("provider tests ran without crashing", "no exception", String(e), false); }
   finally {
     window.fetch = realFetch;

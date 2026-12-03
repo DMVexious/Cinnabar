@@ -19,7 +19,7 @@ const ModelFit = (() => {
   function ggufFiles(siblings = []) {
     return siblings
       .filter(s => /\.gguf$/i.test(s.rfilename) && !/mmproj|imatrix/i.test(s.rfilename) && !/-\d{5}-of-\d{5}/.test(s.rfilename))
-      .map(s => ({ file: s.rfilename, bytes: s.size || s.lfs?.size || 0, quant: quantOf(s.rfilename) }))
+      .map(s => ({ file: s.rfilename, bytes: s.size || s.lfs?.size || 0, quant: quantOf(s.rfilename), sha256: s.lfs?.sha256 || s.lfs?.oid || "" }))
       .sort((a, b) => a.bytes - b.bytes);
   }
 
@@ -64,5 +64,7 @@ const ModelFit = (() => {
   const isTextModel = (id) => !/(^|[-_/. ])(vl|omni|vision|audio|asr|tts|clip|embed(ding)?s?)([-_/. ]|$)/i.test(id);
   const nameMatches = (id, q) => { const n = (s) => s.toLowerCase().replace(/[^a-z0-9.]/g, ""); return n(id).includes(n(q)); };
 
-  return { GB, budgetGB, fitOf, quantOf, ggufFiles, pickQuant, score, paramsB, roughMinGB, searchUrl, detailUrl, downloadUrl, pageUrl, serverCommand, licenseOf, nameMatches, isTextModel };
+  /** A safe local file name for a download: just the last path part, letters/digits/._- only. */
+  const localName = (file) => String(file).split("/").pop().replace(/[^A-Za-z0-9._-]/g, "_");
+  return { GB, localName, budgetGB, fitOf, quantOf, ggufFiles, pickQuant, score, paramsB, roughMinGB, searchUrl, detailUrl, downloadUrl, pageUrl, serverCommand, licenseOf, nameMatches, isTextModel };
 })();

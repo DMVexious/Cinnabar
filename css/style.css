@@ -697,6 +697,15 @@ body.fx-reduced .tile.target { box-shadow: 0 0 0 2px #fff; }
 #models-detail { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; display: flex; flex-direction: column; gap: 8px; }
 #models-detail:empty { display: none; }
 #models-detail h4 { margin: 0; color: var(--paper); }
+.mf-warn { color: var(--gold); margin: 8px 0; }
+.mf-dlrow { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; font-size: 13px; }
+.mf-dlrow > span { flex: 1; min-width: 0; }
+.mf-dlrow b { font-weight: 500; word-break: break-all; }
+.mf-dlrow small { display: block; color: var(--muted); }
+.mf-dlrow.using { border-color: var(--form); }
+.mf-dlrow.active { border-color: var(--gold); }
+.mf-bar { height: 6px; background: rgba(255,255,255,.1); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+.mf-bar i { display: block; height: 100%; background: var(--gold); transition: width .25s linear; }
 .mf-tablewrap { overflow-x: auto; }
 .mf-table { border-collapse: collapse; width: 100%; font-size: 13px; }
 .mf-table th { text-align: left; color: var(--muted); font-weight: 500; font-size: 11px; padding: 4px 8px; }
