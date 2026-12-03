@@ -372,7 +372,16 @@
       const locked = Engine.questState() === "wait";
       $("#q-target").textContent = locked ? "🔒" : "✓";
       $("#q-title").textContent = locked ? "The next HSK level unlocks with the next chapter" : "All quests complete!";
-      $("#q-sub").textContent = (locked ? "Finish the chapter goal in 旅 Journey, then see 阿福" : "Keep exploring with the AI forge") + flame;
+      let sub = "Keep exploring with the AI forge";
+      if (locked) {
+        const adv = Engine.state.adv, c = window.CHAPTERS?.[adv.chapter - 1];
+        if (!adv.chapter) sub = "Start the story: talk to 阿福 in 旅 Journey";
+        else if (c) {
+          const have = Math.min(Engine.hskOwned(c.hsk), c.goal);
+          sub = have >= c.goal ? "Chapter goal reached! Go see 阿福 in 旅 Journey" : `Chapter goal ${have}/${c.goal} new HSK ${c.hsk} words · fuse, split, or press B for the Book`;
+        } else sub = "Finish the chapter goal in 旅 Journey, then see 阿福";
+      }
+      $("#q-sub").textContent = sub + flame;
       $("#q-stars").textContent = "";
       return;
     }

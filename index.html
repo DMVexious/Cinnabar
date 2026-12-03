@@ -7,7 +7,7 @@
 <title>字炉 Hanzi Forge</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=13">
 <link rel="stylesheet" href="css/mobile.css?v=1">
 </head>
 <body>
@@ -306,6 +306,7 @@
 <div id="toasts" role="status" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 
+<script>if (/[?&]demo=1/.test(location.search)) { window.HF_DEMO = true; window.HF_SAVE_KEY = "hf.save.demo"; }</script>
 <script src="data/lexicon.js?v=6"></script>
 <script src="data/recipes.js?v=6"></script>
 <script src="data/sentences.js?v=6"></script>
@@ -326,5 +327,6 @@
 <script src="js/talk.js?v=6"></script>
 <script src="js/book.js?v=6"></script>
 <script src="js/touch.js?v=1"></script>
+<script src="js/demo.js?v=1"></script>
 </body>
 </html>

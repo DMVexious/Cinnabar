@@ -31,10 +31,19 @@
 - ✍️ **3,052 characters** with animated brush strokes, drawn from Make Me a Hanzi
 - 📚 **11,423 HSK words** (levels 1–6, plus 7–9) in a built-in HSK Book
 - 🏅 **17 badges**, 6 story chapters, 118 quests and a daily streak
+- 🃏 **Seven ways to review**: flip, recall, listen, multiple-choice quiz, type the pinyin, pick the tones, or **trace the character stroke by stroke**
+- 📱 **Touch-friendly.** Long-press, double-tap, a Journey joystick and a phone layout. Everything also works from the keyboard.
 - 🕸️ **A constellation** where every link tells you *why* two things connect
 
 <div align="center">
 <img src="docs/screenshot-forge.jpg" alt="The Forge: tiles, quest bar and inventory" width="90%">
+</div>
+
+<div align="center">
+<img src="docs/screenshot-journey.jpg" alt="The Journey: a night village with villagers and quests" width="45%">
+<img src="docs/screenshot-sentences.jpg" alt="Sentences: weave your forged words" width="45%">
+<img src="docs/screenshot-cards.jpg" alt="Cards: quiz mode" width="45%">
+<img src="docs/screenshot-constellation.jpg" alt="The constellation of everything you've discovered" width="45%">
 </div>
 
 ---
@@ -44,10 +53,13 @@
 | Action | What it does |
 |---|---|
 | **Drag** a tile onto another | **Fuse** them: 日 + 月 → 明 |
-| **Double-click** a tile | **Split** it: 海 → 水 + 每 |
-| **Right-click** any tile | Open its **codex**: meaning, origin, links |
+| **Double-click** (touch: **double-tap**) a tile | **Split** it: 海 → 水 + 每 |
+| **Right-click** (touch: **long-press**) any tile | Open its **codex**: meaning, origin, links |
+| **Tab** to a tile, **Enter**, then **Enter** on another | Fuse from the keyboard. **S** splits, **C** opens the codex, **Delete** removes |
 | **G** | Cycle the screens: Forge → Journey → Sentences → Cards → Constellation |
 | **B** | Open the **HSK Book** |
+
+On a phone the Journey has an on-screen joystick, a run button and a talk button.
 
 Every discovery is linked to the pair that made it, with one of five link types:
 
@@ -69,9 +81,26 @@ You start in the **Journey**, a night village, with 阿福 the guide. After the 
 
 - **New roots each chapter.** 270 root components (字根) are handed out in total, chosen so that most of each level becomes forgeable.
 - **An ordered quest track.** Quests climb HSK 1 → 6, and within a level the most common words come first. A new level opens when the story reaches its chapter, so harder words never show up early.
+- **Quests all the way to HSK 6.** 118 quests: 62 across HSK 1–4, plus 26 at HSK 5 and 30 at HSK 6.
 - **Chapter goals.** Learn N new words of the current level. Forge them, or get them from lessons and the Buddha's wishes.
 - **A daily streak.** The first quest you finish each day extends your streak and pays a bonus.
 - **The Journey.** Talk to villagers by building sentences from the words you've forged. The AI plays each character, and every line it writes must pass the dictionary guardrail.
+
+---
+
+## 🃏 Cards: seven ways to review
+
+Your whole collection is a spaced-repetition deck (six Leitner boxes, from 1 minute to 21 days). Pick how you want to be tested:
+
+| Mode | You do | Graded by |
+|---|---|---|
+| 字→义 **Read**, 义→字 **Recall**, 音→字 **Listen** | flip the card | you (Again / Hard / Good / Easy) |
+| 选 **Quiz** | pick the right word from four | the game |
+| 打 **Type** | type the pinyin. Tones (`míng` or `ming2`) earn an Easy | the game |
+| 调 **Tones** | pick the reading with the right tones | the game |
+| 写 **Write** | trace the character, one stroke at a time, in the right order and direction | how clean it was |
+
+Each card's back shows an example sentence with pinyin. 100+ are hand-written, so this works offline. With Ollama on you can also ask for an AI one.
 
 ---
 
@@ -91,7 +120,7 @@ fuse(A, B)
 
 The guardrail means the AI can add real words but can't teach you fake ones. The sentence judge and the NPC dialogue follow the same rule.
 
-Without Ollama, the game still works: the 21,000+ recorded recipes are always there. Unknown pairs just fizzle.
+Without Ollama, the game still works: the 21,000+ recorded recipes are always there. Unknown pairs just fizzle. In Sentences, a free sentence that matches one of the hand-checked examples is verified offline too.
 
 ---
 
@@ -107,6 +136,8 @@ Without Ollama, the game still works: the 21,000+ recorded recipes are always th
    ollama pull gemma4:mini
    ```
    The game detects it at `localhost:11434`, and you can switch models in the ☰ menu.
+
+**Try it with progress already in it:** open **http://localhost:8765/?demo=1**. It plays on a separate demo save (79 words, level 16), so your real progress is untouched. Add `&fresh=1` to rebuild it.
 
 > Open the game through the local server, not by double-clicking `index.html`. Browsers block stroke-data loading and Ollama requests from `file://` pages.
 
@@ -127,6 +158,7 @@ Progress saves automatically in your browser. Use **☰ → Export save** to bac
 ```
 index.html            UI shell
 css/style.css         cyber-ink theme, tile/rarity styles, animations
+css/mobile.css        touch controls, keyboard focus, phone and landscape layouts
 js/lexicon.js         dictionary lookup, rarity tiers, search, retrieval for the AI
 js/engine.js          game logic: fuse/split, XP, combo, quests, badges, streak, save
 js/ollama.js          Ollama bridge + Guardrail sanitizer
@@ -139,22 +171,25 @@ js/world.js           Journey: procedural map, sprites, lantern lighting, compas
 js/book.js            HSK Book: per-level word lists, forgeable-now status, build plans
 js/talk.js            Journey: dialogue, quests, Buddha wishes, lessons, trading, AI chat
 js/loom.js            sentence builder (challenges, AI grading, journal)
-js/cards.js           spaced-repetition flashcards
+js/cards.js           spaced-repetition flashcards: 7 review modes, stroke tracing
+js/touch.js           long-press codex, Journey joystick
+js/demo.js            ?demo=1 pre-filled demo save
 data/story.js         prologue + 6 HSK chapters with their root components
 data/world.js         villagers, dialogue lines and quests
 data/sentences.js     grammar words + sentence challenges
+data/examples.js      hand-written example sentences (offline card examples)
 data/*.js, strokes/   generated by tools/build_data.py
 docs/                 screenshots and demo for this README
 tests/guardrail.html  self-test suite
 ```
 
-Rebuild the data with `python tools/build_data.py <raw_dir>` (see the docstring for the source files).
+Rebuild the data with `python tools/build_data.py <raw_dir>` (see the docstring for the source files). Without the raw files, `node tools/add_puzzles.cjs` recomputes just the quest targets from the shipped data.
 
 ---
 
 ## 🗺️ Roadmap
 
-- 📱 **Mobile.** A phone-friendly version, with touch controls for the Journey.
+- 📦 **An Android app (APK).** Ollama can't run on a phone, so the AI will become pluggable: local Ollama on a PC, or a hosted API (such as Groq) with your own key, stored only on your device.
 - 🌐 **A free hosted API.** So people can play without installing Ollama. The AI stays optional, and the recorded recipes always work offline.
 
 ---

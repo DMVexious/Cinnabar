@@ -660,3 +660,4 @@ body.fx-reduced .tile.target { box-shadow: 0 0 0 2px #fff; }
 .card-back .card-gloss { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 94%; }
 .card-back .card-glyph.small svg { width: 70px; height: 70px; }
 .card-back .card-glyph.small .fallback { font-size: 60px; }
+#demo-pill { position: fixed; right: 10px; bottom: 6px; z-index: 80; font-family: var(--mono); font-size: 9px; letter-spacing: .15em; color: var(--gold); border: 1px solid rgba(242,193,78,.4); background: rgba(7,8,12,.8); padding: 2px 8px; border-radius: 10px; pointer-events: none; opacity: .75; }

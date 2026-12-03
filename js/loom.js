@@ -29,7 +29,7 @@ const Loom = (() => {
     if (mode === "free") {
       box.className = "loom-prompt free";
       box.innerHTML = `<div class="lp-label">FREE WEAVE</div><div class="lp-en">Build any sentence you like.</div>
-        <div class="lp-sub">${Ollama.online ? `The AI (${esc(Ollama.model)}) grades grammar and naturalness, then the guardrail checks its answer.` : "Start Ollama to have free sentences graded. Offline they're saved unverified, with no XP."}</div>`;
+        <div class="lp-sub">${Ollama.online ? `The AI (${esc(Ollama.model)}) grades grammar and naturalness, then the guardrail checks its answer.` : "Start Ollama to have free sentences graded. Offline they're saved unverified, with no XP, unless they match a hand-checked example sentence."}</div>`;
       return;
     }
     const ch = S[ci], st = done[ci] || 0, ok = ready(ch);
@@ -123,6 +123,7 @@ const Loom = (() => {
   }
   const endMark = (toks) => /[？！。]$/.test(toks.join("")) ? "" : /[吗呢]$/.test(plain(toks)) ? "？" : "。";
 
+  const exampleHit = (p) => (window.EXAMPLES || []).find(x => x[0].replace(/[，。！？、,.!?]/g, "") === p);
   async function weave() {
     if (busy || !tokens.length) { Sfx.error(); return; }
     if (mode === "challenge" && !ready(window.SENTENCES[ci])) { Sfx.error(); return UI.toast("Forge the missing words for this challenge first.", "red"); }
@@ -146,6 +147,10 @@ const Loom = (() => {
         const pass = j.grammatical && (j.score >= 4 || (j.score === 3 && !j.correction)) && (!ch || j.matches);
         verdict = { ok: true, ai: true, pass, score: j.score, stars: Math.min(hintUsed ? 2 : 3, Math.max(1, j.score - 2)), ...j };
       }
+    } else if (!ch && exampleHit(p)) {
+      // no AI, but this exact sentence is one of the hand-checked examples, so it can be verified offline
+      const hit = exampleHit(p);
+      verdict = { ok: true, pass: true, score: 5, stars: hintUsed ? 2 : 3, translation: hit[1], feedback: "This matches a hand-checked example sentence.", ref: true };
     } else if (ch) {
       const best = ch.refs.filter(r => [...r].length).sort((a, b) => a.length - b.length)[0];
       verdict = { ok: false, reason: `That doesn't match the answer key (${[...best].length} characters long). Start Ollama to grade other phrasings.` };
