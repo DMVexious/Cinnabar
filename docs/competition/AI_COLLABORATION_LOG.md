@@ -66,9 +66,15 @@
 
 **Participant decisions.** Asked for live search and a phone-based suggestion instead of a fixed list, then chose to build the engine **inside** the app (1–2 GB in-app download) rather than require a second app, and asked for a helper agent to build it while the competition entry is prepared.
 
-## Round 8 · Built-in on-device engine (in progress)
+## Round 8 · Built-in on-device engine
 
-A helper agent is building a built-in engine (llama.cpp through a small Android plugin) so a downloaded model runs inside the app with no server and no key. Status is recorded in `docs/ENGINE.md` when it lands; until it is merged and tested on the emulator it should not be described as finished.
+**What the AI did.** A helper agent (a second AI worker started by the main session, working on its own git branch) built the engine: a small Android plugin around llama.cpp (an open-source engine for running models locally), an in-app model downloader with progress, resume and a SHA-256 check, and a new "On this device (built in)" AI choice. The main session then inspected the branch (authorship, no keys, files as reported), merged it, and re-ran the whole test suite (148 of 148 pass).
+
+**Problems found by real testing (by the helper, on the Android emulator).** The first build failed on the engine's source unpacking and on an Android API level; the 0.5B test model copied the answer schema back instead of answering, so every sentence grade failed until the prompt became a fill-in template; the emulator's network dropped the download at about 27 MB, which was handled by resuming. The tiny model forges poorly (4 of 10 unrecorded pairs were accepted, 6 were rejected by the dictionary guardrail), which is exactly the case the guardrail exists for.
+
+**Participant decisions.** Chose to build the engine inside the app and accept a 1–2 GB in-app download; approved the developer downloads and the helper agent; asked that all tools be kept in one folder so nothing is downloaded twice.
+
+**Not verified.** Real arm64 phone speed, heat and battery; 3–4 GB phones under memory pressure; any model other than Qwen2.5-0.5B. Details in `docs/ENGINE.md`.
 
 ---
 
