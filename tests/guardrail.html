@@ -246,7 +246,7 @@ Engine.load(); Engine.reset();
   // ---------- 4. providers, with a mocked fetch ----------
   const t4 = (name, exp, got, ok) => row("t4", [document.getElementById("t4").rows.length, esc(name), `<code>${esc(String(exp))}</code>`, `<code>${esc(String(got)).slice(0, 160)}</code>`], ok);
   const realFetch = window.fetch, calls = [];
-  const SECRET = "gsk_test_SECRET_123";
+  const SECRET = "test-not-a-real-key-123";
   let thinker = false;
   let chatReply = '{"result":"汽","link_type":"WORD","explanation":"steam"}', chatStatus = 200;
   window.fetch = async (url, o = {}) => {
