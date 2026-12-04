@@ -1,4 +1,4 @@
-# Hanzi Forge for Android
+# Cinnabar for Android
 
 This folder wraps the web game (one level up) as an Android app with [Capacitor](https://capacitorjs.com).
 The game code is not copied or forked: `npm run web` copies `index.html`, `css/`, `js/` and `data/` into `www/`, and Capacitor packages that.
@@ -8,7 +8,7 @@ The game code is not copied or forked: `npm run web` copies `index.html`, `css/`
 ### Easiest: GitHub Actions (nothing to install)
 1. Push the repo to GitHub.
 2. **Actions → Build Android APK → Run workflow.**
-3. Download the `hanzi-forge-debug-apk` artifact, unzip it, and install `app-debug.apk` on your phone (allow "install unknown apps" for your file manager).
+3. Download the `cinnabar-debug-apk` artifact, unzip it, and install `app-debug.apk` on your phone (allow "install unknown apps" for your file manager).
 
 ### Locally
 You need Node 18+, **JDK 17** and the **Android SDK** (Android Studio installs both; set `ANDROID_HOME`).

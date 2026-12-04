@@ -643,13 +643,13 @@
     $("#menu").classList.remove("show"); toast("Progress reset. The forge is cold again.", "red");
   };
   $("#btn-export").onclick = async () => {
-    const json = Engine.exportSave(), name = `hanzi-forge-save-${new Date().toISOString().slice(0, 10)}.json`;
+    const json = Engine.exportSave(), name = `cinnabar-save-${new Date().toISOString().slice(0, 10)}.json`;
     // In the Android app a download link does nothing, so write the file and open the share sheet instead
     const cap = window.Capacitor, P = cap?.Plugins;
     if (cap?.isNativePlatform?.() && P?.Filesystem && P?.Share) {
       try {
         const f = await P.Filesystem.writeFile({ path: name, data: json, directory: "CACHE", encoding: "utf8" });
-        await P.Share.share({ title: "Hanzi Forge save", url: f.uri, dialogTitle: "Save or send your progress" });
+        await P.Share.share({ title: "Cinnabar save", url: f.uri, dialogTitle: "Save or send your progress" });
         return toast("💾 Save ready to share", "gold");
       } catch (err) { if (/cancel/i.test(String(err?.message || err))) return; }
     }

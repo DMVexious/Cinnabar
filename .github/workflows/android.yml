@@ -1,6 +1,6 @@
 name: Build Android APK
 # Builds an installable debug APK from this repo. Run it from the Actions tab ("Run workflow"),
-# then download the "hanzi-forge-debug-apk" artifact. No API key is baked in: players add their own in the app.
+# then download the "cinnabar-debug-apk" artifact. No API key is baked in: players add their own in the app.
 on:
   workflow_dispatch:
 jobs:
@@ -24,5 +24,5 @@ jobs:
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: hanzi-forge-debug-apk
+          name: cinnabar-debug-apk
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk

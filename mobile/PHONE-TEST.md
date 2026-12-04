@@ -3,8 +3,8 @@
 The Android app was run on an emulator and passed (see `README.md`). These are the things only a real phone, or your own Groq key, can check. Tick them off, and tell me what fails.
 
 ## Install
-1. Copy `hanzi-forge-debug.apk` to the phone. Open it, and allow "install unknown apps" if asked.
-2. Launch **Hanzi Forge**. The title screen should say *Double-tap* and *Long-press*, not *Double-click*.
+1. Copy `cinnabar-debug.apk` to the phone. Open it, and allow "install unknown apps" if asked.
+2. Launch **Cinnabar**. The title screen should say *Double-tap* and *Long-press*, not *Double-click*.
 
 ## Touch and layout
 - [ ] Tap **Ignite**. Twelve tiles appear and nothing is cut off at the screen edges.

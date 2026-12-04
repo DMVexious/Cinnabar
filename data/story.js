@@ -162,7 +162,7 @@ window.CHAPTERS = [
   ],
   "outro": [
    "你是字炉的大师！谢谢你玩这个游戏。",
-   "You are a master of the Hanzi Forge! Thank you for playing."
+   "You are a master of the Cinnabar! Thank you for playing."
   ]
  }
 ];

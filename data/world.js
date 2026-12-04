@@ -6,7 +6,7 @@ window.TALK_EXTRA = ["谢谢", "再见", "对不起", "什么", "谁", "哪里",
 
 window.NPCS = [
   { id: "guide", name: "阿福", en: "A-Fu (village guide)", look: "guide", x: 31.2, y: 25.6, special: "story",
-    persona: "a friendly, energetic village guide who teaches newcomers how the Hanzi Forge works (fusing characters, splitting them, talking with words) and hands out new roots at the start of each story chapter",
+    persona: "a friendly, energetic village guide who teaches newcomers how the Cinnabar works (fusing characters, splitting them, talking with words) and hands out new roots at the start of each story chapter",
     hello: ["欢迎来到字村！我是阿福。", "Welcome to Hanzi Village! I'm A-Fu, the guide."], quests: ["tutorial"] },
   { id: "monk", name: "小和尚", en: "Little Monk", look: "monk", x: 33, y: 11.5,
     persona: "a cheerful young monk who sweeps the temple steps. He tells the player that the stone Buddha in the temple above grants words to seekers who offer incense and ask sincerely and politely",

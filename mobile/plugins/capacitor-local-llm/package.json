@@ -1,7 +1,7 @@
 {
   "name": "capacitor-local-llm",
   "version": "0.1.0",
-  "description": "Hanzi Forge: run a GGUF language model on the phone with llama.cpp (no server, no key). Android only.",
+  "description": "Cinnabar: run a GGUF language model on the phone with llama.cpp (no server, no key). Android only.",
   "license": "MIT",
   "private": true,
   "files": ["android/src/main", "android/build.gradle", "android/consumer-rules.pro"],

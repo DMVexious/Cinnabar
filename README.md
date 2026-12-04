@@ -14,7 +14,7 @@
 
 ## 中文说明
 
-**字炉 Hanzi Forge** 是一个学习汉字和词汇的游戏：把汉字的部件拖到一起「合成」新字新词，双击把字「拆开」，在像素小村里和村民对话、完成任务，并用闪卡、选择题、拼音输入、声调题和**笔顺描红**来复习。内容按 HSK 1–6 级排列。
+**字炉 Cinnabar** 是一个学习汉字和词汇的游戏：把汉字的部件拖到一起「合成」新字新词，双击把字「拆开」，在像素小村里和村民对话、完成任务，并用闪卡、选择题、拼音输入、声调题和**笔顺描红**来复习。内容按 HSK 1–6 级排列。
 
 **这个项目为谁而做？** 学习中文的同学（尤其是国际学生和零基础到 HSK 6 的学习者）。
 
@@ -45,7 +45,7 @@
 
 ## English summary
 
-**Hanzi Forge** is a game for learning Chinese characters and words. Drag character parts together to *fuse* new characters and words, double-click to *split* them, explore a pixel village and talk to the villagers, and review with flashcards, multiple-choice quizzes, typed pinyin, a tone quiz and **stroke-by-stroke tracing**. Content follows HSK 1–6.
+**Cinnabar** is a game for learning Chinese characters and words. Drag character parts together to *fuse* new characters and words, double-click to *split* them, explore a pixel village and talk to the villagers, and review with flashcards, multiple-choice quizzes, typed pinyin, a tone quiz and **stroke-by-stroke tracing**. Content follows HSK 1–6.
 
 **Who is it for?** People learning Chinese, especially international students, from beginners to HSK 6.
 
@@ -77,7 +77,7 @@
 <div align="center">
 
 # 炉 Cinnabar
-### 字炉 · *Hanzi Forge*
+### 字炉 · *Cinnabar*
 
 **Fuse characters. Split them apart. Watch Mandarin grow.**
 
@@ -86,7 +86,7 @@
 [![No build step](https://img.shields.io/badge/build-none-3fe0a8?style=for-the-badge)](#-quick-start)
 [![Vanilla JS](https://img.shields.io/badge/vanilla-JS%20%2B%20canvas-8f9bff?style=for-the-badge)](#-under-the-hood)
 
-<img src="docs/screenshot-title.jpg" alt="Hanzi Forge title screen" width="85%">
+<img src="docs/screenshot-title.jpg" alt="Cinnabar title screen" width="85%">
 
 <br>
 
@@ -268,7 +268,7 @@ The phone app is the same game wrapped with [Capacitor](https://capacitorjs.com)
 </div>
 
 **Build the APK** (details in [`mobile/README.md`](mobile/README.md)):
-- **No setup:** on GitHub, open **Actions → Build Android APK → Run workflow**, then download the `hanzi-forge-debug-apk` artifact.
+- **No setup:** on GitHub, open **Actions → Build Android APK → Run workflow**, then download the `cinnabar-debug-apk` artifact.
 - **Locally:** install Node, JDK 17 and the Android SDK, then `cd mobile && npm install && npm run android:init && npm run build:apk`.
 
 ---
