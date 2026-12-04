@@ -232,13 +232,15 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
   // inside the limit, and r.json() keeps working for the callers.
   async function timed(url, opts = {}, ms = 3000) {
     const ac = new AbortController();
-    const t = setTimeout(() => ac.abort(), ms);
+    let timer;
+    // a hard stop that does not depend on the network layer honouring the abort (some engines never cancel a stalled body)
+    const hardStop = new Promise((_, rej) => { timer = setTimeout(() => { ac.abort(); rej(Object.assign(new Error("The AI didn't answer in time."), { name: "AbortError" })); }, ms); });
     try {
-      const r = await fetch(url, { ...opts, signal: ac.signal });
-      const text = await r.text();
+      const r = await Promise.race([fetch(url, { ...opts, signal: ac.signal }), hardStop]);
+      const text = await Promise.race([r.text(), hardStop]);
       r.json = async () => JSON.parse(text);
       return r;
-    } finally { clearTimeout(t); }
+    } finally { clearTimeout(timer); }
   }
 
   function chooseModel(list, prefs) {
