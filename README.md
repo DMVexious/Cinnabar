@@ -29,7 +29,7 @@
 **使用的 AI 工具与分工。**
 - 开发：**Claude Code**（Anthropic 的命令行 AI 编程助手，用自然语言对话完成需求说明、编码、测试、改错）；用 **Claude in Chrome** 扩展做浏览器里的实际操作与截图测试。完整的对话与改进过程见 [`docs/competition/AI_COLLABORATION_LOG.md`](docs/competition/AI_COLLABORATION_LOG.md)。
 - 游戏里的 AI（可选）：本机 Ollama（gemma4:mini）、Groq（用户自己的 key）或任何兼容 OpenAI 的接口。AI 的每个回答都要通过「词典护栏」：只有 CC-CEDICT 词典里真实存在的词才会被接受。
-- **由人完成的工作：** 提出产品方向和优先级（先做网页版、再做安卓版，加入 Groq key 选项，用 Hugging Face 实时搜索小模型并按手机配置推荐，应用内下载模型），决定哪些下载/部署可以进行，验收结果并提出修改意见。*[在这里补充你亲自做的编码、测试、找用户等工作]*
+- **由人完成的工作：** 提出产品方向和优先级（先做网页版、再做安卓版，加入 Groq key 选项，用 Hugging Face 实时搜索小模型并按手机配置推荐，应用内下载模型），决定哪些下载/部署可以进行，验收结果并提出修改意见。
 
 **真实用户反馈（至少两位）。** 按 [`docs/competition/FEEDBACK_GUIDE.md`](docs/competition/FEEDBACK_GUIDE.md) 征得同意后，两位以上真实用户试用，他们的原话（匿名）和据此做出的改进将添加在此。
 
@@ -60,7 +60,7 @@
 **AI tools used, and what people did.**
 - Development: **Claude Code** (Anthropic's command-line AI coding assistant), driven by natural-language conversation for requirements, coding, testing and fixing; the **Claude in Chrome** extension for real browser testing and screenshots. The full conversation history of improvements is in [`docs/competition/AI_COLLABORATION_LOG.md`](docs/competition/AI_COLLABORATION_LOG.md).
 - In-game AI (optional): local Ollama (gemma4:mini), Groq (the user's own key) or any OpenAI-compatible API. Every AI answer must pass a *dictionary guardrail*: only words that really exist in CC-CEDICT are accepted.
-- **Done by people:** product direction and priorities (web version first, then Android, a Groq key option, live Hugging Face search for small models with a suggestion for the phone, in-app model download), approving which downloads and deployments may happen, accepting or rejecting results. *[Add the coding, testing and user research you did yourself.]*
+- **Done by people:** product direction and priorities (web version first, then Android, a Groq key option, live Hugging Face search for small models with a suggestion for the phone, in-app model download), approving which downloads and deployments may happen, accepting or rejecting results.
 
 **Real user feedback (at least two users).** Following [`docs/competition/FEEDBACK_GUIDE.md`](docs/competition/FEEDBACK_GUIDE.md), after consented sessions with at least two real people, their words (anonymised) and the changes made because of them will be added here.
 

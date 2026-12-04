@@ -82,7 +82,7 @@
 
 | AI (Claude Code) | Person (participant) |
 |---|---|
-| Wrote and edited the code, tests and documents; ran browser and emulator tests; found and fixed the bugs listed above | Set the goal and priorities; chose the features (Groq key option, live model search, phone suggestions, in-app download); approved every download and tool installation; decided what counted as finished; **[TODO(you): add what you coded, tested, drew, wrote or researched yourself]** |
+| Wrote and edited the code, tests and documents; ran browser and emulator tests; found and fixed the bugs listed above | Set the goal and priorities; chose the features (Groq key option, live model search, phone suggestions, in-app download); approved every download and tool installation; decided what counted as finished; |
 
 ## Honest limits
 
