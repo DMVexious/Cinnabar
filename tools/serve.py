@@ -1,4 +1,4 @@
-"""Local server for Hanzi Forge that tells the browser never to cache game files,
+"""Local server for Cinnabar (Hanzi Forge) that tells the browser never to cache game files,
 so updates to CSS/JS always show up on a normal refresh.
 
 Usage: python tools/serve.py [port]   (default 8765, serves the project folder)
@@ -39,5 +39,5 @@ class DualStackServer(http.server.ThreadingHTTPServer):
 if __name__ == "__main__":
     handler = functools.partial(NoCacheHandler, directory=ROOT)
     with DualStackServer(("::", PORT), handler) as httpd:
-        print(f"Hanzi Forge running at http://localhost:{PORT}/  (Ctrl+C to stop)")
+        print(f"Cinnabar running at http://localhost:{PORT}/  (Ctrl+C to stop)")
         httpd.serve_forever()
