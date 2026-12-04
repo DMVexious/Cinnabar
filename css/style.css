@@ -733,3 +733,17 @@ body.fx-reduced .tile.target { box-shadow: 0 0 0 2px #fff; }
 .apk-steps summary { cursor: pointer; color: var(--paper-dim); text-align: center; }
 .apk-steps ol { margin: 8px 0; padding-left: 20px; line-height: 1.6; }
 .apk-steps small { display: block; text-align: center; }
+
+/* ---------- v12: opening tutorial (one narrator, skippable) ---------- */
+.tut { position: fixed; inset: 0; z-index: 90; display: none; align-items: flex-end; justify-content: center; padding: 16px; pointer-events: none; background: rgba(3,4,7,.35); }
+.tut.show { display: flex; animation: fadein .25s; }
+.tut-card { pointer-events: auto; width: min(620px, 100%); padding: 18px 20px; border-radius: 14px; background: #0c0e14; border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.6); margin-bottom: 8px; }
+.tut-who { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; letter-spacing: .08em; }
+.tut-seal { width: 30px; height: 30px; display: grid; place-items: center; background: var(--cinnabar); color: #fff; font-family: var(--hz); font-size: 20px; border-radius: 5px; transform: rotate(6deg); }
+.tut-zh { font-family: var(--serif); font-size: 19px; line-height: 1.5; color: var(--paper); margin: 12px 0 6px; }
+.tut-en { font-size: 14px; line-height: 1.5; color: var(--paper-dim); margin: 0 0 14px; }
+.tut-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.tut-count { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.tut-btns { display: flex; gap: 8px; }
+.tut-lit { outline: 2px solid var(--gold) !important; outline-offset: 4px; border-radius: 8px; box-shadow: 0 0 24px rgba(242,193,78,.45) !important; position: relative; z-index: 91; }
+@media (max-width: 760px) { .tut { padding: 10px; } .tut-zh { font-size: 17px; } }
