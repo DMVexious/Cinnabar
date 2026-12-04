@@ -5,7 +5,7 @@
 
 **What this is.** A record of how the project was improved by talking to an AI coding assistant (**Claude Code**, with the Claude Sonnet 5.5 model, plus the Claude in Chrome browser extension for testing). Prompts are quoted **word for word** (typos kept) from the conversation of **3 December 2026**. Nothing here was invented afterwards.
 
-**Not in this log yet [TODO(you)]:** the first working session of 2 December 2026, which created the original game (the git history shows commits on that day: *Initial commit*, *HSK-ordered quest track…*, *Make the menu scroll…*, *Keep the HSK Book panel inside the window*, *Rewrite README…*). Add its key prompts from your own chat history. The AI cannot see that earlier session, so it must not be written for you.
+**Not in this log yet:** the first working session of 2 December 2026, which created the original game (the git history shows commits on that day: *Initial commit*, *HSK-ordered quest track…*, *Make the menu scroll…*, *Keep the HSK Book panel inside the window*, *Rewrite README…*). Add its key prompts from your own chat history. The AI cannot see that earlier session, so it must not be written for you.
 
 **How to read the "Participant decision" lines.** They record choices the person made in the conversation. Please check each one is accurate.
 

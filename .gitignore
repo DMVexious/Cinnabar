@@ -13,3 +13,5 @@ node_modules/
 # Local exports and saves
 *.save.json
 save-backup*.json
+
+.vercel
