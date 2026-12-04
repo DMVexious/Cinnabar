@@ -81,6 +81,14 @@
     setTimeout(() => show(true), 900);
   });
 
+  // a Tutorial button on the title screen: start the game (if needed), then play the tutorial from the beginning
+  const titleBtn = $("#btn-tutorial");
+  if (titleBtn) titleBtn.addEventListener("click", () => {
+    const gameOn = $("#game")?.classList.contains("active");
+    if (!gameOn) $("#btn-start")?.click();
+    setTimeout(() => show(true), gameOn ? 0 : 900);
+  });
+
   // replay from the menu
   const rep = $("#btn-replay-tut");
   if (rep) rep.addEventListener("click", () => { $("#menu")?.classList.remove("show"); show(true); });
