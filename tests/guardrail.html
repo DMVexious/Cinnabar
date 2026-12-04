@@ -251,7 +251,7 @@ Engine.load(); Engine.reset();
   let chatReply = '{"result":"汽","link_type":"WORD","explanation":"steam"}', chatStatus = 200;
   window.fetch = async (url, o = {}) => {
     calls.push({ url: String(url), o });
-    const json = (x, status = 200) => ({ ok: status < 400, status, json: async () => x });
+    const json = (x, status = 200) => ({ ok: status < 400, status, json: async () => x, text: async () => JSON.stringify(x) });
     if (/127\.0\.0\.1:8080\/v1\/models$/.test(url)) return json({ data: [{ id: "gemma-3-4b-it-Q4_K_M.gguf" }] });
     if (/\/models$/.test(url)) return o.headers?.Authorization === `Bearer ${SECRET}` ? json({ data: [{ id: "whisper-large-v3" }, { id: "llama-3.1-8b-instant" }, { id: "llama-3.3-70b-versatile" }, { id: "llama-guard-4" }] }) : json({}, 401);
     if (/\/chat\/completions$/.test(url)) {
@@ -311,6 +311,38 @@ Engine.load(); Engine.reset();
     t4("download link points at the file and encodes it", "…/a/b-GGUF/resolve/main/dir/m%20Q4.gguf?download=true", du, du === "https://huggingface.co/a/b-GGUF/resolve/main/dir/m%20Q4.gguf?download=true");
     t4("parameters are read from the name when the search omits them", "3.5", MFt.paramsB({ id: "x/Phi-3.5-mini-3.5B-gguf" }), MFt.paramsB({ id: "x/Phi-3.5-mini-3.5B-gguf" }) === 3.5 && MFt.paramsB({ gguf: { total: 3.88e9 }, id: "z" }) === 3.88);
     t4("vision and audio models are left out of the list", "VL/Omni out, Instruct in", ["ggml-org/Qwen2.5-VL-3B-Instruct-GGUF", "ggml-org/Qwen2.5-Omni-3B-GGUF", "Qwen/Qwen2.5-3B-Instruct-GGUF"].map(MFt.isTextModel).join(", "), !MFt.isTextModel("ggml-org/Qwen2.5-VL-3B-Instruct-GGUF") && !MFt.isTextModel("ggml-org/Qwen2.5-Omni-3B-GGUF") && MFt.isTextModel("Qwen/Qwen2.5-3B-Instruct-GGUF"));
+    // ---- time limits: a reply that stalls must end, not hang the game ----
+    {
+      // (a) a server that sends headers and then never finishes the body
+      const realF = window.fetch;
+      window.fetch = (url, o = {}) => new Promise((res, rej) => {
+        o.signal?.addEventListener("abort", () => rej(Object.assign(new Error("aborted"), { name: "AbortError" })));
+        res({ ok: true, status: 200, text: () => new Promise(() => {}) });   // body never arrives
+      });
+      Ollama.configure({ provider: "groq", key: SECRET });
+      const t0 = Date.now(); let err = null;
+      try { await Ollama._complete({ messages: [{ role: "system", content: "S" }], schema: { type: "object" }, maxTokens: 10, ms: 400 }); } catch (e) { err = e; }
+      const took = Date.now() - t0;
+      t4("hosted reply that stalls mid-body is cut off by the time limit", "AbortError in about 0.4 s", `${err?.name} in ${took} ms`, err?.name === "AbortError" && took < 2000);
+      // (b) the phone's model that never answers
+      const plugin = window.Capacitor?.Plugins?.LocalLlm;
+      let stopped = false;
+      window.Capacitor = { isNativePlatform: () => true, Plugins: { LocalLlm: {
+        status: async () => ({ downloaded: true, file: "m.gguf" }),
+        load: async () => ({ ok: true }),
+        generate: () => new Promise(() => {}),              // the engine hangs
+        cancelGenerate: async () => { stopped = true; },
+      } } };
+      Ollama._setDeviceMinMs(400);
+      Ollama.configure({ provider: "device" });
+      const t1 = Date.now(); let derr = null;
+      try { await Ollama._complete({ messages: [{ role: "system", content: "S" }], schema: { type: "object" }, maxTokens: 10, ms: 400 }); } catch (e) { derr = e; }
+      const took2 = Date.now() - t1;
+      t4("phone model that never answers is stopped and the engine is told to cancel", "AbortError, cancel sent, quick", `${derr?.name} cancel=${stopped} in ${took2} ms`, derr?.name === "AbortError" && stopped && took2 < 2500);
+      Ollama._setDeviceMinMs(90000);
+      window.Capacitor = undefined;
+      window.fetch = realF;
+    }
     // ---- the keyless "This phone" provider ----
     Ollama.configure({ provider: "local", key: SECRET }); calls.length = 0;
     const lp = await Ollama.probe(true), lc = calls.find(x => /8080\/v1\/models$/.test(x.url));

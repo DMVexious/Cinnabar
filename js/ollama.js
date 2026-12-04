@@ -227,10 +227,18 @@ Rules:
 - explanation: one short English sentence (max 20 words).
 Reply with the JSON object only. Do not explain or reason step by step.`;
 
+  // A hard time limit on the whole request. The old version stopped the clock as soon as the headers arrived,
+  // so a server that started replying and then stalled could hang the game forever. The body is now read
+  // inside the limit, and r.json() keeps working for the callers.
   async function timed(url, opts = {}, ms = 3000) {
     const ac = new AbortController();
     const t = setTimeout(() => ac.abort(), ms);
-    try { return await fetch(url, { ...opts, signal: ac.signal }); } finally { clearTimeout(t); }
+    try {
+      const r = await fetch(url, { ...opts, signal: ac.signal });
+      const text = await r.text();
+      r.json = async () => JSON.parse(text);
+      return r;
+    } finally { clearTimeout(t); }
   }
 
   function chooseModel(list, prefs) {
@@ -288,6 +296,8 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
 
   // ---------- built-in engine (Android app only) ----------
   let loadedModel = null, loadPromise = null, lastStats = null;
+  // the shortest time a phone gets for one answer (loading and first reply can each take tens of seconds)
+  let deviceMinMs = 90000;
   const loadListeners = new Set();
   const emitLoading = (on) => loadListeners.forEach(f => { try { f(on); } catch {} });
   async function ensureLoaded(L) {
@@ -325,7 +335,7 @@ ${templateOf(schema)}`;
     try { await ensureLoaded(L); }
     catch (e) { online = false; lastError = String(e.message || e); loadedModel = null; throw new Error(lastError); }
     // a phone is slower than a server: allow much more than the 30 s default, then ask the engine to stop
-    const limit = Math.max(ms, 120000);
+    const limit = Math.max(ms, deviceMinMs);
     let timer;
     const timeout = new Promise((_, rej) => { timer = setTimeout(() => { L.cancelGenerate?.().catch?.(() => {}); const e = new Error("The built-in AI took too long."); e.name = "AbortError"; rej(e); }, limit); });
     try {
@@ -583,5 +593,6 @@ ${NOTHINK}`;
     _complete: complete,   // exposed for tests
     _templateOf: templateOf,
     _effortFor: effortFor,
+    _setDeviceMinMs(ms) { deviceMinMs = ms; },
   };
 })();
