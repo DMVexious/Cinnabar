@@ -15,3 +15,6 @@ node_modules/
 save-backup*.json
 
 .vercel
+
+# Local working notes for future sessions (never pushed)
+notes/
