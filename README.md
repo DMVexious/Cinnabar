@@ -263,7 +263,8 @@ Rebuild the data with `python tools/build_data.py <raw_dir>` (see the docstring 
 
 | User (anonymous) | Feedback (their words) | What we changed because of it |
 |---|---|---|
-| — | to be added after consented sessions | — |
+| User A (first-time player, consented) | "I'm Chinese and I've never seen these words before" | Added the Journey: villagers and quests introduce words in context, so new players meet them before being asked to use them. (Journey is in the first commit, 004309e.) |
+| User B (consented) | "This doesn't help with grammar though" | Added the sentence builder with grammar feedback (grammatical yes/no, score, correction), and changed the grader to judge meaning rather than exact wording (773f3cc). Sentence builder is also in 004309e. |
 
 ---
 
@@ -565,7 +566,8 @@ tests/guardrail.html  自测套件
 
 | 用户（匿名） | 反馈（原话） | 据此做出的改进 |
 |---|---|---|
-| — | 待征得同意后添加 | — |
+| 用户 A（已同意） | "我是中国人，但我从来没见过这些词" | 加入了旅途：村民和任务把词放在语境里介绍，新玩家在被要求使用之前就先见到它们。（旅途包含在第一次提交 004309e 中。） |
+| 用户 B（已同意） | "这个对语法没什么帮助" | 加入了带语法反馈的造句功能（是否语法正确、评分、修改建议），并把评分改为判断意思而不是字面一致（773f3cc）。造句功能同样包含在 004309e 中。 |
 
 ---
 
