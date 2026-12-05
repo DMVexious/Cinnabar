@@ -405,7 +405,8 @@ ${templateOf(schema)}`;
 - score: 1 = broken, 2 = understandable but wrong, 3 = correct but awkward, 4 = good, 5 = perfectly natural.
 - translation: literal English translation of the learner's sentence AS WRITTEN (not what they meant).
 - correction: the most natural Simplified Chinese version of what they meant; repeat the sentence unchanged if it is already natural.
-- matches_prompt: true if the sentence expresses the target meaning (true when there is no target).
+- matches_prompt: true if the sentence expresses the target meaning, even when the wording differs (a synonym or another correct sentence). false only when the meaning is different. (true when there is no target).
+- A correct, natural sentence with the right meaning should get score 4 or 5.
 - feedback: ONE short encouraging English tip (max 20 words).
 Reply with the JSON object only. Do not explain or reason step by step.`;
 
