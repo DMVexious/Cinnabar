@@ -15,3 +15,6 @@ node_modules/
 save-backup*.json
 
 .vercel
+
+# AIE1101 submission package (private, never pushed)
+AIE1101-submission/
