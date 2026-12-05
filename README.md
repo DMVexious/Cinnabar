@@ -1,83 +1,13 @@
-> **2026 AI Vibe Coding 大赛**
-> 主办单位｜香港中文大学（深圳）人文社科学院跨文化交流学科部
->
-> **2026 AI Vibe Coding Competition**
-> Presented by the Division of Intercultural Communication
-> School of Humanities and Social Science
-> The Chinese University of Hong Kong, Shenzhen
-
-**本 README 为中英双语 · This README is bilingual:** [中文说明](#中文说明) · [English summary](#english-summary) · 完整英文文档见下方 / the full English documentation continues below.
-
-**在线体验 · Try it:** （上线后在此填入链接 · live link to be added after deployment）　(add `/?demo=1` to open a pre-filled demo save · 链接后加 `/?demo=1` 可打开已有进度的演示存档)
-
----
-
-## 中文说明
-
-**字炉 Cinnabar** 是一个学习汉字和词汇的游戏：把汉字的部件拖到一起「合成」新字新词，双击把字「拆开」，在像素小村里和村民对话、完成任务，并用闪卡、选择题、拼音输入、声调题和**笔顺描红**来复习。内容按 HSK 1–6 级排列。
-
-**这个项目为谁而做？** 学习中文的同学（尤其是国际学生和零基础到 HSK 6 的学习者）。
-
-**解决什么问题？** 记汉字常常是死记硬背，字形、读音和词义互相割裂。字炉让学习者通过「部件 → 汉字 → 词语」的组合与拆分，理解字为什么长这样、词是怎么来的；每个新词都附发音、释义和例句。
-
-**怎么使用？**
-1. 打开链接，点「点火」。
-2. 把一个字块拖到另一个字块上合成（如 日 + 月 → 明）；双击（手机上双击/长按）拆分或查看字典。
-3. 完成底部的任务、去「旅」里和村民说话、用「句」造句、用「卡」复习（可选：选择题、拼音输入、声调、笔顺描红）。
-4. 想要 AI 现场造新词？在 ☰ 菜单 → AI 里选择 Ollama（本机）、Groq（自己的 key）或手机本地模型。**不开 AI 也能完整游玩。**
-
-**使用的 AI 工具与分工。**
-- 开发：**Claude Code**（Anthropic 的命令行 AI 编程助手，用自然语言对话完成需求说明、编码、测试、改错）；用 **Claude in Chrome** 扩展做浏览器里的实际操作与截图测试。完整的对话与改进过程见 the AI collaboration log。
-- 游戏里的 AI（可选）：本机 Ollama（gemma4:mini）、Groq（用户自己的 key）或任何兼容 OpenAI 的接口。AI 的每个回答都要通过「词典护栏」：只有 CC-CEDICT 词典里真实存在的词才会被接受。
-- **由人完成的工作：** 提出产品方向和优先级（先做网页版、再做安卓版，加入 Groq key 选项，用 Hugging Face 实时搜索小模型并按手机配置推荐，应用内下载模型），决定哪些下载/部署可以进行，验收结果并提出修改意见。
-
-**真实用户反馈（至少两位）。** 按 the feedback guide 征得同意后，两位以上真实用户试用，他们的原话（匿名）和据此做出的改进将添加在此。
-
-| 用户（匿名） | 反馈（原话） | 我们据此做的改进 |
-|---|---|---|
-| — | 待征得同意后添加 · to be added after consented sessions | — |
-
-**隐私与安全。** 不收集个人信息，进度只保存在你的设备上；API key 只存在你自己的设备，不在代码、存档或安装包里。使用托管 AI 时，AI 看到的字词和句子会发给你选择的服务商（界面里有提示）。
-
-**数据来源。** CC-CEDICT（CC BY-SA 4.0）、Make Me a Hanzi（LGPL / Arphic）、SUBTLEX-CH、complete-hsk-vocabulary（MIT）；字体来自 Google Fonts。详见下方英文文档末尾。
-
----
-
-## English summary
-
-**Cinnabar** is a game for learning Chinese characters and words. Drag character parts together to *fuse* new characters and words, double-click to *split* them, explore a pixel village and talk to the villagers, and review with flashcards, multiple-choice quizzes, typed pinyin, a tone quiz and **stroke-by-stroke tracing**. Content follows HSK 1–6.
-
-**Who is it for?** People learning Chinese, especially international students, from beginners to HSK 6.
-
-**What problem does it solve?** Characters are often memorised by rote, with shape, sound and meaning kept apart. Forging words from parts shows *why* a character looks the way it does and how words are built; every new word comes with pronunciation, a meaning and an example sentence.
-
-**How is it used?**
-1. Open the link and press **Ignite**.
-2. Drag one tile onto another to fuse them (日 + 月 → 明). Double-click (double-tap / long-press on a phone) to split or open the dictionary entry.
-3. Finish the quest at the bottom, talk to villagers in **旅**, weave sentences in **句**, review in **卡** (flip, quiz, type, tones, trace).
-4. Want an AI to forge new words live? ☰ Menu → AI → Ollama (your PC), Groq (your own key) or a model on your phone. **The game is fully playable without any AI.**
-
-**AI tools used, and what people did.**
-- Development: **Claude Code** (Anthropic's command-line AI coding assistant), driven by natural-language conversation for requirements, coding, testing and fixing; the **Claude in Chrome** extension for real browser testing and screenshots. The full conversation history of improvements is in the AI collaboration log.
-- In-game AI (optional): local Ollama (gemma4:mini), Groq (the user's own key) or any OpenAI-compatible API. Every AI answer must pass a *dictionary guardrail*: only words that really exist in CC-CEDICT are accepted.
-- **Done by people:** product direction and priorities (web version first, then Android, a Groq key option, live Hugging Face search for small models with a suggestion for the phone, in-app model download), approving which downloads and deployments may happen, accepting or rejecting results.
-
-**Real user feedback (at least two users).** Following the feedback guide, after consented sessions with at least two real people, their words (anonymised) and the changes made because of them will be added here.
-
-| User (anonymous) | Feedback (their words) | What we changed because of it |
-|---|---|---|
-| — | 待征得同意后添加 · to be added after consented sessions | — |
-
-**Privacy and safety.** No personal data is collected. Progress stays on your device. API keys live only on your own device: they are not in the code, the saves or the app package. With a hosted AI provider, the words and sentences the AI sees are sent to the provider you chose (the app says so).
-
-**Data sources.** CC-CEDICT (CC BY-SA 4.0), Make Me a Hanzi (LGPL / Arphic), SUBTLEX-CH, complete-hsk-vocabulary (MIT); fonts from Google Fonts. See the end of the English documentation below.
-
----
-
 <div align="center">
 
 # 炉 Cinnabar
 ### 字炉 · *Cinnabar*
+
+**English** · [中文](#中文)
+
+</div>
+
+<div align="center">
 
 **Fuse characters. Split them apart. Watch Mandarin grow.**
 
@@ -95,6 +25,12 @@
 *Double-click **明** and it splits back into **日** + **月**.*
 
 </div>
+
+**Who is it for?** People learning Chinese, especially international students, from beginners to HSK 6.
+
+**What problem does it solve?** Characters are often memorised by rote, with shape, sound and meaning kept apart. Forging words from parts shows *why* a character looks the way it does and how words are built; every new word comes with pronunciation, a meaning and an example sentence.
+
+**Try it:** (live link to be added after deployment) · add `/?demo=1` to open a pre-filled demo save.
 
 ---
 
@@ -317,6 +253,26 @@ Rebuild the data with `python tools/build_data.py <raw_dir>` (see the docstring 
 
 ---
 
+## 🛠️ How this was made
+
+- **Development:** **Claude Code** (Anthropic's command-line AI coding assistant), driven by natural-language conversation for requirements, coding, testing and fixing; the **Claude in Chrome** extension for real browser testing and screenshots.
+- **In-game AI (optional):** local Ollama (gemma4:mini), Groq (the user's own key) or any OpenAI-compatible API. Every AI answer must pass a *dictionary guardrail*: only words that really exist in CC-CEDICT are accepted.
+- **Done by the person:** product direction and priorities (web version first, then Android, a Groq key option, live Hugging Face search for small models with a suggestion for the phone, in-app model download), approving which downloads and deployments may happen, accepting or rejecting results.
+
+**Real user feedback.** After consented sessions with at least two real people, their words (anonymised) and the changes made because of them will be added here.
+
+| User (anonymous) | Feedback (their words) | What we changed because of it |
+|---|---|---|
+| — | to be added after consented sessions | — |
+
+---
+
+## 🔒 Privacy and data
+
+No personal data is collected. Progress stays on your device. API keys live only on your own device: they are not in the code, the saves or the app package. With a hosted AI provider, the words and sentences the AI sees are sent to the provider you chose (the app says so).
+
+---
+
 ## 🗺️ Roadmap
 
 - 🔏 **A signed release APK and a Play Store listing.** The workflow builds a debug APK you can sideload.
@@ -330,9 +286,314 @@ Rebuild the data with `python tools/build_data.py <raw_dir>` (see the docstring 
 - **Make Me a Hanzi** (decompositions, etymology hints, stroke graphics): LGPL / Arphic Public License, https://github.com/skishore/makemeahanzi
 - **SUBTLEX-CH** word frequencies: Cai & Brysbaert (2010)
 - **complete-hsk-vocabulary**: MIT, https://github.com/drkameleon/complete-hsk-vocabulary
+- **Fonts**: Google Fonts (Ma Shan Zheng, Noto Serif SC, Space Grotesk, JetBrains Mono; open licences)
+
+This project is an independent personal project. It is not endorsed by, affiliated with, or presented by any university, department or competition organiser.
 
 <div align="center">
 
 *Made with 字 and 炉.*
+
+</div>
+
+---
+
+<a id="中文"></a>
+
+<div align="center">
+
+# 炉 Cinnabar
+### 字炉 · *Cinnabar*
+
+[English](#炉-cinnabar) · **中文**
+
+</div>
+
+<div align="center">
+
+**合成汉字，拆开汉字，看中文成长。**
+
+[![AI：本地或自备 key](https://img.shields.io/badge/AI-%E6%9C%AC%E5%9C%B0%E6%88%96%E8%87%AA%E5%B8%A6%20key-e8412f?style=for-the-badge)](#-ai-在你的电脑上运行或用你自己的-key)
+[![HSK 1–6](https://img.shields.io/badge/HSK-1%E2%80%936-f2c14e?style=for-the-badge)](#-一个跟随-hsk-1--6-的故事)
+[![无需构建](https://img.shields.io/badge/build-none-3fe0a8?style=for-the-badge)](#-快速开始)
+[![Vanilla JS](https://img.shields.io/badge/vanilla-JS%20%2B%20canvas-8f9bff?style=for-the-badge)](#-底层实现)
+
+<img src="docs/screenshot-title.jpg" alt="字炉标题画面" width="85%">
+
+<br>
+
+<img src="docs/demo-split.gif" alt="双击明，把它拆成日和月" width="60%">
+
+*双击 **明**，它会拆回 **日** + **月**。*
+
+</div>
+
+**这个项目为谁而做？** 学习中文的人，尤其是国际学生，从零基础到 HSK 6 的学习者。
+
+**解决什么问题？** 记汉字常常是死记硬背，字形、读音和词义彼此割裂。字炉让你通过部件组合成字、字组成词，理解字为什么长成这个样子、词是怎样构成的；每个新词都附带发音、释义和例句。
+
+**在线体验：** （上线后在此填入链接）· 在链接后加 `/?demo=1`，即可打开已有进度的演示存档。
+
+---
+
+## ✨ 为什么好玩
+
+- 🔥 **11 万多个词典词条**可以发现（CC-CEDICT，109,739 条）
+- 🧩 **2.1 万多条已记录的合成配方**：21,404 对已知可以组合的汉字
+- 🌀 **每一对都可能组合。** 100 个字可以组成 4,950 对，1,000 个字可以组成 **499,500** 对。你的收藏呈平方级增长，找到的越多，能尝试的也越多。
+- 🏠 **默认本地运行。** AI 通过 [Ollama](https://ollama.com) 在你自己的电脑上运行：无需账号，不做追踪。也可以接入你自己的 [Groq](https://console.groq.com/keys) key（或任何兼容 OpenAI 的接口），手机应用就是这样用的。
+- ✍️ **3,052 个汉字**，配有动画毛笔笔画，数据来自 Make Me a Hanzi
+- 📚 **11,423 个 HSK 词汇**（1–6 级，外加 7–9 级），收录在内置的 HSK 词典里
+- 🏅 **17 枚徽章**、6 个故事章节、118 个任务，以及每日连续学习记录
+- 🃏 **七种复习方式**：翻卡、回忆、听音、选择题、拼音输入、声调选择，或**一笔一画描摹汉字**
+- 📱 **触屏友好。** 长按、双击、旅途中的摇杆和手机布局。键盘操作同样可用。
+- 🕸️ **星座图**：每条连线都告诉你两个字为什么相连
+
+<div align="center">
+<img src="docs/screenshot-forge.jpg" alt="锻造台：字块、任务栏和背包" width="90%">
+</div>
+
+<div align="center">
+<img src="docs/demo-forge.gif" alt="锻造台录屏：合成日和月、合成人和木，然后拆开明" width="75%">
+
+*录屏：合成 日 + 月，合成 人 + 木，然后双击 明 拆开。*
+</div>
+
+<div align="center">
+<img src="docs/demo-journey.gif" alt="走过村庄并与阿福对话" width="45%">
+<img src="docs/demo-sentences.gif" alt="在造句中组合你好" width="45%">
+<img src="docs/demo-cards.gif" alt="卡片中的选择题和打字模式" width="45%">
+<img src="docs/demo-constellation.gif" alt="缩放并筛选星座图" width="45%">
+
+*旅途 · 造句 · 卡片 · 星座图*
+</div>
+
+<div align="center">
+<img src="docs/screenshot-journey.jpg" alt="旅途：有村民和任务的夜村" width="45%">
+<img src="docs/screenshot-sentences.jpg" alt="造句：组合你锻造出的词" width="45%">
+<img src="docs/screenshot-cards.jpg" alt="卡片：选择题模式" width="45%">
+<img src="docs/screenshot-constellation.jpg" alt="你发现的一切组成的星座图" width="45%">
+</div>
+
+---
+
+## 🎮 怎么玩
+
+| 操作 | 作用 |
+|---|---|
+| **拖动**一个字块到另一个上 | **合成**：日 + 月 → 明 |
+| **双击**（触屏：**双击轻触**）一个字块 | **拆分**：海 → 水 + 每 |
+| **右击**（触屏：**长按**）任意字块 | 打开它的**图鉴**：释义、来源、关联 |
+| 用 **Tab** 选中字块，按 **Enter**，再在另一个上按 **Enter** | 用键盘合成。**S** 拆分，**C** 打开图鉴，**Delete** 删除 |
+| **G** | 切换页面：锻造台 → 旅途 → 造句 → 卡片 → 星座图 |
+| **B** | 打开 **HSK 词典** |
+
+在手机上，旅途中有屏幕摇杆、跑步键和对话键。
+
+每个发现都与造出它的那一对相连，共有五种关联类型：
+
+| 关联 | 含义 | 例子 |
+|---|---|---|
+| 形 **FORM** | 两者是一个真实汉字的部件 | 女 + 子 → 好 |
+| 词 **WORD** | 两者组成一个真实的合成词 | 电 + 脑 → 电脑 |
+| 义 **MEANING** | 两者的意思相结合 | 水 + 冷 → 冰 |
+| 音 **SOUND** | 同音或谐音 | |
+| 拆 **SPLIT** | 从一个更大的字拆出来 | 明 → 日 + 月 |
+
+如果你从一个**不同的**组合中得到一个已经拥有的词，它就算作**新路径**：获得少量经验值，并在你的星座图中增加一条连线。
+
+---
+
+## 📈 一个跟随 HSK 1 → 6 的故事
+
+你从**旅途**开始，这是一个夜色中的村庄，向导是阿福。教程结束后，故事分为**六章，每章对应一个 HSK 级别**：
+
+- **每章有新的字根。** 总共分配 270 个字根（字根），选择时尽量让每个级别的大部分词都能被锻造出来。
+- **有顺序的任务线。** 任务按 HSK 1 → 6 递进，同一级别内最常用的词排在前面。故事推进到相应章节时才开放新级别，因此较难的词不会过早出现。
+- **任务一直到 HSK 6。** 118 个任务：HSK 1–4 有 62 个，HSK 5 有 26 个，HSK 6 有 30 个。
+- **章节目标。** 学会当前级别的 N 个新词。可以自己锻造，也可以通过课程或佛像的心愿获得。
+- **每日连续学习。** 你每天完成的第一个任务会延续连续记录，并获得奖励。
+- **旅途。** 用你锻造出的词造句，与村民对话。AI 扮演每个角色，它写的每一句话都必须通过词典护栏。
+
+---
+
+## 🃏 卡片：七种复习方式
+
+你的全部收藏是一副间隔重复卡组（六个 Leitner 盒子，间隔从 1 分钟到 21 天）。选择你想要的测试方式：
+
+| 模式 | 你做什么 | 评分方式 |
+|---|---|---|
+| 字→义 **Read**、义→字 **Recall**、音→字 **Listen** | 翻卡 | 你自己（Again / Hard / Good / Easy） |
+| 选 **Quiz** | 从四个中选出正确的词 | 游戏 |
+| 打 **Type** | 输入拼音。带声调的写法（`míng` 或 `ming2`）算作 Easy | 游戏 |
+| 调 **Tones** | 选出声调正确的读音 | 游戏 |
+| 写 **Write** | 按正确的顺序和方向，一笔一画描摹汉字 | 描摹的干净程度 |
+
+<div align="center">
+<img src="docs/demo-trace.gif" alt="写模式中一笔一画描摹口字" width="45%">
+
+*写模式：一笔一画描摹 口。*
+</div>
+
+每张卡片背面显示一个带拼音的例句。100 多个例句是手写的，因此离线也能用。开启 Ollama 后，还可以请 AI 生成例句。
+
+---
+
+## 🤖 AI 在你的电脑上运行，或使用你自己的 key
+
+没有人记录过的词对会交给大语言模型处理。在 **☰ 菜单 → AI** 中选择后端：
+
+| 服务商 | 需要什么 | 你的字词发往何处 |
+|---|---|---|
+| **Ollama**（默认） | 本机的 Ollama，或你局域网内另一台电脑上的 Ollama | 哪里都不去：留在你的电脑上 |
+| **Groq** | 来自 [console.groq.com](https://console.groq.com/keys) 的免费 API key | Groq 的服务器 |
+| **其他兼容 OpenAI 的 API** | 服务器地址和 key | 该服务器 |
+| **本手机** | 在同一部手机上的服务器应用中运行的小模型（无需 key） | 哪里都不去：留在手机上 |
+| **本设备（内置）**，仅限 Android 应用 | 无需任何东西：应用自行下载小模型，并用 llama.cpp 运行（无需服务器，无需 key） | 哪里都不去：留在手机上 |
+
+**为本手机查找模型**（☰ 菜单 → AI）会实时在 Hugging Face 上搜索小型 GGUF 模型，询问你手机的内存（它会读取浏览器报告的数值，你也可以修改），并为每个文件标注 *适合*、*勉强* 或 *太大*。它会优先推荐最合适的版本，并偏向能很好处理中文的模型系列，同时提供下载链接和启动该文件的命令。在**网页版**中，你需要下载文件，用模型服务器应用运行（例如 Termux 中的 llama.cpp `llama-server`），然后选择**本手机**。在 **Android 应用**中，点击**下载到本应用**，应用会自行运行模型（包含进度条、断点续传和 SHA-256 校验）。该内置引擎已在 Android 模拟器上用 0.5B 模型测试过；真实手机上的速度和发热尚未测量。详见 [`docs/ENGINE.md`](docs/ENGINE.md)。适配判断只是估计（存放模型文件的空间约为内存的一半减去 0.6 GB），并非实测。
+
+你的 key 只在菜单中输入，仅保存在该设备的浏览器或应用里。它绝不会出现在存档中，也不在本仓库中。无论哪个后端给出答案，同一个护栏都会检查：
+
+```
+fuse(A, B)
+ ├─ 已记录的配方？  → 立即得出结果（21,404 对）
+ ├─ 已缓存的 AI 答案？ → 复用，保证游戏前后一致
+ └─ 询问 Ollama（本地，JSON 模式输出，temperature 0）
+       └─ 护栏：必须是 110k 条词典中真实存在的词
+            ✗ 编造 / 非汉字 / 过长 → 带着反馈重试
+            ✓ 拼音和释义都来自词典，从不来自 AI
+```
+
+护栏让 AI 只能添加真实的词，而不能教你假的词。托管模型也无法绕过它。句子评分和 NPC 对话遵循同样的规则。
+
+即使没有 Ollama，游戏依然可以运行：21,000 多条已记录的配方始终可用。未知的组合只会没有反应。在造句中，与某个人工核对过的示例相符的自由造句，也会离线验证。
+
+---
+
+## 🚀 快速开始
+
+1. 克隆仓库，然后双击 **`start.bat`**，或运行：
+   ```bash
+   python tools/serve.py
+   ```
+   再打开 **http://localhost:8765**。
+2. *（可选，用于 AI 合成）* 安装 [Ollama](https://ollama.com) 并拉取一个小模型，例如：
+   ```bash
+   ollama pull gemma4:mini
+   ```
+   游戏会在 `localhost:11434` 检测到它，你也可以在 ☰ 菜单中切换模型。
+
+**先体验带进度的版本：** 打开 **http://localhost:8765/?demo=1**。它使用单独的演示存档（79 个词，第 16 级），因此你的真实进度不会受影响。加上 `&fresh=1` 可以重建，或使用 `&fresh=1&blank=1` 得到空存档。
+
+> 请通过本地服务器打开游戏，不要直接双击 `index.html`。浏览器会阻止从 `file://` 页面加载笔画数据和访问 Ollama。
+
+进度会自动保存在你的浏览器中。使用 **☰ → Export save** 可以备份，或将进度转移到另一台电脑。
+
+---
+
+## 📱 Android 应用
+
+手机应用是用 [Capacitor](https://capacitorjs.com) 包装的同一个游戏。手机上没有 Ollama，因此请打开 **☰ 菜单 → AI**，选择 **Groq**，并粘贴你的 key（或让 **Ollama** 指向你电脑上运行的服务）。即使不使用任何 AI，应用也可以用全部已记录的配方正常游玩。
+
+<div align="center">
+<img src="docs/demo-android.gif" alt="应用在 Android 模拟器上运行的录屏：合成、图鉴、旅途" width="22%">
+<img src="docs/screenshot-android-forge.jpg" alt="Android 上的锻造台" width="22%">
+<img src="docs/screenshot-android-codex.jpg" alt="Android 上的图鉴" width="22%">
+<img src="docs/screenshot-android-journey.jpg" alt="Android 上带摇杆的旅途" width="22%">
+
+*录制于 Android 14 模拟器。*
+</div>
+
+**构建 APK**（详见 [`mobile/README.md`](mobile/README.md)）：
+- **无需设置：** 在 GitHub 上打开 **Actions → Build Android APK → Run workflow**，然后下载 `cinnabar-debug-apk` 构件。
+- **本地构建：** 安装 Node、JDK 17 和 Android SDK，然后执行 `cd mobile && npm install && npm run android:init && npm run build:apk`。
+
+---
+
+## 🧰 底层实现
+
+- **无框架，无需构建步骤。** 纯 JavaScript、canvas 和 Web Audio。修改文件后刷新即可。
+- **程序化音频。** Karplus-Strong 古琴拨弦、锣和钟，实时合成。
+- **可调节的效果。** 完整或减弱动效（☰ 菜单）。减弱模式默认跟随系统设置。
+- **自测套件。** 打开 `tests/guardrail.html`（也可从 ☰ 菜单进入）运行自动检查。
+- **关于"本地"的一个说明：** 使用 Ollama 时，AI、词典、笔画和你的存档都留在你的电脑上。唯一的外部请求是 Google Fonts 的字体（它不会阻塞加载，离线时回退到系统字体）。如果选择托管服务商，AI 看到的字词和句子会被发送给该服务商。
+
+### 项目结构
+
+```
+index.html            界面框架
+css/style.css         赛博墨色主题、字块/稀有度样式、动画
+css/mobile.css        触控、键盘焦点、手机和横屏布局
+mobile/               使用 Capacitor 构建的 Android（APK）包装
+.github/workflows/    android.yml 在 GitHub Actions 中构建调试版 APK
+js/lexicon.js         词典查询、稀有度等级、搜索、为 AI 检索
+js/engine.js          游戏逻辑：合成/拆分、经验值、连击、任务、徽章、连续记录、存档
+js/ollama.js          AI 桥接（Ollama / Groq / 任何兼容 OpenAI 的接口）+ 护栏过滤
+js/vfx.js             canvas 粒子：爆发、冲击波、光线、墨迹、漩涡、环境背景
+js/audio.js           Web Audio 合成：古琴拨弦、锣、钟、环境音
+js/strokes.js         来自 Make Me a Hanzi 笔画数据的动画毛笔笔画
+js/graph.js           带血缘追踪的力导向星座图
+js/ui.js              字块拖放、揭示、图鉴、界面信息与菜单
+js/world.js           旅途：程序生成的地图、精灵、灯笼照明、罗盘
+js/book.js            HSK 词典：每级词表、当前可锻造状态、构建计划
+js/talk.js            旅途：对话、任务、佛像心愿、课程、交易、AI 聊天
+js/loom.js            造句（挑战、AI 评分、日志）
+js/cards.js           间隔重复卡片：7 种复习模式、笔画描摹
+js/touch.js           长按图鉴、旅途摇杆
+js/demo.js            ?demo=1 预设演示存档
+data/story.js         序章 + 6 个 HSK 章节及其字根
+data/world.js         村民、对话台词和任务
+data/sentences.js     语法词 + 造句挑战
+data/examples.js      手写示例句（离线卡片例句）
+data/*.js, strokes/   由 tools/build_data.py 生成
+docs/                 本 README 使用的截图和演示
+tests/guardrail.html  自测套件
+```
+
+使用 `python tools/build_data.py <raw_dir>` 重建数据（源文件说明见脚本的文档字符串）。没有原始文件时，`node tools/add_puzzles.cjs` 只会根据已附带的数据重新计算任务目标。
+
+---
+
+## 🛠️ 制作过程
+
+- **开发：** **Claude Code**（Anthropic 的命令行 AI 编程助手），通过自然语言对话完成需求说明、编码、测试和修复；使用 **Claude in Chrome** 扩展进行真实的浏览器测试和截图。
+- **游戏内的 AI（可选）：** 本地 Ollama（gemma4:mini）、Groq（用户自己的 key）或任何兼容 OpenAI 的接口。每个 AI 答案都必须通过**词典护栏**：只有 CC-CEDICT 中真实存在的词才会被接受。
+- **由本人完成的工作：** 产品方向和优先级（先做网页版，再做安卓版，加入 Groq key 选项，为手机推荐实时搜索的 Hugging Face 小模型，应用内下载模型），决定哪些下载和部署可以进行，接受或拒绝结果。
+
+**真实用户反馈。** 在获得同意的情况下，与至少两位真实用户进行试用后，他们的原话（匿名）以及因此做出的改进将添加在此处。
+
+| 用户（匿名） | 反馈（原话） | 据此做出的改进 |
+|---|---|---|
+| — | 待征得同意后添加 | — |
+
+---
+
+## 🔒 隐私与数据
+
+不收集任何个人数据。进度只保存在你的设备上。API key 只存在你自己的设备中：不在代码、存档或应用安装包里。使用托管 AI 服务商时，AI 看到的字词和句子会发送给你选择的服务商（应用中会有提示）。
+
+---
+
+## 🗺️ 路线图
+
+- 🔏 **签名正式版 APK 和应用商店上架。** 目前的工作流构建的是可以直接侧载的调试版 APK。
+- 🌐 **免费托管的 API。** 让人们无需安装 Ollama 也能游玩。AI 仍是可选的，已记录的配方始终可离线使用。
+
+---
+
+## 📚 数据来源
+
+- **CC-CEDICT**：CC BY-SA 4.0，https://cc-cedict.org
+- **Make Me a Hanzi**（部件分解、词源提示、笔画图形）：LGPL / Arphic Public License，https://github.com/skishore/makemeahanzi
+- **SUBTLEX-CH** 词频：Cai & Brysbaert (2010)
+- **complete-hsk-vocabulary**：MIT，https://github.com/drkameleon/complete-hsk-vocabulary
+- **字体**：Google Fonts（马善政楷体、思源宋体 Noto Serif SC、Space Grotesk、JetBrains Mono；开放许可）
+
+本项目是一个独立的个人项目。它未获得任何大学、院系或比赛主办方的认可、隶属或呈现。
+
+<div align="center">
+
+*以字为墨，以炉为器。*
 
 </div>
