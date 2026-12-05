@@ -606,14 +606,16 @@
     // the built-in engine exists only inside the Android app, so its option is added only there
     if (Ollama.deviceAvailable && !pv.querySelector('option[value="device"]')) pv.insertAdjacentHTML("afterbegin", `<option value="device">${esc(Ollama.PRESETS.device.label)}</option>`);
     pv.value = prov;
-    $("#ai-url-row").style.display = prov === "groq" || prov === "device" ? "none" : "";
+    $("#ai-url-row").style.display = prov === "groq" || prov === "device" || prov === "shared" ? "none" : "";
     $("#ai-key-row").style.display = Ollama.hosted && !Ollama.keyless ? "" : "none";
-    $("#ai-url").value = prov === "groq" ? "" : Ollama.url;
+    $("#ai-url").value = prov === "groq" || prov === "shared" ? "" : Ollama.url;
     $("#ai-url").placeholder = prov === "custom" ? "https://your-server/v1" : prov === "local" ? "http://127.0.0.1:8080/v1" : "http://localhost:11434";
     $("#ai-key").value = ""; $("#ai-key").placeholder = Ollama.hasKey ? "key saved on this device (type to replace)" : "paste your key";
     sel.innerHTML = Ollama.models.length ? Ollama.models.map(m => `<option ${m === Ollama.model ? "selected" : ""}>${esc(m)}</option>`).join("") : `<option>(${Ollama.online ? "no models" : "not connected"})</option>`;
     $("#ai-note").textContent = Ollama.device
       ? "Runs a small model inside this app, with no server and no key. Nothing leaves the phone. Download a model with ‘Find a model for this phone’ (1-2 GB is normal; use Wi-Fi). The first answer takes a moment while the model loads, and small models on a phone are slow and warm."
+      : Ollama.provider === "shared"
+      ? "Free shared AI: no key and no setup. The site pays for it, so each connection gets a limited number of answers per hour. Words and sentences the AI sees are sent to the shared server and then to Groq. For unlimited use, choose Groq and paste your own key."
       : Ollama.keyless
       ? "A model server running on this phone (no key). Nothing leaves the phone. Use ‘Find a model for this phone’ to pick and download one, then start it and press Test connection."
       : Ollama.hosted

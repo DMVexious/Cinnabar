@@ -174,6 +174,7 @@ const Guardrail = (() => {
 // The AI bridge. Named "Ollama" for history; it now talks to any of three backends:
 //   ollama  - a local (or LAN) Ollama server, no key
 //   groq    - Groq's hosted OpenAI-compatible API, with your own key
+//   shared  - a free shared AI on this website (a small proxy holds the key; no key, limited per hour)
 //   custom  - any other OpenAI-compatible /chat/completions server, with your own key
 // Whatever answers, its output goes through the same Guardrail before it touches the game.
 const Ollama = (() => {
@@ -181,6 +182,8 @@ const Ollama = (() => {
   const PRESETS = {
     ollama: { label: "Ollama", url: "http://localhost:11434", hosted: false },
     groq: { label: "Groq", url: "https://api.groq.com/openai/v1", hosted: true },
+    // the website's own proxy (api/shared): same OpenAI-style routes, no key, a limit per connection per hour
+    shared: { label: "Free shared AI", url: "/api/shared", hosted: true, keyless: true, shared: true },
     custom: { label: "Custom API", url: "", hosted: true },
     // a model server (for example llama.cpp's llama-server) running on the same phone: OpenAI-style, no key
     local: { label: "This phone", url: "http://127.0.0.1:8080/v1", hosted: true, keyless: true },
@@ -199,7 +202,12 @@ const Ollama = (() => {
   const keyless = () => !!PRESETS[cfg.provider].keyless;
   const isDevice = () => !!PRESETS[cfg.provider].device;
   const authHeaders = () => (cfg.key && !keyless() ? { Authorization: `Bearer ${cfg.key}` } : {});
-  const baseUrl = () => String(cfg.urls[cfg.provider] || PRESETS[cfg.provider].url).trim().replace(/\/+$/, "");
+  // the Android app has no web address of its own, so the shared AI is reached on the website
+  const SHARED_ORIGIN = "https://cinnabar.vercel.app";
+  const baseUrl = () => {
+    const u = String(cfg.urls[cfg.provider] || PRESETS[cfg.provider].url).trim().replace(/\/+$/, "");
+    return PRESETS[cfg.provider].shared && window.Capacitor?.isNativePlatform?.() ? SHARED_ORIGIN + u : u;
+  };
 
   let online = false, models = [], model = null, lastError = "", lastProbe = 0;
   const effortFor = {};   // `${provider}|${model}` -> the reasoning_effort that made a thinking model answer
