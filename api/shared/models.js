@@ -1,5 +1,5 @@
 // Lists the one model the free shared AI uses. It does not call Groq, so checking the connection costs nothing.
-const MODEL = "llama-3.1-8b-instant";
+const MODEL = "qwen/qwen3.8-27b";
 
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");

@@ -7,7 +7,7 @@
 //   - requests are small and limited to a few messages
 //   - each connection (IP address) gets MAX_PER_WINDOW requests per WINDOW_MS.
 //     The counter lives in this function instance, so it is a best-effort limit, not an exact one.
-const MODEL = "llama-3.1-8b-instant";
+const MODEL = "qwen/qwen3.8-27b";
 const WINDOW_MS = 60 * 60 * 1000;
 const MAX_PER_WINDOW = 30;
 const MAX_TOKENS = 600;
@@ -60,6 +60,7 @@ module.exports = async (req, res) => {
     temperature: Math.min(Math.max(Number(body.temperature) || 0, 0), 1),
     max_tokens: Math.min(Number(body.max_tokens) || 300, MAX_TOKENS),
     response_format: { type: "json_object" },
+    reasoning_effort: "none",
   };
   if (Number.isInteger(body.seed)) payload.seed = body.seed;
 
