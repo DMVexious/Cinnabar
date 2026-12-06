@@ -178,6 +178,22 @@ const World = (() => {
         if (x === 34 || x === 37) { g.fillStyle = "#3e2a1a"; g.fillRect(x === 34 ? px : px + T - 5, py, 5, T); }
       }
     }
+    // painterly pass: broad soft washes of light and shade so the tile grid reads as a painted ground
+    const tint = { [G.GRASS]: ["110,170,100", "10,30,16"], [G.FLOWER]: ["130,180,110", "10,30,16"], [G.TREE]: ["70,120,80", "6,20,12"], [G.BAMBOO]: ["90,150,100", "6,24,14"],
+      [G.PATH]: ["210,175,120", "30,18,8"], [G.STONE]: ["150,155,175", "10,10,20"], [G.SAND]: ["235,215,160", "60,40,16"], [G.FIELD]: ["150,200,90", "20,40,10"],
+      [G.TEMPLE]: ["230,180,90", "30,14,6"], [G.ASH]: ["120,60,40", "0,0,0"] };
+    for (let i = 0; i < W * H * 0.9; i++) {
+      const x = Math.floor(r() * W), y = Math.floor(r() * H), tt = tint[at(x, y)];
+      if (!tt) continue;
+      const cxp = x * T + r() * T, cyp = y * T + r() * T, rad = T * (1.2 + r() * 2.2), c = r() < 0.5 ? tt[0] : tt[1];
+      const gr = g.createRadialGradient(cxp, cyp, 0, cxp, cyp, rad);
+      gr.addColorStop(0, `rgba(${c},${0.10 + r() * 0.09})`); gr.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = gr; g.fillRect(cxp - rad, cyp - rad, rad * 2, rad * 2);
+    }
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (at(x, y) === G.WATER || at(x, y) === G.BRIDGE) continue;
+      if (at(x, y + 1) === G.WATER) { const gr = g.createLinearGradient(0, (y + 1) * T - 10, 0, (y + 1) * T); gr.addColorStop(0, "rgba(8,16,24,0)"); gr.addColorStop(1, "rgba(8,16,24,.45)"); g.fillStyle = gr; g.fillRect(x * T, (y + 1) * T - 10, T, 10); }
+    }
     // soft shore lines
     g.globalAlpha = 0.35; g.strokeStyle = "#cfe8ff"; g.lineWidth = 1;
     for (let x = 0; x < W; x++) { const c = 37 + 1.5 * Math.sin(x / 6); if (x >= 34 && x <= 37) continue; g.beginPath(); g.moveTo(x * T, (c - 1.6) * T); g.lineTo((x + 1) * T, (37 + 1.5 * Math.sin((x + 1) / 6) - 1.6) * T); g.stroke(); g.beginPath(); g.moveTo(x * T, (c + 1.6) * T); g.lineTo((x + 1) * T, (37 + 1.5 * Math.sin((x + 1) / 6) + 1.6) * T); g.stroke(); }
@@ -519,8 +535,21 @@ const World = (() => {
     if (saveT > 4) { saveT = 0; Object.assign(adv(), { x: player.x, y: player.y, dir: player.dir }); Engine.save(); }
   }
 
+  // atmosphere: an ink-black vignette and a faint paper grain, drawn over the finished scene
+  let vignette = null, grain = null;
+  function atmosphere() {
+    if (vignette) return;
+    vignette = document.createElement("canvas"); vignette.width = 256; vignette.height = 256;
+    const v = vignette.getContext("2d"), gr = v.createRadialGradient(128, 128, 60, 128, 128, 182);
+    gr.addColorStop(0, "rgba(4,6,10,0)"); gr.addColorStop(1, "rgba(4,6,10,.72)"); v.fillStyle = gr; v.fillRect(0, 0, 256, 256);
+    grain = document.createElement("canvas"); grain.width = 128; grain.height = 128;
+    const n = grain.getContext("2d"), id = n.createImageData(128, 128);
+    for (let i = 0; i < id.data.length; i += 4) { const v2 = 128 + Math.random() * 127; id.data[i] = id.data[i + 1] = id.data[i + 2] = v2; id.data[i + 3] = Math.random() * 16; }
+    n.putImageData(id, 0, 0);
+  }
   function draw(t) {
     const g = cx;
+    atmosphere();
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
     g.fillStyle = "#0a0f0c"; g.fillRect(0, 0, VW, VH);
     const hw = VW / zoom / 2, hh = VH / zoom / 2, vx0 = cam.x - hw, vy0 = cam.y - hh;
@@ -554,6 +583,12 @@ const World = (() => {
       const a = Math.min(1, p.life, (p.max - p.life)) * (p.ff !== undefined ? 0.5 + 0.5 * Math.sin(t * 4 + p.ff) : 1);
       g.fillStyle = `rgba(${p.c},${Math.max(0, a)})`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
     }
+    // drifting mist: a few broad pale washes that slide slowly across the village
+    for (let i = 0; i < 7; i++) {
+      const mx = vx0 + ((i * 331 + t * (6 + i * 1.7)) % (hw * 2 + 500)) - 250, my = vy0 + hh * (0.15 + (i * 0.37) % 1.2) + Math.sin(t * 0.2 + i) * 14, mr = 180 + (i % 3) * 70;
+      const gr = g.createRadialGradient(mx, my, 0, mx, my, mr); gr.addColorStop(0, "rgba(200,220,235,.05)"); gr.addColorStop(1, "rgba(200,220,235,0)");
+      g.fillStyle = gr; g.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+    }
     // lighting: darkness with lantern holes, then additive glow
     lc.setTransform(1, 0, 0, 1, 0, 0);
     lc.globalCompositeOperation = "source-over"; lc.fillStyle = "rgba(6,8,22,0.5)"; lc.fillRect(0, 0, lightCv.width, lightCv.height);
@@ -576,15 +611,19 @@ const World = (() => {
       g.fillStyle = gr; g.beginPath(); g.arc(X, Y, R, 0, 7); g.fill();
     }
     g.globalCompositeOperation = "source-over";
+    g.drawImage(vignette, 0, 0, cv.width, cv.height);
+    g.globalAlpha = 0.9; g.fillStyle = g.createPattern(grain, "repeat"); g.fillRect(0, 0, cv.width, cv.height); g.globalAlpha = 1;
     // labels on top of the lighting
     g.setTransform(DPR * zoom, 0, 0, DPR * zoom, -vx0 * DPR * zoom, -vy0 * DPR * zoom);
     g.textAlign = "center"; g.textBaseline = "middle";
     for (const n of npcs) {
       const yTop = n.id === "buddha" ? n.py + 4 : n.py - 58;
       if (Math.hypot(n.px - player.x, n.py - player.y) < 260) {
-        g.font = `13px "Ma Shan Zheng", KaiTi, serif`; g.fillStyle = "rgba(0,0,0,.55)";
-        const tw = g.measureText(n.name).width + 12; g.fillRect(n.px - tw / 2, yTop - 9, tw, 18);
-        g.fillStyle = "#efe6d2"; g.fillText(n.name, n.px, yTop);
+        g.font = `14px "Ma Shan Zheng", KaiTi, serif`;
+        const tw = g.measureText(n.name).width + 18;
+        g.fillStyle = "rgba(96,22,16,.9)"; g.beginPath(); g.roundRect(n.px - tw / 2, yTop - 10, tw, 20, 4); g.fill();
+        g.strokeStyle = "rgba(242,193,78,.65)"; g.lineWidth = 1; g.stroke();
+        g.fillStyle = "#f6e7c8"; g.fillText(n.name, n.px, yTop + 0.5);
       }
       const mk = window.Talk?.marker(n.id);
       if (mk) {

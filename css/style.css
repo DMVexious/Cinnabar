@@ -782,3 +782,16 @@ html[data-theme="paper"] .trace-box { background: rgba(255,255,255,.5); }
 html[data-theme="paper"] .btn-primary { color: #fff; }
 
 @media (max-width: 520px) { .title-seal { right: 6px; top: -10px; width: 52px; height: 52px; font-size: 36px; } }
+
+/* ---------- Journey makeover: scroll-style panels, seal chips, framed portrait ---------- */
+.adv-res span { border-radius: 4px; background: linear-gradient(180deg, rgba(96,22,16,.92), rgba(60,12,10,.92)); border: 1px solid rgba(242,193,78,.55); box-shadow: 0 2px 10px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,230,180,.18); color: #f6e7c8; }
+.adv-res b { color: #fff3d6; }
+.adv-log { position: relative; border-radius: 3px; background: linear-gradient(180deg, rgba(34,24,16,.9), rgba(18,13,10,.92)); border: 1px solid rgba(242,193,78,.4); box-shadow: 0 6px 22px rgba(0,0,0,.5); }
+.adv-log::before, .adv-log::after { content: ""; position: absolute; width: 10px; height: 10px; border: 2px solid rgba(242,193,78,.8); }
+.adv-log::before { top: -3px; left: -3px; border-right: 0; border-bottom: 0; }
+.adv-log::after { bottom: -3px; right: -3px; border-left: 0; border-top: 0; }
+.al-head { color: #e8b94a; border-bottom: 1px solid rgba(242,193,78,.25); padding-bottom: 4px; }
+.adv-help { border-radius: 3px; border: 1px solid rgba(242,193,78,.25); background: rgba(24,16,12,.75); color: rgba(246,231,200,.7); }
+.talk-card { position: relative; border-radius: 4px; background: linear-gradient(180deg, rgba(34,24,16,.97), rgba(16,11,9,.98)); border: 1px solid rgba(242,193,78,.55); box-shadow: 0 -10px 50px rgba(0,0,0,.65), 0 0 0 4px rgba(16,11,9,.9), 0 0 0 5px rgba(242,193,78,.25); }
+.talk-card::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 3px; background: linear-gradient(90deg, transparent, #c8321f 20%, #c8321f 80%, transparent); }
+#talk-portrait { border-radius: 3px; border: 2px solid rgba(242,193,78,.6); box-shadow: 0 0 0 3px rgba(96,22,16,.9), 0 6px 18px rgba(0,0,0,.5); background: radial-gradient(ellipse at 50% 30%, rgba(242,193,78,.22), transparent 70%), rgba(60,40,24,.5); }
