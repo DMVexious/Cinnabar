@@ -744,3 +744,16 @@ body.fx-reduced .tile.target { box-shadow: 0 0 0 2px #fff; }
 .tut-btns { display: flex; gap: 8px; }
 .tut-lit { outline: 2px solid var(--gold) !important; outline-offset: 4px; border-radius: 8px; box-shadow: 0 0 24px rgba(242,193,78,.45) !important; position: relative; z-index: 80; }   /* stays under the card so it can never cover the Next button */
 @media (max-width: 760px) { .tut { padding: 10px; } .tut-zh { font-size: 17px; } }
+
+/* ---------- prototype theme: ink-wash paper (local branch only) ---------- */
+html[data-theme="paper"] {
+  --ink: #f1e9d6; --ink-2: #e8dec6; --ink-3: #ddd1b4;
+  --line: rgba(40,28,18,.16);
+  --paper: #231a14; --paper-dim: #4f4237; --muted: #7a6b5a;
+  --cinnabar: #c8321f; --cinnabar-2: #e0472e; --gold: #b8860b;
+  --form: #1f8f69; --word: #a8760a; --meaning: #4a58c9; --sound: #c2417f; --split: #1f7fb0;
+  --r-common: #6b5d4c; --r-uncommon: #1f8f69; --r-rare: #2a6fc4; --r-epic: #7a45c9; --r-legend: #b8860b;
+}
+html[data-theme="paper"] .btn-ghost, html[data-theme="paper"] .icon-btn { background: rgba(40,28,18,.05); }
+html[data-theme="paper"] .title-hanzi span { background: linear-gradient(180deg, #3a2a1e, #231a14); -webkit-background-clip: text; background-clip: text; filter: none; }
+html[data-theme="paper"] canvas#bg { opacity: .25; }
