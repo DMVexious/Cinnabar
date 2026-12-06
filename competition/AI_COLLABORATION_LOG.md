@@ -15,7 +15,7 @@
 
 **Problems found.** Quests stopped at HSK 4 although the README promised HSK 1–6; split and codex needed double-click/right-click (unusable on touch); no keyboard path; no phone layout; cards were self-graded only; no stroke practice.
 
-**Participant decision.** Approved the plan, and set the order: *"finish all the HTML version first, then we can work on the mobile APK version (ie, how to make the ai shit work, perhaps groq or something like this, add the groq key option or smth )"*.
+**Participant decision.** Approved the plan, and set the order: *"finish all the HTML version first, then we can work on the mobile APK version (ie, how to make the ai [...] work, perhaps groq or something like this, add the groq key option or smth )"*.
 
 ## Round 2 · Content gap, touch and phone layout
 
