@@ -790,3 +790,5 @@ html[data-theme="lacquer"] {
 }
 html[data-theme="lacquer"] .tile, html[data-theme="lacquer"] .lt { background: linear-gradient(180deg, #3a1812, #220d0a); }
 html[data-theme="lacquer"] canvas#bg { opacity: .8; }
+
+@media (max-width: 520px) { .title-seal { right: -4px; top: -6px; width: 52px; height: 52px; font-size: 36px; } }
