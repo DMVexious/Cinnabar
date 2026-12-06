@@ -766,3 +766,5 @@ html[data-theme="paper"] canvas#bg { opacity: .25; }
 .cx-gloss .gl i { font-style: normal; font-size: 11px; color: var(--paper-dim); }
 .cx-gloss .gl small { font-size: 10px; color: var(--muted); max-width: 90px; text-align: center; }
 .cx-tip { margin: 8px 0 0; font-size: 13px; color: var(--paper-dim); }
+.reveal-ex { margin-top: 6px; font-size: 13px; color: var(--paper-dim); max-width: 320px; text-align: center; }
+.reveal-ex .hz { font-size: 17px; color: var(--paper); margin-right: 6px; }

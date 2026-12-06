@@ -289,7 +289,9 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
       return { online, models, model };
     }
     try {
-      const r = await timed(`${baseUrl()}/api/tags`, {}, 2500);
+      let r;
+      try { r = await timed(`${baseUrl()}/api/tags`, {}, 2500); }
+      catch { r = await timed(`${baseUrl()}/api/tags`, {}, 6000); }   // a busy page can miss the first, short limit
       const j = await r.json();
       models = (j.models || []).map(m => m.name);
       if (!model || !models.includes(model)) model = chooseModel(models.filter(m => !/embed/i.test(m)), PREFERRED);

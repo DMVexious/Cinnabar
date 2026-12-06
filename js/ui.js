@@ -336,6 +336,8 @@
     $("#rv-rarity").textContent = (res.ai ? "AI · " : "") + Lexicon.RARITY_LABEL[rar];
     $("#rv-py").textContent = e?.py || "";
     $("#rv-mean").textContent = e?.g || "";
+    const exs = (window.EXAMPLES || []).filter(x => x[0].includes(res.item)).sort((a, b) => a[0].length - b[0].length)[0];
+    $("#rv-ex").innerHTML = exs ? `<span class="hz">${esc(exs[0])}</span> ${esc(exs[1])}` : "";
     const L = LINK[res.type];
     $("#rv-link").innerHTML = `${L.zh} ${L.en} · ${esc(res.a)} + ${esc(res.b)}`;
     $("#rv-link").style.color = L.c;
@@ -346,7 +348,7 @@
     const glyph = $("#rv-glyph");
     const drawing = Strokes.drawWord(glyph, res.item, { speed: 2.6, color: RCOL[rar] === "#d9d2c0" ? "#efe6d2" : RCOL[rar] });
     setTimeout(() => { seal.classList.add("stamp"); Sfx.stamp(); const r = seal.getBoundingClientRect(); Vfx.burst(r.left + 36, r.top + 36, "#e8412f", 16, 4, 2.5); }, 700);
-    await Promise.race([Promise.all([drawing, sleep(1500)]), new Promise(r => (revealResolve = r))]);
+    await Promise.race([Promise.all([drawing, sleep(exs ? 2600 : 1500)]), new Promise(r => (revealResolve = r))]);
     await Promise.race([sleep(900), new Promise(r => (revealResolve = r))]);
     revealResolve = null;
     ov.classList.remove("show");
