@@ -305,11 +305,15 @@ const World = (() => {
     const wide = look === "merchant" ? 4 : 0;
     g.fillStyle = L.robe; g.beginPath(); g.moveTo(-8 - wide, -27); g.lineTo(8 + wide, -27); g.lineTo(11 + wide, -4); g.quadraticCurveTo(0, -1, -11 - wide, -4); g.closePath(); g.fill();
     g.strokeStyle = "rgba(18,10,6,.85)"; g.lineWidth = 1.3; g.stroke();
+    g.fillStyle = "rgba(0,0,0,.2)"; g.beginPath(); g.moveTo(1, -27); g.lineTo(8 + wide, -27); g.lineTo(11 + wide, -4); g.quadraticCurveTo(5, -2, 1, -3); g.closePath(); g.fill();
+    if (dir !== "up") { g.strokeStyle = L.trim; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-4, -27); g.lineTo(0, -21); g.lineTo(4, -27); g.stroke(); }
     g.fillStyle = L.trim; g.fillRect(-9 - wide, -15, 18 + wide * 2, 3);
     if (dir !== "up") { g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -26); g.lineTo(-3, -16); g.stroke(); }
     // arms
     const swing = moving ? Math.sin(t * 11) * 3 : 0;
-    g.fillStyle = L.robe; g.beginPath(); g.ellipse(-10 - wide, -18 + swing, 3.5, 7, 0.2, 0, 7); g.fill(); g.beginPath(); g.ellipse(10 + wide, -18 - swing, 3.5, 7, -0.2, 0, 7); g.fill();
+    g.fillStyle = L.robe; g.strokeStyle = "rgba(18,10,6,.85)"; g.lineWidth = 1.1;
+    g.beginPath(); g.ellipse(-10 - wide, -18 + swing, 3.5, 7, 0.2, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.ellipse(10 + wide, -18 - swing, 3.5, 7, -0.2, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = L.skin; g.beginPath(); g.arc(-10.5 - wide, -11 + swing, 2.2, 0, 7); g.arc(10.5 + wide, -11 - swing, 2.2, 0, 7); g.fill();
     // props
     if (look === "keeper" || look === "hermit") { g.strokeStyle = "#6b4a2a"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(14, -34); g.lineTo(13, 0); g.stroke(); }
     if (look === "guard") { g.strokeStyle = "#999"; g.lineWidth = 2; g.beginPath(); g.moveTo(14, -46); g.lineTo(14, 0); g.stroke(); g.fillStyle = "#ddd"; g.beginPath(); g.moveTo(14, -52); g.lineTo(11, -44); g.lineTo(17, -44); g.fill(); g.fillStyle = "#e8412f"; g.fillRect(12, -44, 4, 4); }
