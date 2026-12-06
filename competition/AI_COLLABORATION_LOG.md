@@ -1,7 +1,5 @@
 # AI Collaboration Log · AI 协作记录
 
-> **2026 AI Vibe Coding 大赛** · 主办单位｜香港中文大学（深圳）人文社科学院跨文化交流学科部
-> **2026 AI Vibe Coding Competition** · Presented by the Division of Intercultural Communication, School of Humanities and Social Science, The Chinese University of Hong Kong, Shenzhen
 
 **What this is.** A record of how the project was improved by talking to an AI coding assistant (**Claude Code**, with the Claude Sonnet 5.5 model, plus the Claude in Chrome browser extension for testing). Prompts are quoted **word for word** (typos kept) from the conversation of **3 December 2026**. Nothing here was invented afterwards.
 
