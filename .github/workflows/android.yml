@@ -25,6 +25,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm install
+      - run: pip install pillow
       - run: node fetch-llama.cjs
       - run: npm run android:init
       - run: npx cap sync android
