@@ -491,6 +491,18 @@
     return `<span class="chip${known ? "" : " locked"}" data-open="${known ? esc(w) : ""}">${known ? esc(w) : "？"}${sub && known && e ? `<small>${esc(e.py)}</small>` : ""}</span>`;
   }
 
+  // Longest-match split for the gloss row, skipping jocular/slang dictionary entries (e.g. the pun entry for 明天见).
+  const ODD_GLOSS = /jocular|vulgar|slang|digestive/i;
+  function glossSegments(zh) {
+    const s = zh.replace(/[^㐀-鿿]/g, ""), out = [];
+    for (let i = 0; i < s.length;) {
+      let hit = "";
+      for (let n = Math.min(6, s.length - i); n >= 1; n--) { const c = s.substr(i, n), e = Lexicon.get(c); if (e && (n === 1 || !ODD_GLOSS.test(e.g))) { hit = c; break; } }
+      if (!hit) hit = s[i];
+      out.push(hit); i += hit.length;
+    }
+    return out;
+  }
   // first meaning of a CC-CEDICT gloss, without bracketed notes like "(coll.)" or "(completed action mark)"
   function shortGloss(g) {
     let out = "", depth = 0;
@@ -504,7 +516,7 @@
     const tip = window.GRAMMAR?.[w] || (w.length > 1 ? window.GRAMMAR?.[w[0]] : "");
     let html = "";
     if (ex) {
-      const seg = Guardrail.segment(ex[0]) || [];
+      const seg = glossSegments(ex[0]);
       const gloss = seg.map(s => { const e = Lexicon.get(s); return e ? `<span class="gl${s === w ? " me" : ""}"><b class="hz">${esc(s)}</b><i>${esc(e.py)}</i><small>${esc(shortGloss(e.g))}</small></span>` : ""; }).join("");
       html += `<div class="cx-sent hz" lang="zh-CN" data-say="${esc(ex[0])}">${esc(ex[0])}</div><div class="cx-tr">${esc(ex[1])}</div><div class="cx-gloss">${gloss}</div>`;
     }
