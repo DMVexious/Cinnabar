@@ -204,7 +204,15 @@ const World = (() => {
   const cache = new Map();
   function sprite(key, w, h, draw) {
     if (cache.has(key)) return cache.get(key);
-    const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); cache.set(key, c); return c;
+    const raw = document.createElement("canvas"); raw.width = w; raw.height = h; draw(raw.getContext("2d"), w, h);
+    {
+      const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d");
+      // dark silhouette of the sprite, nudged in 8 directions, then the sprite on top
+      const ink = document.createElement("canvas"); ink.width = w; ink.height = h; const k = ink.getContext("2d");
+      k.drawImage(raw, 0, 0); k.globalCompositeOperation = "source-in"; k.fillStyle = "rgba(18,10,6,.8)"; k.fillRect(0, 0, w, h);
+      for (const [dx, dy] of [[-1.2, 0], [1.2, 0], [0, -1.2], [0, 1.2], [-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]]) g.drawImage(ink, dx, dy);
+      g.drawImage(raw, 0, 0); cache.set(key, c); return c;
+    }
   }
   function treeSprite(kind, v) {
     return sprite(`${kind}${v}`, 76, 92, (g, w, h) => {
@@ -296,6 +304,7 @@ const World = (() => {
     // robe
     const wide = look === "merchant" ? 4 : 0;
     g.fillStyle = L.robe; g.beginPath(); g.moveTo(-8 - wide, -27); g.lineTo(8 + wide, -27); g.lineTo(11 + wide, -4); g.quadraticCurveTo(0, -1, -11 - wide, -4); g.closePath(); g.fill();
+    g.strokeStyle = "rgba(18,10,6,.85)"; g.lineWidth = 1.3; g.stroke();
     g.fillStyle = L.trim; g.fillRect(-9 - wide, -15, 18 + wide * 2, 3);
     if (dir !== "up") { g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -26); g.lineTo(-3, -16); g.stroke(); }
     // arms
@@ -308,7 +317,7 @@ const World = (() => {
     if (look === "grandma") { g.strokeStyle = "#6b4a2a"; g.lineWidth = 2; g.beginPath(); g.moveTo(-13, -16); g.lineTo(-15, 0); g.stroke(); }
     // head
     const hy = -34;
-    g.fillStyle = L.skin; g.beginPath(); g.arc(0, hy, 8, 0, 7); g.fill();
+    g.fillStyle = L.skin; g.beginPath(); g.arc(0, hy, 8, 0, 7); g.fill(); g.strokeStyle = "rgba(18,10,6,.85)"; g.lineWidth = 1.3; g.stroke();
     // face
     if (dir !== "up") {
       const ox = dir === "left" ? -3 : dir === "right" ? 3 : 0;
