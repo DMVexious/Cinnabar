@@ -488,6 +488,20 @@
     const e = Lexicon.get(w), known = Engine.has(w);
     return `<span class="chip${known ? "" : " locked"}" data-open="${known ? esc(w) : ""}">${known ? esc(w) : "？"}${sub && known && e ? `<small>${esc(e.py)}</small>` : ""}</span>`;
   }
+
+  // "How to use it": an example sentence with a word-by-word gloss, plus a grammar tip when there is one.
+  function useIt(w) {
+    const ex = (window.EXAMPLES || []).filter(x => x[0].includes(w)).sort((a, b) => a[0].length - b[0].length)[0];
+    const tip = window.GRAMMAR?.[w] || (w.length > 1 ? window.GRAMMAR?.[w[0]] : "");
+    let html = "";
+    if (ex) {
+      const seg = Guardrail.segment(ex[0]) || [];
+      const gloss = seg.map(s => { const e = Lexicon.get(s); return e ? `<span class="gl${s === w ? " me" : ""}"><b class="hz">${esc(s)}</b><i>${esc(e.py)}</i><small>${esc(((e.g || "").replace(/([^)]*)?s*/g, "").split(/[;,]/)[0].trim() || (e.g || "").replace(/[()]/g, "")).slice(0, 22))}</small></span>` : ""; }).join("");
+      html += `<div class="cx-sent hz" lang="zh-CN" data-say="${esc(ex[0])}">${esc(ex[0])}</div><div class="cx-tr">${esc(ex[1])}</div><div class="cx-gloss">${gloss}</div>`;
+    }
+    if (tip) html += `<p class="cx-tip">💡 ${esc(tip)}</p>`;
+    return html || `<span style="color:var(--muted);font-size:13px">No example yet. Add this word to a sentence in the Sentences tab.</span>`;
+  }
   function openCodex(w) {
     const e = Lexicon.get(w), d = Engine.info(w) || {}, rar = Lexicon.rarity(w);
     Sfx.ui();
@@ -504,6 +518,7 @@
     else $("#cx-from").innerHTML = `<span class="tag START" style="color:#e8412f">源 Starting element</span>`;
     const alts = Engine.routesOf(w);
     if (alts.length) $("#cx-from").innerHTML += `<div class="cx-alts"><small>also made from</small>` + alts.map(([a, b, t]) => `<span class="alt">${chip(a, false)}<span class="plus">+</span>${chip(b, false)}<span class="tag ${t}">${(LINK[t] || LINK.START).zh}</span></span>`).join("") + `</div>`;
+    $("#cx-use").innerHTML = useIt(w);
     $("#cx-why").textContent = d.why || window.ETYMOLOGY[w] || (d.type === "START" ? "One of the primal characters of the forge." : "—");
     const parts = window.SPLITS[w] || (w.length > 1 ? [...w] : null);
     $("#cx-parts").innerHTML = parts ? parts.map(p => chip(p)).join(`<span class="plus">+</span>`) + `<span class="tag SPLIT">拆 double-click to split</span>` : `<span style="color:var(--muted);font-size:13px">Root form (独体字). Cannot be split.</span>`;
