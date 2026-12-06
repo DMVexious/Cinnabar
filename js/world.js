@@ -586,7 +586,7 @@ const World = (() => {
     // drifting mist: a few broad pale washes that slide slowly across the village
     for (let i = 0; i < 7; i++) {
       const mx = vx0 + ((i * 331 + t * (6 + i * 1.7)) % (hw * 2 + 500)) - 250, my = vy0 + hh * (0.15 + (i * 0.37) % 1.2) + Math.sin(t * 0.2 + i) * 14, mr = 180 + (i % 3) * 70;
-      const gr = g.createRadialGradient(mx, my, 0, mx, my, mr); gr.addColorStop(0, "rgba(200,220,235,.05)"); gr.addColorStop(1, "rgba(200,220,235,0)");
+      const gr = g.createRadialGradient(mx, my, 0, mx, my, mr); gr.addColorStop(0, "rgba(200,220,235,.03)"); gr.addColorStop(1, "rgba(200,220,235,0)");
       g.fillStyle = gr; g.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
     }
     // lighting: darkness with lantern holes, then additive glow

@@ -795,3 +795,24 @@ html[data-theme="paper"] .btn-primary { color: #fff; }
 .talk-card { position: relative; border-radius: 4px; background: linear-gradient(180deg, rgba(34,24,16,.97), rgba(16,11,9,.98)); border: 1px solid rgba(242,193,78,.55); box-shadow: 0 -10px 50px rgba(0,0,0,.65), 0 0 0 4px rgba(16,11,9,.9), 0 0 0 5px rgba(242,193,78,.25); }
 .talk-card::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 3px; background: linear-gradient(90deg, transparent, #c8321f 20%, #c8321f 80%, transparent); }
 #talk-portrait { border-radius: 3px; border: 2px solid rgba(242,193,78,.6); box-shadow: 0 0 0 3px rgba(96,22,16,.9), 0 6px 18px rgba(0,0,0,.5); background: radial-gradient(ellipse at 50% 30%, rgba(242,193,78,.22), transparent 70%), rgba(60,40,24,.5); }
+
+/* ---------- UI makeover: carved tablets, lacquer tabs, scroll panels (dark theme) ---------- */
+html:not([data-theme="paper"]) .tile, html:not([data-theme="paper"]) .lt {
+  border-radius: 4px; border: 1px solid color-mix(in srgb, var(--rc) 70%, #000);
+  background: linear-gradient(165deg, #2a2420 0%, #17120f 55%, #100c0a 100%);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.65), 0 8px 20px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,235,200,.14), inset 0 -3px 8px rgba(0,0,0,.45), 0 0 18px color-mix(in srgb, var(--rc) 22%, transparent);
+}
+html:not([data-theme="paper"]) .tile::before {
+  content: ""; position: absolute; inset: 3px; border: 1px solid color-mix(in srgb, var(--rc) 40%, transparent); border-radius: 2px; pointer-events: none;
+}
+html:not([data-theme="paper"]) .tile::after {
+  content: ""; position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 1px; background: var(--rc); opacity: .75; transform: rotate(45deg); pointer-events: none;
+}
+.view-tabs, .tabs, .view-btn { letter-spacing: .02em; }
+.view-btn { position: relative; }
+.view-btn.active { background: linear-gradient(180deg, rgba(96,22,16,.55), rgba(60,12,10,.55)); color: #f6e7c8; box-shadow: inset 0 -2px 0 #c8321f; }
+.side-panel, #side, .inv-panel { background-image: linear-gradient(180deg, rgba(34,24,16,.35), transparent 40%); }
+#quest { background: linear-gradient(180deg, rgba(34,24,16,.96), rgba(16,11,9,.98)); border-top: 1px solid rgba(242,193,78,.45); box-shadow: 0 -1px 0 rgba(96,22,16,.9), 0 -8px 30px rgba(0,0,0,.45); }
+.btn-ghost { border-radius: 3px; }
+.btn-primary { border-radius: 3px; background: linear-gradient(180deg, #e0472e, #a8261a); border: 1px solid rgba(242,193,78,.55); }
+.reveal-card, .codex-card, .menu-card { border-radius: 4px; border: 1px solid rgba(242,193,78,.45); box-shadow: 0 0 0 4px rgba(14,10,8,.92), 0 0 0 5px rgba(242,193,78,.22), 0 30px 80px rgba(0,0,0,.7); }
