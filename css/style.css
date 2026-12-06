@@ -781,14 +781,4 @@ html[data-theme="paper"] .card-face { background: radial-gradient(ellipse at 50%
 html[data-theme="paper"] .trace-box { background: rgba(255,255,255,.5); }
 html[data-theme="paper"] .btn-primary { color: #fff; }
 
-/* ---------- prototype theme: lacquer (deep red-black, gold accents) ---------- */
-html[data-theme="lacquer"] {
-  --ink: #140808; --ink-2: #1f0e0c; --ink-3: #2b1511; --bg-rgb: 20,8,8;
-  --line: rgba(242,193,78,.16);
-  --paper: #f6e7c8; --paper-dim: #c9b48a; --muted: #967c63;
-  --cinnabar: #d92d20; --cinnabar-2: #f0553f; --gold: #f2c14e;
-}
-html[data-theme="lacquer"] .tile, html[data-theme="lacquer"] .lt { background: linear-gradient(180deg, #3a1812, #220d0a); }
-html[data-theme="lacquer"] canvas#bg { opacity: .8; }
-
 @media (max-width: 520px) { .title-seal { right: 6px; top: -10px; width: 52px; height: 52px; font-size: 36px; } }
