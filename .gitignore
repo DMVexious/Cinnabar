@@ -19,6 +19,8 @@ save-backup*.json
 # AIE1101 submission package (private, never pushed)
 AIE1101-submission/
 
-# Competition documents and local notes (kept on this machine, never pushed)
-competition/
+# Local notes (never pushed)
 notes/
+competition/FEEDBACK_GUIDE.md
+competition/PROMPT_FOR_SESSION_1.md
+competition/SUBMISSION_CHECKLIST.md
