@@ -816,3 +816,9 @@ html:not([data-theme="paper"]) .tile::after {
 .btn-ghost { border-radius: 3px; }
 .btn-primary { border-radius: 3px; background: linear-gradient(180deg, #e0472e, #a8261a); border: 1px solid rgba(242,193,78,.55); }
 .reveal-card, .codex-card, .menu-card { border-radius: 4px; border: 1px solid rgba(242,193,78,.45); box-shadow: 0 0 0 4px rgba(14,10,8,.92), 0 0 0 5px rgba(242,193,78,.22), 0 30px 80px rgba(0,0,0,.7); }
+
+/* screen transitions: each tab fades and settles in; skipped for reduced-motion users */
+@keyframes viewin { from { opacity: 0; transform: translateY(8px) scale(.995); } to { opacity: 1; transform: none; } }
+.view.active { animation: viewin .34s cubic-bezier(.2,.8,.3,1); }
+@media (prefers-reduced-motion: reduce) { .view.active { animation: none; } }
+html:not([data-theme="paper"]) .lw, html:not([data-theme="paper"]) .inv-tile { border-radius: 4px; background: linear-gradient(165deg, #2a2420, #14100d); box-shadow: inset 0 1px 0 rgba(255,235,200,.12), inset 0 -2px 6px rgba(0,0,0,.4); }
