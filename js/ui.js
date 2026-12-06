@@ -491,6 +491,13 @@
     return `<span class="chip${known ? "" : " locked"}" data-open="${known ? esc(w) : ""}">${known ? esc(w) : "？"}${sub && known && e ? `<small>${esc(e.py)}</small>` : ""}</span>`;
   }
 
+  // first meaning of a CC-CEDICT gloss, without bracketed notes like "(coll.)" or "(completed action mark)"
+  function shortGloss(g) {
+    let out = "", depth = 0;
+    for (const ch of String(g || "")) { if (ch === "(") depth++; else if (ch === ")") depth = Math.max(0, depth - 1); else if (!depth) out += ch; }
+    const first = out.split(/[;,]/).map(x => x.trim()).find(Boolean);
+    return (first || String(g || "").replace(/[()]/g, "")).slice(0, 30);
+  }
   // "How to use it": an example sentence with a word-by-word gloss, plus a grammar tip when there is one.
   function useIt(w) {
     const ex = (window.EXAMPLES || []).filter(x => x[0].includes(w)).sort((a, b) => a[0].length - b[0].length)[0];
@@ -498,7 +505,7 @@
     let html = "";
     if (ex) {
       const seg = Guardrail.segment(ex[0]) || [];
-      const gloss = seg.map(s => { const e = Lexicon.get(s); return e ? `<span class="gl${s === w ? " me" : ""}"><b class="hz">${esc(s)}</b><i>${esc(e.py)}</i><small>${esc(((e.g || "").replace(/([^)]*)?s*/g, "").split(/[;,]/)[0].trim() || (e.g || "").replace(/[()]/g, "")).slice(0, 22))}</small></span>` : ""; }).join("");
+      const gloss = seg.map(s => { const e = Lexicon.get(s); return e ? `<span class="gl${s === w ? " me" : ""}"><b class="hz">${esc(s)}</b><i>${esc(e.py)}</i><small>${esc(shortGloss(e.g))}</small></span>` : ""; }).join("");
       html += `<div class="cx-sent hz" lang="zh-CN" data-say="${esc(ex[0])}">${esc(ex[0])}</div><div class="cx-tr">${esc(ex[1])}</div><div class="cx-gloss">${gloss}</div>`;
     }
     if (tip) html += `<p class="cx-tip">💡 ${esc(tip)}</p>`;
