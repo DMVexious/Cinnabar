@@ -1,8 +1,14 @@
 name: Build Android APK
-# Builds an installable debug APK from this repo. Run it from the Actions tab ("Run workflow"),
-# then download the "cinnabar-debug-apk" artifact. No API key is baked in: players add their own in the app.
+# Builds the Android app from the current code and publishes it as the "latest-apk" release.
+# Runs on every push to main (so every website update also gets a new APK) and from the Actions tab.
+# Players download it from: https://github.com/DMVexious/Cinnabar/releases/download/latest-apk/cinnabar-debug.apk
+# No API key is baked in: players add their own in the app.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -19,10 +25,19 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm install
+      - run: node fetch-llama.cjs
       - run: npm run android:init
       - run: npx cap sync android
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk cinnabar-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: cinnabar-debug-apk
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          path: mobile/cinnabar-debug.apk
+      - name: Publish the latest APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest-apk >/dev/null 2>&1 || gh release create latest-apk --prerelease --title "Latest Android APK" --notes "Rebuilt automatically from main."
+          gh release edit latest-apk --notes "Built from commit ${GITHUB_SHA} on $(date -u +%Y-%m-%d)."
+          gh release upload latest-apk cinnabar-debug.apk --clobber
