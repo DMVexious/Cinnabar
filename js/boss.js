@@ -40,6 +40,7 @@ window.Boss = (() => {
     const { zh = "兽", name = "Boss", en = "", level = 1, rounds = 5, hearts = 3 } = cfg;
     return new Promise((resolve) => {
       const p = pool(level);
+      if (cfg.words) p.picks = [...shuffle(cfg.words.filter(usable)), ...p.picks.filter(w => !cfg.words.includes(w))];   // review fights: the words you missed come first
       const targets = shuffle(p.picks).slice(0, rounds + hearts);   // spare questions: each miss uses one up
       if (targets.length < rounds) { resolve(false); return; }
       let hp = rounds, mine = hearts, i = 0, locked = false, timer = 0, over = false;

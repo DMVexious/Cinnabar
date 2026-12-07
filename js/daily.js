@@ -20,12 +20,31 @@ window.Daily = (() => {
     try { Talk.renderHud(); UI.updateHud(); } catch {}
     sync();
   }
+  // Review boss: a fight made of the words you got wrong on flashcards. Pays XP once a day.
+  const missed = () => Engine.all().filter(w => { const c = Engine.cardOf(w); return c && c.wrong > 0 && c.box <= 2; })
+    .sort((x, y) => Engine.cardOf(y).wrong - Engine.cardOf(x).wrong).slice(0, 12);
+  async function review() {
+    const words = missed();
+    if (words.length < 5) return UI.toast("Miss a few flashcards first. The review boss is built from the words you got wrong.", "gold");
+    $("#btn-close-menu")?.click();
+    const won = await Boss.fight({ zh: "复", name: "复习", en: "Review boss: your tricky words", level: 6, rounds: 5, hearts: 3, words });
+    if (!won) return UI.toast("Not this time. Those words are still waiting for you.", "gold");
+    const adv = Engine.state.adv;
+    if (adv.review === dayKey()) return UI.toast("✓ Review boss beaten (today's reward already paid)", "gold");
+    adv.review = dayKey();
+    if (Engine.awardXp(40)) UI.levelUp();
+    UI.toast("✓ Review boss beaten · +40 XP", "gold");
+    try { Talk.renderHud(); UI.updateHud(); } catch {}
+  }
   function sync() {
     const bar = $(".menu-actions"); if (!bar) return;
     let b = $("#btn-daily");
     if (!b) { b = document.createElement("button"); b.id = "btn-daily"; b.className = "btn-ghost"; b.onclick = start; bar.insertBefore(b, $("#btn-hax") || $("#btn-close-menu")); }
     b.textContent = label();
+    let r = $("#btn-review");
+    if (!r) { r = document.createElement("button"); r.id = "btn-review"; r.className = "btn-ghost"; r.onclick = review; bar.insertBefore(r, b.nextSibling); }
+    r.textContent = "🔁 Review boss";
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", sync); else sync();
-  return { start, sync, get done() { return done(); } };
+  return { start, review, missed, sync, get done() { return done(); } };
 })();
