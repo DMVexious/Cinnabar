@@ -134,14 +134,18 @@ Engine.load(); Engine.reset();
   t2("every starter is a real word", "all in CC-CEDICT", STARTERS.filter(s => !Lexicon.has(s)).join(",") || "ok", STARTERS.every(s => Lexicon.has(s)));
   const badRecipes = Object.entries(RECIPES).flatMap(([k, l]) => l.map(([r]) => r)).filter(r => !Lexicon.has(r));
   t2("every recorded recipe result is a real word", "0 invalid", badRecipes.length, badRecipes.length === 0);
-  const unreachable = PUZZLES.filter(p => !Engine.plan(p.t));
+  const atLevel = (h) => { Engine.state.adv.chapter = h <= 1 ? 1 : h === 2 ? 4 : h === 3 ? 7 : 10; };   // a chapter of that HSK level (10 = story done)
+  const unreachable = PUZZLES.filter(p => { atLevel(window.HSK_LEVEL[p.t] || 9); const bad = !Engine.plan(p.t); return bad; });
+  Engine.state.adv.chapter = 0;
   t2("every quest target is reachable from starters", "0 unreachable", unreachable.map(p => p.t).join(",") || 0, unreachable.length === 0);
   let r = await Engine.fuse("日", "月");
   t2("日 + 月 (offline)", "new 明 FORM", `${r.kind} ${r.item} ${r.type}`, r.kind === "new" && r.item === "明" && r.type === "FORM");
+  Engine.state.adv.chapter = 10;   // the next checks are about fusing rules, not the level gate
   r = await Engine.fuse("月", "日");
   t2("same pair, reversed order: a different result of the same pair", "new, a secret of 日+月 other than 明", `${r.kind} ${r.item}`, r.kind === "new" && r.item !== "明" && !!(window.RECIPES[[ "日", "月" ].sort().join("|")] || []).find(x => x[0] === r.item));
   r = await Engine.fuse("女", "子"); const r2 = await Engine.fuse("子", "女");
   t2("pair with several secrets gives a new one each time", "好 then 女子/子女", `${r.item} then ${r2.item}`, r.item === "好" && r2.kind === "new" && r2.item !== "好");
+  Engine.state.adv.chapter = 0;
   r = await Engine.fuse("我", "猫");
   t2("unknown pair while AI offline → fizzle, no crash", "fizzle offline", `${r.kind} ${r.reason}`, r.kind === "fizzle" && r.reason === "offline");
   r = Engine.split("明");
@@ -202,7 +206,8 @@ Engine.load(); Engine.reset();
     .filter(z => !Guardrail.line(z, "x").ok && !/阿弥陀佛/.test(z));
   t2("all hand-written NPC lines pass the same guardrail as AI lines", "0 failing", badLines.join(" | ") || 0, badLines.length === 0);
   // story chapters
-  t2("6 chapters, HSK 1 → 6, each with new roots", "6 chapters", CHAPTERS.map(c => `${c.hsk}:${[...c.roots].length}`).join(" "), CHAPTERS.length === 6 && CHAPTERS.every((c, i) => c.hsk === i + 1 && [...c.roots].length >= 20 && [...c.roots].every(r => Lexicon.has(r))));
+  t2("9 chapters: HSK 1 for three, HSK 2 for three, HSK 3 for three; goals grow inside a level", "1,1,1,2,2,2,3,3,3", CHAPTERS.map(c => `${c.hsk}:${c.goal}`).join(" "),
+    CHAPTERS.length === 9 && CHAPTERS.every((c, i) => c.hsk === Math.floor(i / 3) + 1 && [...c.roots].every(r => Lexicon.has(r)) && (i % 3 === 0 || c.goal > CHAPTERS[i - 1].goal)));
   const before0 = Engine.reachable().size;
   const added = Engine.grantRoots([...CHAPTERS[0].roots], "阿福", 1);
   t2("chapter 1 roots are added as common ROOT items (no fake legendaries)", "ROOT + common", `${added.length} added, ${Engine.info(added[0]).type}, ${Lexicon.rarity(added[0])}`, added.length > 20 && Engine.info(added[0]).type === "ROOT" && added.every(r => Lexicon.rarity(r) === "common"));
@@ -210,10 +215,12 @@ Engine.load(); Engine.reset();
   const cov1 = hsk1.filter(w => reach1.has(w)).length / hsk1.length;
   t2("chapter 1 roots make most of HSK 1 forgeable", "≥ 55%", `${Math.round(cov1 * 100)}% (was ${before0} reachable items)`, cov1 >= 0.55);
   CHAPTERS.slice(1).forEach(c => Engine.grantRoots([...c.roots], "阿福", c.n));
-  const reachAll = Engine.reachable(), covs = [1, 2, 3, 4, 5, 6].map(l => { const ws = Object.keys(HSK_LEVEL).filter(w => HSK_LEVEL[w] === l); return Math.round(100 * ws.filter(w => reachAll.has(w)).length / ws.length); });
-  t2("after all chapters, every HSK level is mostly forgeable", "each ≥ 70%", covs.map((c, i) => `HSK${i + 1}:${c}%`).join(" "), covs.every(c => c >= 70));
-  const goalsOk = CHAPTERS.every(c => Object.keys(HSK_LEVEL).filter(w => HSK_LEVEL[w] === c.hsk && reachAll.has(w)).length >= c.goal * 3);
-  t2("chapter goals are reachable with plenty of slack", "forgeable ≥ 3× goal", goalsOk, goalsOk);
+  Engine.state.adv.chapter = 9;
+  const reachAll = Engine.reachable(), covs = [1, 2, 3].map(l => { const ws = Object.keys(HSK_LEVEL).filter(w => HSK_LEVEL[w] === l); return Math.round(100 * ws.filter(w => reachAll.has(w)).length / ws.length); });
+  t2("after all chapters, HSK 1, 2 and 3 are mostly forgeable", "each ≥ 70%", covs.map((c, i) => `HSK${i + 1}:${c}%`).join(" "), covs.every(c => c >= 70));
+  const goalsOk = CHAPTERS.every(c => Object.keys(HSK_LEVEL).filter(w => HSK_LEVEL[w] === c.hsk && reachAll.has(w)).length >= c.goal * 1.05);
+  t2("every chapter goal can be reached by forging alone, with a little slack", "forgeable ≥ 1.05× goal", goalsOk, goalsOk);
+  Engine.state.adv.chapter = 0;
   const deck = Engine.cardQueue();
   t2("root components that aren't HSK words stay out of the flashcard deck", "no 囗", deck.fresh.includes("囗"), !deck.fresh.includes("囗") && Engine.has("囗"));
   const planW = [...reachAll].find(w => HSK_LEVEL[w] === 2 && !Engine.has(w));

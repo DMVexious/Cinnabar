@@ -130,7 +130,13 @@ const Engine = (() => {
       .sort((a, b) => a.h - b.h || a.f - b.f);
     return curric;
   }
-  const levelCap = () => (S.adv.chapter >= 6 ? 9 : Math.max(1, S.adv.chapter)); // chapter 6 opens everything
+  // The HSK level of the current chapter (1, 2 or 3). Once the story is finished nothing is hidden any more.
+  const levelCap = () => (S.adv.chapter > window.CHAPTERS.length ? 9 : (window.CHAPTERS[Math.max(1, S.adv.chapter) - 1]?.hsk || 1));
+  /** May the player see this word yet? Single characters are building blocks and always show; words need an HSK level at or under the cap. */
+  // words a quest or a sentence challenge asks for stay visible whatever the level (the forest gate needs 森林 at chapter 2)
+  let storyWords = null;
+  const mustShow = (w) => (storyWords ||= new Set([...Object.values(window.QUESTS || {}).flatMap(q => q.steps.map(s => s.word).filter(Boolean)), ...(window.SENTENCES || []).flatMap(c => c.need || [])])).has(w);
+  const allowed = (w) => levelCap() >= 9 || [...w].length === 1 || (!!window.HSK_LEVEL[w] && window.HSK_LEVEL[w] <= levelCap()) || mustShow(w);
   /** Pick the next quest at or after `from` (wrapping). Locked levels are waited for, not skipped. */
   function nextQuest(announce = true, from = S.quest.i + 1) {
     const C = curriculum(), cap = levelCap(), n = C.length;
@@ -190,7 +196,7 @@ const Engine = (() => {
     { id: "star3",   en: "Five 3-star quests",     t: s => Object.values(s.quest.stars).filter(v => v === 3).length >= 5 },
     { id: "streak3", en: "3-day streak",           t: s => s.streak.best >= 3 },
     { id: "streak7", en: "7-day streak",           t: s => s.streak.best >= 7 },
-    ...[1, 2, 3, 4, 5, 6].map(n => ({ id: `hsk${n}`, en: `HSK ${n} cleared`, t: s => hskCount(s, n) >= (window.CHAPTERS[n - 1]?.goal || 1e9) })),
+    ...[1, 2, 3].map(n => ({ id: `hsk${n}`, en: `HSK ${n} cleared`, t: s => hskCount(s, n) >= Math.max(...window.CHAPTERS.filter(c => c.hsk === n).map(c => c.goal)) })),
     { id: "master",  en: "Master of the forge (story done)", t: s => s.adv.chapter > window.CHAPTERS.length },
   ];
   /** Unlock every badge whose condition now holds; returns the newly unlocked ones. */
@@ -239,7 +245,7 @@ const Engine = (() => {
       for (const k of keys) {
         const [a, b] = k.split("|");
         if (!avail.has(a) || !avail.has(b)) continue;
-        for (const [r] of window.RECIPES[k]) if (!avail.has(r)) add.push([r, { op: "fuse", a, b }]);
+        for (const [r] of window.RECIPES[k]) if (!avail.has(r) && allowed(r)) add.push([r, { op: "fuse", a, b }]);
       }
       if (!add.length) break;
       for (const [r, how] of add) if (!avail.has(r)) avail.set(r, how);
@@ -261,8 +267,8 @@ const Engine = (() => {
   async function fuse(a, b) {
     S.stats.fusions++; countMove();
     const k = key(a, b);
-    const recipe = (window.RECIPES[k] || []).map(([r, c]) => ({ r, type: TYPE_FROM_CODE[c] }));
-    const cached = (S.aiCache[k] || []).filter(x => x.r);
+    const recipe = (window.RECIPES[k] || []).filter(([r]) => allowed(r)).map(([r, c]) => ({ r, type: TYPE_FROM_CODE[c] }));
+    const cached = (S.aiCache[k] || []).filter(x => x.r && allowed(x.r));
     const options = [...recipe, ...cached.map(x => ({ r: x.r, type: x.type, why: x.why, ai: true }))];
     const total = options.length;
     let pick = options.find(o => !has(o.r));
@@ -273,7 +279,8 @@ const Engine = (() => {
       emit("thinking", { a, b });
       S.stats.aiCalls++;
       const exclude = options.map(o => o.r);
-      const res = await Ollama.fuse(a, b, exclude, (l) => { if (!l.verdict.ok) S.stats.aiRejected++; emit("ailog", { a, b, ...l }); });
+      let res = await Ollama.fuse(a, b, exclude, (l) => { if (!l.verdict.ok) S.stats.aiRejected++; emit("ailog", { a, b, ...l }); }, levelCap());
+      if (res.ok && !allowed(res.result)) res = { ok: false, reason: "none", detail: "that word is above your level" };   // too hard for now: leave the pair alone
       if (res.ok) {
         S.stats.aiAccepted++;
         const entry = { r: res.result, type: res.link, why: res.why };
@@ -352,13 +359,13 @@ const Engine = (() => {
     },
     /** Everything forgeable from what you own right now (cached until your collection changes). */
     reachable() {
-      const n = Object.keys(S.discovered).length;
+      const n = Object.keys(S.discovered).length + ":" + levelCap();      // the level gate changes what is reachable
       if (reachCache && reachCache.n === n) return reachCache.set;
       const have = new Set(all()), keys = Object.keys(window.RECIPES).map(k => [k.split("|"), window.RECIPES[k]]);
       for (let wave = 0; wave < 30; wave++) {
         const before = have.size;
         for (const x of [...have]) { const p = window.SPLITS[x] || (x.length > 1 ? [...x] : null); if (p) p.forEach(c => have.add(c)); }
-        for (const [[a, b], rs] of keys) if (have.has(a) && have.has(b)) for (const [r] of rs) have.add(r);
+        for (const [[a, b], rs] of keys) if (have.has(a) && have.has(b)) for (const [r] of rs) if (allowed(r)) have.add(r);
         if (have.size === before) break;
       }
       reachCache = { n, set: have };
@@ -373,7 +380,7 @@ const Engine = (() => {
       if (!st || typeof st.discovered !== "object" || !Object.keys(st.discovered).every(w => Lexicon.has(w))) throw new Error("not a Hanzi Forge save");
       localStorage.setItem(SAVE_KEY, JSON.stringify(st)); load();
     },
-    on, load, save, reset, fuse, split, has, info, all, edges, leadsTo, plan,
+    on, load, save, reset, fuse, split, has, info, all, edges, leadsTo, plan, levelCap, allowed,
     currentQuest, skipQuest, nextQuest, refreshQuest, questState, comboState, xpNeed,
     newBadges, badgeList: () => BADGES.map(b => ({ id: b.id, en: b.en, got: !!S.badges[b.id] })),
     get state() { return S; },

@@ -478,7 +478,7 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
   async function npcTalk(npc, history, sentence, context = "") {
     if (!online) return { ok: false, reason: "offline" };
     const system = `You are ${npc.name} (${npc.en}), ${npc.persona}. You live in a small Chinese village in a language-learning game. The player is a beginner who can only speak using a few word tiles, so be patient, warm and in character.
-Reply in VERY simple Simplified Chinese (HSK 1-3 words), at most 20 characters, no pinyin, plus an English translation.
+Reply in VERY simple Simplified Chinese (${Engine.levelCap() >= 9 ? "HSK 1-3" : `HSK ${Engine.levelCap()} words or easier`}), at most ${Engine.levelCap() <= 1 ? 12 : 20} characters, no pinyin, plus an English translation.
 understood: whether the player's sentence made sense. mood: -2 (annoyed) to 2 (delighted) about what the player said.
 ${context}
 ${NOTHINK}`;
@@ -554,11 +554,11 @@ ${NOTHINK}`;
   }
 
   /** Ask the model to fuse a + b. Returns validated result or {ok:false}. */
-  async function fuse(a, b, exclude = [], log = () => {}) {
+  async function fuse(a, b, exclude = [], log = () => {}, level = 0) {
     if (!online) return { ok: false, reason: "offline", detail: "no AI is connected" };
     const messages = [
       { role: "system", content: SYSTEM },
-      { role: "user", content: `A: ${describe(a)}\nB: ${describe(b)}\nDictionary shortlist: ${[...Lexicon.containing(a), ...Lexicon.containing(b)].filter(w => !exclude.includes(w)).join(" ")}${exclude.length ? `\nAlready discovered from this pair (give something different): ${exclude.join(", ")}` : ""}` },
+      { role: "user", content: `A: ${describe(a)}\nB: ${describe(b)}\n${level && level < 9 ? `Vocabulary level: the answer must be an HSK ${level} word or an easier one. If none fits, reply {"result":"none"}.\n` : ""}Dictionary shortlist: ${[...Lexicon.containing(a), ...Lexicon.containing(b)].filter(w => !exclude.includes(w) && (!level || level >= 9 || [...w].length === 1 || (window.HSK_LEVEL[w] && window.HSK_LEVEL[w] <= level))).join(" ")}${exclude.length ? `\nAlready discovered from this pair (give something different): ${exclude.join(", ")}` : ""}` },
     ];
     let last = null;
     for (let attempt = 0; attempt < 3; attempt++) {

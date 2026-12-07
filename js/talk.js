@@ -21,6 +21,8 @@ const Talk = (() => {
   const available = (id) => { const q = QUESTS[id]; return !qs(id).started && (q.chapter || 0) <= adv().chapter && (q.requires || []).every(r => qs(r).done); };
   // ---------- story chapters ----------
   const CH = () => window.CHAPTERS[adv().chapter - 1] || null;
+  /** The HSK level taught and quizzed right now: the current chapter's level (6 once the story is over). */
+  const lessonLevel = () => (CH() ? CH().hsk : adv().chapter > window.CHAPTERS.length ? 6 : 1);
   const chapterReady = () => { const c = CH(); return !!c && Engine.hskOwned(c.hsk) >= c.goal; };
   function giveOk(step, w) {
     if (step.accept?.includes(w)) return true;
@@ -158,7 +160,7 @@ const Talk = (() => {
       html += chapterReady() ? opt("chapter-done", `🎉 完成${esc(c.zh)} Finish chapter ${c.n}`, "quest") : opt("chapter", `📖 ${esc(c.zh)} · HSK ${c.hsk} <small>${have}/${c.goal}</small>`, "special");
     }
     if (npc.special === "wish") html += opt("wish", `🙏 求字 Ask for a word <small>1 香</small>`, "special");
-    if (npc.special === "teach") html += opt("lesson", "📖 上课 Lesson", "special") + opt("teach", `🎓 教我 Teach me a word <small>1 课</small>`, "special") + opt("hsk", `📚 HSK ${Math.min(Math.max(adv().chapter, 1), 6)} word <small>1 课</small>`, "special");
+    if (npc.special === "teach") html += opt("lesson", "📖 上课 Lesson", "special") + opt("teach", `🎓 教我 Teach me a word <small>1 课</small>`, "special") + opt("hsk", `📚 HSK ${lessonLevel()} word <small>1 课</small>`, "special");
     if (npc.special === "trade") html += opt("sell", "💰 卖字 Sell a word", "special");
     html += opt("chat", "💬 聊天 Chat") + opt("bye", "👋 再见 Bye");
     $("#talk-opts").innerHTML = html;
@@ -336,17 +338,17 @@ const Talk = (() => {
     const wish = ($("#wish-en")?.value || "").trim().toLowerCase();
     if (!/^[a-z][a-z' -]{1,29}$/.test(wish)) { Sfx.error(); return UI.toast("Type an English meaning, like “dragon” or “friend”."); }
     // 1) whole meaning, 2) each keyword, 3) ask the AI (its words are still checked against the dictionary)
-    let all = Lexicon.byMeaning(wish, 12);
+    let all = Lexicon.byMeaning(wish, 12).filter(Engine.allowed);
     if (!all.length) {
       const STOP = new Set(["the", "a", "an", "to", "of", "and", "very", "big", "small", "little", "cute", "good", "bad", "my", "some", "for", "with", "word", "that", "means"]);
       const keys = wish.split(/\s+/).filter(k => k.length > 2 && !STOP.has(k));
-      all = [...new Set(keys.flatMap(k => Lexicon.byMeaning(k, 6)))];
+      all = [...new Set(keys.flatMap(k => Lexicon.byMeaning(k, 6)))].filter(Engine.allowed);
     }
     if (!all.length && Ollama.online) {
       busy = true; thinking(true);
       // AI ideas only count if their dictionary meaning shares a keyword with the wish (no gibberish → random word)
       const stems = wish.split(/[\s-]+/).filter(k => k.length > 2).map(k => k.slice(0, 5));
-      all = (await Ollama.suggestWords(wish)).filter(w => stems.some(st => (Lexicon.get(w)?.g || "").toLowerCase().includes(st)));
+      all = (await Ollama.suggestWords(wish)).filter(w => Engine.allowed(w) && stems.some(st => (Lexicon.get(w)?.g || "").toLowerCase().includes(st)));
       thinking(false); busy = false;
     }
     const fresh = all.filter(w => !Engine.has(w)).slice(0, 8);
@@ -455,7 +457,7 @@ const Talk = (() => {
     UI.updateHud(); renderHud(); menu();
   }
   async function hskLesson() {
-    const level = Math.min(Math.max(adv().chapter, 1), 6), reach = Engine.reachable();
+    const level = lessonLevel(), reach = Engine.reachable();
     const missing = Object.keys(window.HSK_LEVEL).filter(w => window.HSK_LEVEL[w] === level && !Engine.has(w) && Lexicon.clean(w));
     if (!missing.length) { await say(`HSK${level}级的词你都认识了！`, `You already know every HSK ${level} word!`); return menu(); }
     // prefer words you can't forge yet: lessons fill the gaps the forge can't reach

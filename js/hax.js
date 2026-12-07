@@ -24,10 +24,11 @@ window.Hax = (() => {
   const actions = {
     words() {
       const list = Object.keys(window.HSK_LEVEL || {}).filter(w => Lexicon.has(w));
-      const before = Engine.all().length;
+      const had = new Set(Engine.all());
       Engine.grantRoots(list, "HAX", 0);
-      refresh();
-      return `Unlocked ${Engine.all().length - before} HSK words (${Engine.all().length} total).`;
+      for (const w of list) if (!had.has(w) && Engine.state.discovered[w]) Engine.state.discovered[w].type = "GIFT";   // count as learned, so chapter goals can be met
+      Engine.save(); refresh();
+      return `Unlocked ${Engine.all().length - had.size} HSK words (${Engine.all().length} total).`;
     },
     everything() {
       const seen = new Set();
