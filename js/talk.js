@@ -115,7 +115,7 @@ const Talk = (() => {
   }
   async function deliverPick(qid, w) {
     const st = QUESTS[qid].steps[qs(qid).step];
-    if (w !== st.item) { busy = true; await say("不是这个。再听一听。", "Not that one. Read what they said again."); busy = false; return deliverAsk(qid); }
+    if (w !== st.item) { UI.toast("Not that one. Read what they said again.", "red"); busy = true; await say("不是这个。再听一听。", ""); busy = false; return deliverAsk(qid); }   // the English goes in a toast: deliverAsk() blanks the speech bubble's English
     const e = Lexicon.get(st.item);
     const res = Engine.grant(st.item, npc.name, `Delivered to ${npc.name}.`);       // learning it: the delivered noun joins your collection
     UI.toast(`📦 Delivered <b>${esc(st.item)}</b> ${esc(e?.py || "")}: ${esc(st.bag.find(b => b[0] === st.item)[1])}${res.kind === "new" ? " · new word!" : ""}`, "gold");
