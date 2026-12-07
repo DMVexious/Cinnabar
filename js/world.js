@@ -3,11 +3,14 @@
 // trees/buildings/characters are y-sorted each frame, then a lantern lighting pass.
 const World = (() => {
   const $ = (s) => document.querySelector(s);
-  const T = 32, W = 72, H = 50;
+  const T = 32;
+  let W = 72, H = 50;                    // the size of the zone you are in
+  const zoneOf = (n) => n.zone || "village";
+  let Z = null;                          // the zone you are in: { id, def, ... }
   const cv = $("#world"), cx = cv.getContext("2d");
-  const G = { GRASS: 0, PATH: 1, STONE: 2, WATER: 3, BRIDGE: 4, TREE: 5, ROCK: 6, WALL: 7, FIELD: 8, FLOWER: 9, BAMBOO: 10, SAND: 11, GATE: 13, ASH: 14, TEMPLE: 15 };
-  const SOLID = new Set([G.WATER, G.TREE, G.ROCK, G.WALL, G.BAMBOO, G.GATE]);
-  const tiles = new Uint8Array(W * H);
+  const G = { GRASS: 0, PATH: 1, STONE: 2, WATER: 3, BRIDGE: 4, TREE: 5, ROCK: 6, WALL: 7, FIELD: 8, FLOWER: 9, BAMBOO: 10, SAND: 11, GATE: 13, ASH: 14, TEMPLE: 15, LAVA: 16, MOSS: 17 };
+  const SOLID = new Set([G.WATER, G.TREE, G.ROCK, G.WALL, G.BAMBOO, G.GATE, G.LAVA]);
+  let tiles = new Uint8Array(W * H);
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? G.TREE : tiles[y * W + x];
   const set = (x, y, v) => { if (x >= 0 && y >= 0 && x < W && y < H) tiles[y * W + x] = v; };
   const fill = (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, v); };
@@ -15,8 +18,8 @@ const World = (() => {
   const mulberry = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
   const SPAWN = { x: 33 * T, y: 26.5 * T };
-  const objects = [];   // y-sorted scenery
-  const lights = [];    // {x, y, r, c, f}
+  let objects = [];   // y-sorted scenery
+  let lights = [];    // {x, y, r, c, f}
   const GATES = { forest: { tiles: [[19, 14], [20, 14]], word: "森林" }, mountain: { tiles: [[55, 15], [56, 15]], word: "火山" } };
   const BUILDINGS = [
     { id: "temple", x: 30, y: 2, w: 12, h: 3, roof: "#3b2622", trim: "#f2c14e", wall: "#7a2a22", sign: "庙", glow: true },
@@ -27,9 +30,9 @@ const World = (() => {
   ];
 
   // ---------------- map generation ----------------
-  function generate() {
+  function buildVillage() {
     rng = mulberry(20261201);
-    tiles.fill(G.GRASS); objects.length = 0; lights.length = 0;
+    tiles.fill(G.GRASS);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (rng() < 0.05) set(x, y, G.FLOWER);
     // river (east-west) with a bridge
     for (let x = 0; x < W; x++) {
@@ -73,7 +76,7 @@ const World = (() => {
     const reserve = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x >= 0 && y >= 0 && x < W && y < H) reserved[y * W + x] = 1; };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ([G.PATH, G.STONE, G.BRIDGE, G.TEMPLE, G.FIELD, G.SAND].includes(at(x, y))) reserve(x - 1, y - 1, x + 1, y + 1);
     for (const b of BUILDINGS) reserve(b.x - 1, b.y - 1, b.x + b.w, b.y + b.h + 1);
-    for (const n of window.NPCS) reserve(Math.floor(n.x) - 2, Math.floor(n.y) - 2, Math.floor(n.x) + 2, Math.floor(n.y) + 2);
+    for (const n of window.NPCS) if (zoneOf(n) === "village") reserve(Math.floor(n.x) - 2, Math.floor(n.y) - 2, Math.floor(n.x) + 2, Math.floor(n.y) + 2);
     reserve(Math.floor(SPAWN.x / T) - 2, Math.floor(SPAWN.y / T) - 2, Math.floor(SPAWN.x / T) + 2, Math.floor(SPAWN.y / T) + 2);
     // scattered village trees
     for (let y = 16; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
@@ -94,7 +97,7 @@ const World = (() => {
       [33, 30], [37, 33], [33, 44], [41, 46], [28, 8], [43, 8], [50, 18], [63, 18], [50, 29], [63, 29], [18, 21], [21, 21], [54, 17], [57, 19]];
     for (const [x, y] of lanternAt) if (!SOLID.has(at(x, y)) && at(x, y) !== G.PATH) { set(x, y, G.WALL); objects.push({ kind: "lantern", x: (x + 0.5) * T, y: (y + 1) * T - 2 }); lights.push({ x: (x + 0.5) * T, y: (y + 0.2) * T, r: 150, c: "255,170,80", f: rng() * 9 }); }
     // make sure every character can be reached (gates counted as open)
-    connect();
+    connect([Math.floor(SPAWN.x / T), Math.floor(SPAWN.y / T)], window.NPCS.filter(n => zoneOf(n) === "village"));
     // objects for solid tiles
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const v = at(x, y);
@@ -117,16 +120,95 @@ const World = (() => {
     renderGround();
   }
 
+  // ---------------- the other worlds: one map for each chapter area ----------------
+  // A zone is its own map. The gates in the village lead into them; each has a way back.
+  function lanternsAt(list, light) {
+    for (const [x, y] of list) if (!SOLID.has(at(x, y)) && at(x, y) !== G.PATH) { set(x, y, G.WALL); objects.push({ kind: "lantern", x: (x + 0.5) * T, y: (y + 1) * T - 2 }); lights.push({ x: (x + 0.5) * T, y: (y + 0.2) * T, r: 150, c: light, f: rng() * 9 }); }
+  }
+  function addBuilding(b) {
+    fill(b.x, b.y, b.x + b.w - 1, b.y + b.h - 1, G.WALL);
+    objects.push({ kind: "building", b, x: (b.x + b.w / 2) * T, y: (b.y + b.h) * T });
+    lights.push({ x: (b.x + b.w / 2) * T, y: (b.y + b.h + 0.4) * T, r: 150, c: "255,200,120", f: b.x });
+  }
+  function solidsToObjects(treeKind) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const v = at(x, y);
+      if (v === G.TREE) objects.push({ kind: treeKind, x: (x + 0.5) * T, y: (y + 1) * T, v: Math.floor(rng() * 4), s: 0.85 + rng() * 0.35 });
+      else if (v === G.ROCK) objects.push({ kind: "rock", x: (x + 0.5) * T, y: (y + 1) * T, v: Math.floor(rng() * 3) });
+    }
+  }
+  // paths keep random scenery away; a path over lava becomes a bridge
+  function zoneKit(base) {
+    fill(0, 0, W - 1, H - 1, base);
+    const reserved = new Uint8Array(W * H);
+    const keep = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x >= 0 && y >= 0 && x < W && y < H) reserved[y * W + x] = 1; };
+    const path = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, at(x, y) === G.LAVA ? G.BRIDGE : G.PATH); keep(x0 - 1, y0 - 1, x1 + 1, y1 + 1); };
+    return { reserved, keep, path };
+  }
+  const keepNpcs = (keep, list) => { for (const n of list) keep(Math.floor(n.x) - 2, Math.floor(n.y) - 2, Math.floor(n.x) + 2, Math.floor(n.y) + 2); };
+
+  // Chapter 2: the forest. A long trail from the gate to a glowing glade with the great tree; a woodcutter's hut and a stone circle off to the sides.
+  function buildForest() {
+    rng = mulberry(20262002);
+    const { reserved, keep, path } = zoneKit(G.MOSS), here = window.NPCS.filter(n => zoneOf(n) === "forest");
+    fill(20, 5, 36, 12, G.MOSS); keep(19, 4, 37, 13);
+    for (let y = 5; y <= 12; y++) for (let x = 20; x <= 36; x++) if (rng() < 0.16) set(x, y, G.FLOWER);
+    path(27, 10, 28, 39); path(7, 26, 27, 27); path(28, 20, 40, 21);
+    keep(39, 15, 49, 26); keepNpcs(keep, here);
+    const hut = { id: "hut", x: 6, y: 23, w: 6, h: 3, roof: "#2b3b2a", trim: "#a8c98a", wall: "#a58c66", sign: "家" };
+    keep(hut.x - 1, hut.y - 1, hut.x + hut.w, hut.y + hut.h + 1);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const edge = x < 2 || y < 2 || x >= W - 2 || y >= H - 2;
+      if ((edge && at(x, y) !== G.PATH) || (!reserved[y * W + x] && at(x, y) === G.MOSS && rng() < 0.4)) set(x, y, G.TREE);
+    }
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; set(Math.round(44 + Math.cos(a) * 3), Math.round(20.5 + Math.sin(a) * 3), G.ROCK); }   // stone circle
+    set(44, 21, G.WALL);
+    fill(26, 7, 30, 8, G.WALL);                                    // the great tree
+    lanternsAt([[26, 34], [29, 34], [26, 29], [29, 29], [26, 24], [29, 24], [26, 18], [29, 18], [26, 13], [29, 13]], "190,255,170");
+    connect([28, 35], here);
+    solidsToObjects("pine");
+    addBuilding(hut);
+    objects.push({ kind: "bigtree", x: 28 * T, y: 9 * T }, { kind: "lantern", x: 44.5 * T, y: 22 * T - 2 });
+    lights.push({ x: 28 * T, y: 6 * T, r: 320, c: "120,255,180", f: 1 }, { x: 28 * T, y: 12 * T, r: 200, c: "180,255,200", f: 3 }, { x: 44.5 * T, y: 21 * T, r: 180, c: "150,255,210", f: 2 });
+    renderGround();
+  }
+
+  // Chapter 3: the volcano. Ash and rock, two lava streams that you cross by bridge, the blacksmith's forge, and the hermit below the crater.
+  function buildVolcano() {
+    rng = mulberry(20263003);
+    const { reserved, keep, path } = zoneKit(G.ASH), here = window.NPCS.filter(n => zoneOf(n) === "volcano");
+    for (let y = 8; y < 36; y++) {
+      const cl = Math.round(24 - (y - 8) * 0.38 + Math.sin(y / 3) * 1.5), cr = Math.round(32 + (y - 8) * 0.38 + Math.sin(y / 3 + 2) * 1.5);
+      fill(cl - 1, y, cl, y, G.LAVA); fill(cr, y, cr + 1, y, G.LAVA);
+    }
+    path(27, 9, 28, 39); path(7, 26, 27, 27); path(28, 22, 40, 23);
+    fill(40, 19, 47, 26, G.STONE); keep(39, 18, 48, 27);            // a stone lookout east of the second stream
+    const forge = { id: "forge", x: 4, y: 23, w: 6, h: 3, roof: "#3a2020", trim: "#e8873a", wall: "#6e5a4c", sign: "炉" };
+    keep(forge.x - 1, forge.y - 1, forge.x + forge.w, forge.y + forge.h + 1); keepNpcs(keep, here);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const edge = x < 2 || y < 2 || x >= W - 2 || y >= H - 2;
+      if ((edge && at(x, y) !== G.PATH) || (!reserved[y * W + x] && at(x, y) === G.ASH && rng() < 0.1)) set(x, y, G.ROCK);
+    }
+    fill(24, 2, 32, 7, G.WALL);                                    // the mountain itself
+    lanternsAt([[26, 13], [29, 13], [26, 19], [29, 19], [26, 25], [29, 25], [26, 31], [29, 31], [26, 36], [29, 36]], "255,130,70");
+    connect([28, 35], here);
+    solidsToObjects("tree");
+    addBuilding(forge);
+    objects.push({ kind: "volcano", x: 28 * T, y: 8 * T });
+    lights.push({ x: 28 * T, y: 3 * T, r: 460, c: "255,80,30", f: 4 }, { x: 43.5 * T, y: 22 * T, r: 200, c: "255,150,60", f: 1 });
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === G.LAVA && (x + y) % 4 === 0) lights.push({ x: (x + 0.5) * T, y: (y + 0.5) * T, r: 95, c: "255,110,40", f: x });
+    renderGround();
+  }
+
   // Carve a path through trees/rocks/bamboo so nobody is walled in by random scenery.
-  function connect() {
+  function connect(start, list) {
     const passable = (x, y) => !SOLID.has(at(x, y)) || at(x, y) === G.GATE;
-    const start = [Math.floor(SPAWN.x / T), Math.floor(SPAWN.y / T)];
     const reach = () => {
       const seen = new Uint8Array(W * H), q = [start]; seen[start[1] * W + start[0]] = 1;
       while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[ny * W + nx] || !passable(nx, ny)) continue; seen[ny * W + nx] = 1; q.push([nx, ny]); } }
       return seen;
     };
-    for (const n of window.NPCS) {
+    for (const n of list) {
       if (n.id === "buddha") continue;
       let seen = reach(); let x = Math.floor(n.x), y = Math.floor(n.y);
       if (SOLID.has(at(x, y))) set(x, y, G.GRASS);
@@ -146,13 +228,13 @@ const World = (() => {
     ground = document.createElement("canvas"); ground.width = W * T; ground.height = H * T;
     const g = ground.getContext("2d"), r = mulberry(7);
     const base = { [G.GRASS]: "#1f3a26", [G.FLOWER]: "#1f3a26", [G.TREE]: "#1b3322", [G.BAMBOO]: "#1d3a24", [G.PATH]: "#5e4d38", [G.STONE]: "#43454f", [G.WATER]: "#0f2a44", [G.BRIDGE]: "#0f2a44",
-      [G.SAND]: "#7d6d4c", [G.FIELD]: "#33502a", [G.ROCK]: "#2a2626", [G.ASH]: "#2a2626", [G.WALL]: "#1f3a26", [G.GATE]: "#5e4d38", [G.TEMPLE]: "#4f4234" };
+      [G.SAND]: "#7d6d4c", [G.FIELD]: "#33502a", [G.ROCK]: "#2a2626", [G.ASH]: "#2a2626", [G.WALL]: "#1f3a26", [G.GATE]: "#5e4d38", [G.TEMPLE]: "#4f4234", [G.LAVA]: "#6a1808", [G.MOSS]: "#15301f" };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const v = at(x, y), px = x * T, py = y * T;
       let col = base[v] || "#1f3a26";
-      if (v === G.WALL) { const near = [at(x - 1, y), at(x + 1, y), at(x, y + 1), at(x, y - 1)].find(n => n !== G.WALL); col = base[near] || col; if (y < 16 && x > 47) col = base[G.ASH]; if (x > 26 && x < 45 && y < 10) col = base[G.TEMPLE]; if (x >= 50 && x <= 63 && y >= 19 && y <= 28) col = base[G.STONE]; }
+      if (v === G.WALL) { const near = [at(x - 1, y), at(x + 1, y), at(x, y + 1), at(x, y - 1)].find(n => n !== G.WALL); col = base[near] || col; if (Z.id === "village") { if (y < 16 && x > 47) col = base[G.ASH]; if (x > 26 && x < 45 && y < 10) col = base[G.TEMPLE]; if (x >= 50 && x <= 63 && y >= 19 && y <= 28) col = base[G.STONE]; } }
       g.fillStyle = col; g.fillRect(px, py, T, T);
-      if ([G.GRASS, G.FLOWER, G.TREE, G.BAMBOO].includes(v) || col === base[G.GRASS]) {
+      if ([G.GRASS, G.FLOWER, G.TREE, G.BAMBOO, G.MOSS].includes(v) || col === base[G.GRASS] || col === base[G.MOSS]) {
         for (let i = 0; i < 6; i++) { g.fillStyle = r() < 0.5 ? "rgba(90,150,90,.18)" : "rgba(0,0,0,.15)"; g.fillRect(px + r() * T, py + r() * T, 2, 3 + r() * 3); }
         if (v === G.FLOWER) for (let i = 0; i < 3; i++) { g.fillStyle = ["#ff9ec8", "#fff2c0", "#b9a8ff", "#ffd36b"][Math.floor(r() * 4)]; g.beginPath(); g.arc(px + 4 + r() * 24, py + 4 + r() * 24, 1.8, 0, 7); g.fill(); }
       } else if (v === G.PATH || v === G.GATE) {
@@ -168,6 +250,8 @@ const World = (() => {
       } else if (v === G.FIELD) {
         for (let i = 0; i < 4; i++) { g.fillStyle = "rgba(120,170,70,.35)"; g.fillRect(px, py + 3 + i * 8, T, 3); }
         for (let i = 0; i < 4; i++) { g.fillStyle = "#6f9a3f"; g.fillRect(px + 4 + i * 8, py + 2 + (i % 2) * 8, 2, 6); }
+      } else if (v === G.LAVA) {
+        for (let i = 0; i < 5; i++) { g.fillStyle = r() < 0.5 ? "rgba(255,150,40,.35)" : "rgba(60,10,0,.4)"; g.beginPath(); g.ellipse(px + r() * T, py + r() * T, 3 + r() * 5, 1.5 + r() * 3, r() * 3, 0, 7); g.fill(); }
       } else if (v === G.ASH || col === base[G.ASH]) {
         if (r() < 0.25) { g.strokeStyle = "rgba(255,90,40,.35)"; g.lineWidth = 1; g.beginPath(); g.moveTo(px + r() * T, py + r() * T); for (let i = 0; i < 3; i++) g.lineTo(px + r() * T, py + r() * T); g.stroke(); }
         for (let i = 0; i < 4; i++) { g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(px + r() * T, py + r() * T, 3, 2); }
@@ -175,13 +259,13 @@ const World = (() => {
       if (v === G.BRIDGE) {
         g.fillStyle = "#6e5034"; g.fillRect(px, py, T, T);
         g.strokeStyle = "rgba(0,0,0,.4)"; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(px, py + i * 8 + 0.5); g.lineTo(px + T, py + i * 8 + 0.5); g.stroke(); }
-        if (x === 34 || x === 37) { g.fillStyle = "#3e2a1a"; g.fillRect(x === 34 ? px : px + T - 5, py, 5, T); }
+        g.fillStyle = "#3e2a1a"; if (at(x - 1, y) !== G.BRIDGE) g.fillRect(px, py, 5, T); if (at(x + 1, y) !== G.BRIDGE) g.fillRect(px + T - 5, py, 5, T);
       }
     }
     // painterly pass: broad soft washes of light and shade so the tile grid reads as a painted ground
     const tint = { [G.GRASS]: ["110,170,100", "10,30,16"], [G.FLOWER]: ["130,180,110", "10,30,16"], [G.TREE]: ["70,120,80", "6,20,12"], [G.BAMBOO]: ["90,150,100", "6,24,14"],
       [G.PATH]: ["210,175,120", "30,18,8"], [G.STONE]: ["150,155,175", "10,10,20"], [G.SAND]: ["235,215,160", "60,40,16"], [G.FIELD]: ["150,200,90", "20,40,10"],
-      [G.TEMPLE]: ["230,180,90", "30,14,6"], [G.ASH]: ["120,60,40", "0,0,0"] };
+      [G.TEMPLE]: ["230,180,90", "30,14,6"], [G.ASH]: ["120,60,40", "0,0,0"], [G.LAVA]: ["255,140,50", "60,8,0"], [G.MOSS]: ["90,150,110", "4,16,10"] };
     for (let i = 0; i < W * H * 0.9; i++) {
       const x = Math.floor(r() * W), y = Math.floor(r() * H), tt = tint[at(x, y)];
       if (!tt) continue;
@@ -196,7 +280,7 @@ const World = (() => {
     }
     // soft shore lines
     g.globalAlpha = 0.35; g.strokeStyle = "#cfe8ff"; g.lineWidth = 1;
-    for (let x = 0; x < W; x++) { const c = 37 + 1.5 * Math.sin(x / 6); if (x >= 34 && x <= 37) continue; g.beginPath(); g.moveTo(x * T, (c - 1.6) * T); g.lineTo((x + 1) * T, (37 + 1.5 * Math.sin((x + 1) / 6) - 1.6) * T); g.stroke(); g.beginPath(); g.moveTo(x * T, (c + 1.6) * T); g.lineTo((x + 1) * T, (37 + 1.5 * Math.sin((x + 1) / 6) + 1.6) * T); g.stroke(); }
+    if (Z.id === "village") for (let x = 0; x < W; x++) { const c = 37 + 1.5 * Math.sin(x / 6); if (x >= 34 && x <= 37) continue; g.beginPath(); g.moveTo(x * T, (c - 1.6) * T); g.lineTo((x + 1) * T, (37 + 1.5 * Math.sin((x + 1) / 6) - 1.6) * T); g.stroke(); g.beginPath(); g.moveTo(x * T, (c + 1.6) * T); g.lineTo((x + 1) * T, (37 + 1.5 * Math.sin((x + 1) / 6) + 1.6) * T); g.stroke(); }
     g.globalAlpha = 1;
   }
 
@@ -291,6 +375,8 @@ const World = (() => {
     guard: { robe: "#5a6270", trim: "#e8412f", skin: "#e2bf9a", hair: "#1a1a1a" },
     hermit: { robe: "#d9d6cc", trim: "#8f9bff", skin: "#ecd0b4", hair: "#f4f4f4" },
     guide: { robe: "#1f7f86", trim: "#f2c14e", skin: "#efcfae", hair: "#1a1a1a" },
+    woodcutter: { robe: "#4f6b3a", trim: "#c9a45a", skin: "#d8b08a", hair: "#6a4a2a" },
+    smith: { robe: "#4a3a34", trim: "#e8873a", skin: "#d9ad85", hair: "#1a1a1a" },
   };
   function drawChar(g, x, y, look, dir, t, moving, s = 1) {
     const L = LOOKS[look] || LOOKS.player;
@@ -451,10 +537,12 @@ const World = (() => {
   // ---------------- state ----------------
   const adv = () => Engine.state.adv;
   const isGateOpen = (id) => !!adv().gates[id];
-  function applyGates() { for (const [id, g] of Object.entries(GATES)) for (const [x, y] of g.tiles) set(x, y, isGateOpen(id) ? G.PATH : G.GATE); }
+  function applyGates() { if (Z?.id !== "village") return; for (const [id, g] of Object.entries(GATES)) for (const [x, y] of g.tiles) set(x, y, isGateOpen(id) ? G.PATH : G.GATE); }
 
   const player = { x: SPAWN.x, y: SPAWN.y, dir: "down", moving: false, stepT: 0 };
-  const npcs = window.NPCS.map(n => ({ ...n, px: n.x * T, py: n.y * T, dir: "down", baseX: n.x * T }));
+  const allNpcs = window.NPCS.map(n => ({ ...n, zone: zoneOf(n), px: n.x * T, py: n.y * T, dir: "down", baseX: n.x * T }));
+  let npcs = [];                 // the villagers of the zone you are in
+  let trans = null;              // a trip between zones: { p: 0..1, portal, swapped }
   const keys = new Set();
   let active = false, raf = 0, last = 0, near = null, saveT = 0;
   let cam = { x: SPAWN.x, y: SPAWN.y }, zoom = 1.4, VW = 0, VH = 0, DPR = 1;
@@ -498,7 +586,7 @@ const World = (() => {
   function update(dt, t) {
     const talking = window.Talk?.isOpen;
     let dx = 0, dy = 0;
-    if (!talking) {
+    if (!talking && !trans) {
       if (keys.has("arrowleft") || keys.has("a")) dx--;
       if (keys.has("arrowright") || keys.has("d")) dx++;
       if (keys.has("arrowup") || keys.has("w")) dy--;
@@ -514,6 +602,12 @@ const World = (() => {
       player.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
       player.stepT -= dt;
       if (player.stepT <= 0) { player.stepT = keys.has("shift") ? 0.2 : 0.3; Sfx.step(at(Math.floor(player.x / T), Math.floor(player.y / T))); }
+    }
+    if (trans) stepTrip(dt);
+    else if (player.moving) {
+      const tx = Math.floor(player.x / T), ty = Math.floor(player.y / T);
+      const p = (Z.def.portals || []).find(p => tx >= p.x0 && tx <= p.x1 && ty >= p.y0 && ty <= p.y1 && (!p.gate || isGateOpen(p.gate)));
+      if (p) travel(p);
     }
     // gentle idle wander for the child; spirit floats in place
     for (const n of npcs) if (n.id === "child") { n.px = n.baseX + Math.sin(t * 0.5) * 14; n.dir = Math.cos(t * 0.5) > 0 ? "right" : "left"; }
@@ -534,8 +628,9 @@ const World = (() => {
     if (particles.length < 160) {
       const vx0 = cam.x - hw, vy0 = cam.y - hh;
       const px = vx0 + Math.random() * hw * 2, py = vy0 + Math.random() * hh * 2, tx = Math.floor(px / T), ty = Math.floor(py / T);
-      if (ty < 15 && tx > 47 && Math.random() < 0.6) particles.push({ x: px, y: py, vx: (Math.random() - 0.5) * 10, vy: -20 - Math.random() * 30, life: 2 + Math.random() * 2, max: 4, c: "255,120,40", r: 1.6 });
-      else if ((ty < 15 && tx < 25) || (ty > 31 && ty < 43) || Math.random() < 0.15) particles.push({ x: px, y: py, vx: 0, vy: 0, life: 3 + Math.random() * 4, max: 7, c: "190,255,150", r: 1.4, ff: Math.random() * 9 });
+      const amb = Z.def.ambient(tx, ty);
+      if (amb === "ember") particles.push({ x: px, y: py, vx: (Math.random() - 0.5) * 10, vy: -20 - Math.random() * 30, life: 2 + Math.random() * 2, max: 4, c: "255,120,40", r: 1.6 });
+      else if (amb === "firefly") particles.push({ x: px, y: py, vx: 0, vy: 0, life: 3 + Math.random() * 4, max: 7, c: "190,255,150", r: 1.4, ff: Math.random() * 9 });
     }
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]; p.life -= dt;
@@ -545,7 +640,7 @@ const World = (() => {
     }
     // remember where you are
     saveT += dt;
-    if (saveT > 4) { saveT = 0; Object.assign(adv(), { x: player.x, y: player.y, dir: player.dir }); Engine.save(); }
+    if (saveT > 4) { saveT = 0; Object.assign(adv(), { x: player.x, y: player.y, dir: player.dir, zone: Z.id }); Engine.save(); }
   }
 
   // atmosphere: an ink-black vignette and a faint paper grain, drawn over the finished scene
@@ -571,7 +666,7 @@ const World = (() => {
     const sx = Math.max(0, Math.floor(vx0)), sy = Math.max(0, Math.floor(vy0)), sw = Math.min(W * T - sx, Math.ceil(hw * 2) + 2), sh = Math.min(H * T - sy, Math.ceil(hh * 2) + 2);
     g.drawImage(ground, sx, sy, sw, sh, sx, sy, sw, sh);
     // water shimmer
-    const tx0 = Math.floor(vx0 / T), ty0 = Math.max(30, Math.floor(vy0 / T)), tx1 = Math.ceil((vx0 + hw * 2) / T), ty1 = Math.min(44, Math.ceil((vy0 + hh * 2) / T));
+    const tx0 = Math.floor(vx0 / T), wr = Z.def.water || [1, 0], ty0 = Math.max(wr[0], Math.floor(vy0 / T)), tx1 = Math.ceil((vx0 + hw * 2) / T), ty1 = Math.min(wr[1], Math.ceil((vy0 + hh * 2) / T));
     g.lineWidth = 1.5;
     for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
       if (at(x, y) !== G.WATER) continue;
@@ -579,6 +674,10 @@ const World = (() => {
       g.strokeStyle = `rgba(170,215,255,${a})`; const ox = (t * 12 + x * 13) % T;
       g.beginPath(); g.moveTo(x * T + ox * 0.5, y * T + 10); g.lineTo(x * T + ox * 0.5 + 10, y * T + 10); g.stroke();
       g.beginPath(); g.moveTo(x * T + ((ox + 16) % T) * 0.6, y * T + 24); g.lineTo(x * T + ((ox + 16) % T) * 0.6 + 7, y * T + 24); g.stroke();
+    }
+    if (Z.def.lava) for (let y = Math.max(0, Math.floor(vy0 / T)); y <= Math.min(H - 1, Math.ceil((vy0 + hh * 2) / T)); y++) for (let x = Math.max(0, tx0); x <= Math.min(W - 1, tx1); x++) {
+      if (at(x, y) !== G.LAVA) continue;
+      g.fillStyle = `rgba(255,${130 + Math.sin(t * 2 + x) * 40 | 0},40,${0.22 + 0.2 * Math.sin(t * 2 + x * 1.3 + y * 0.9)})`; g.fillRect(x * T, y * T, T, T);
     }
     // y-sorted scenery + characters
     const margin = 220, list = [];
@@ -604,7 +703,7 @@ const World = (() => {
     }
     // lighting: darkness with lantern holes, then additive glow
     lc.setTransform(1, 0, 0, 1, 0, 0);
-    lc.globalCompositeOperation = "source-over"; lc.fillStyle = "rgba(6,8,22,0.5)"; lc.fillRect(0, 0, lightCv.width, lightCv.height);
+    lc.globalCompositeOperation = "source-over"; lc.fillStyle = Z.def.dark; lc.fillRect(0, 0, lightCv.width, lightCv.height);
     lc.globalCompositeOperation = "destination-out";
     const sc = zoom / 2, visLights = [];
     const all = [...lights, { x: player.x, y: player.y - 16, r: 200, c: "255,220,180", f: 0 }, ...npcs.filter(n => n.id === "spirit").map(n => ({ x: n.px, y: n.py - 20, r: 150, c: "120,255,190", f: 5 }))];
@@ -653,11 +752,17 @@ const World = (() => {
     }
     // Compass: if a quest-giver with a ready ！ is off-screen, a pulsing arrow at the screen edge points to them
     let tgt = null, td = Infinity;
-    for (const n of npcs) {
+    for (const n of allNpcs) {
       const mk = window.Talk?.marker(n.id);
       if (!mk?.ready) continue;
-      const d = Math.hypot(n.px - player.x, n.py - player.y);
-      if (d > 120 && d < td) { td = d; tgt = { n, mk }; }
+      let spot = n;
+      if (n.zone !== Z.id) {          // someone in another zone: point at the way there
+        const ps = Z.def.portals || [], p = ps.find(p => p.to === n.zone) || ps.find(p => p.to === "village");
+        if (!p) continue;
+        spot = { px: (p.x0 + p.x1 + 1) / 2 * T, py: (p.y0 + 0.5) * T, name: n.name };
+      }
+      const d = Math.hypot(spot.px - player.x, spot.py - player.y);
+      if (d > 120 && d < td) { td = d; tgt = { n: spot, mk }; }
     }
     if (tgt && !window.Talk?.isOpen) {
       const sx = (tgt.n.px - vx0) * zoom, sy = (tgt.n.py - 30 - vy0) * zoom; // CSS px on screen
@@ -683,7 +788,7 @@ const World = (() => {
     const t = now / 1000;
     // the view may have been shown while hidden / resized: re-measure, skip frames with no size
     if (cv.clientWidth !== Math.round(VW) || cv.clientHeight !== Math.round(VH)) resize();
-    if (VW > 0 && VH > 0) { update(dt, t); draw(t); }
+    if (VW > 0 && VH > 0) { update(dt, t); draw(t); if (trans) fade(); }
     raf = requestAnimationFrame(loop);
   }
 
@@ -707,19 +812,61 @@ const World = (() => {
   });
   addEventListener("resize", () => { if (active) resize(); });
 
-  generate();
+  const ZONES = {
+    village: { zh: "字村", en: "Hanzi Village", icon: "🏮", W: 72, H: 50, build: buildVillage, spawn: SPAWN, water: [30, 44], dark: "rgba(6,8,22,0.5)",
+      portals: [{ x0: 19, x1: 20, y0: 14, y1: 14, gate: "forest", to: "forest", at: [28, 35], dir: "up" }, { x0: 55, x1: 56, y0: 15, y1: 15, gate: "mountain", to: "volcano", at: [28, 35], dir: "up" }],
+      ambient: (tx, ty) => ((ty > 31 && ty < 43) || Math.random() < 0.15 ? "firefly" : null) },
+    forest: { zh: "森林", en: "The Forest", icon: "🌲", W: 56, H: 40, build: buildForest, spawn: { x: 28 * T, y: 35 * T }, dark: "rgba(2,14,12,0.58)",
+      portals: [{ x0: 27, x1: 28, y0: 38, y1: 39, to: "village", at: [20, 16.5], dir: "down" }], ambient: () => (Math.random() < 0.7 ? "firefly" : null) },
+    volcano: { zh: "火山", en: "The Volcano", icon: "🌋", W: 56, H: 40, build: buildVolcano, spawn: { x: 28 * T, y: 35 * T }, dark: "rgba(24,6,4,0.4)", lava: true,
+      portals: [{ x0: 27, x1: 28, y0: 38, y1: 39, to: "village", at: [56, 17], dir: "down" }], ambient: () => (Math.random() < 0.8 ? "ember" : null) },
+  };
+  // switch to a zone: build it the first time, then swap the map in
+  function enter(id) {
+    const def = ZONES[id];
+    let d = zoneData[id];
+    Z = { id, def };                                    // set first: the builders ask which zone they are making
+    if (!d) {
+      W = def.W; H = def.H; tiles = new Uint8Array(W * H); objects = []; lights = []; ground = null;
+      def.build();
+      d = zoneData[id] = { id, def, W, H, tiles, objects, lights, ground };
+    } else ({ W, H, tiles, objects, lights, ground } = d);
+    Z = d;
+    npcs = allNpcs.filter(n => n.zone === id);
+    particles.length = 0; trans = null;
+    applyGates();
+  }
+  const zoneData = {};
+  // a trip through a portal: fade out, swap the map, fade in
+  function travel(p) { if (trans) return; keys.clear(); trans = { p: 0, portal: p, swapped: false }; }
+  function stepTrip(dt) {
+    trans.p += dt / 0.8;
+    if (!trans.swapped && trans.p >= 0.5) {
+      trans.swapped = true;
+      const p = trans.portal; enter(p.to); trans = { p: 0.5, portal: p, swapped: true };
+      player.x = p.at[0] * T; player.y = p.at[1] * T; player.dir = p.dir; player.moving = false;
+      cam.x = player.x; cam.y = player.y;
+      Object.assign(adv(), { x: player.x, y: player.y, dir: player.dir, zone: Z.id }); Engine.save();
+      try { UI.toast(`${Z.def.icon} <b>${Z.def.zh}</b> ${Z.def.en}`, "gold"); } catch {}
+    }
+    if (trans.p >= 1) trans = null;
+  }
+  function fade() { const a = trans.p < 0.5 ? trans.p * 2 : (1 - trans.p) * 2; cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = `rgba(6,8,12,${Math.min(1, a)})`; cx.fillRect(0, 0, cv.width, cv.height); }
+  enter("village");
 
   return {
     show() {
-      if (adv().x == null) Object.assign(adv(), { x: SPAWN.x, y: SPAWN.y });
+      const zid = ZONES[adv().zone] ? adv().zone : "village";
+      if (Z.id !== zid) enter(zid);
+      if (adv().x == null || Z.id !== zid) Object.assign(adv(), { x: Z.def.spawn.x, y: Z.def.spawn.y });
       player.x = adv().x; player.y = adv().y; player.dir = adv().dir || "down";
-      if (blocked(player.x, player.y)) { player.x = SPAWN.x; player.y = SPAWN.y; }
+      if (blocked(player.x, player.y)) { player.x = Z.def.spawn.x; player.y = Z.def.spawn.y; }
       cam.x = player.x; cam.y = player.y;
       applyGates();
       active = true; resize(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
       window.Talk?.renderHud();
     },
-    hide() { if (!active) return; if (window.Talk?.isOpen) window.Talk.close(); active = false; keys.clear(); Object.assign(adv(), { x: player.x, y: player.y, dir: player.dir }); Engine.save(); },
+    hide() { if (!active) return; if (window.Talk?.isOpen) window.Talk.close(); active = false; keys.clear(); Object.assign(adv(), { x: player.x, y: player.y, dir: player.dir, zone: Z.id }); Engine.save(); },
     refresh() { applyGates(); if (adv().x == null) { player.x = SPAWN.x; player.y = SPAWN.y; } window.Talk?.renderHud(); },
     openGate(id) {
       adv().gates[id] = true; applyGates(); Engine.save();
@@ -731,7 +878,7 @@ const World = (() => {
     get active() { return active; },
     get near() { return near; },
     get player() { return player; },
-    _test: { step(dt) { update(dt, performance.now() / 1000); }, keys, npcs },   // for tests: step the game without waiting for frames
+    _test: { step(dt) { update(dt, performance.now() / 1000); }, keys, get npcs() { return npcs; }, get zone() { return Z.id; }, enter, get trans() { return trans; } },   // for tests: step the game without waiting for frames
   };
   function screenOf(wx, wy) { const r = cv.getBoundingClientRect(), hw = VW / zoom / 2, hh = VH / zoom / 2; return { x: r.left + (wx - cam.x + hw) * zoom, y: r.top + (wy - cam.y + hh) * zoom }; }
 })();
