@@ -29,6 +29,8 @@
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   function toast(msg, cls = "") {
     const t = document.createElement("div"); t.className = `toast ${cls}`; t.innerHTML = msg;
+    const hb = $("#hud")?.getBoundingClientRect().bottom || 0;   // sit below the HUD, which gets taller when it wraps on a phone
+    $("#toasts").style.top = Math.max(70, Math.round(hb) + 8) + "px";
     $("#toasts").appendChild(t); setTimeout(() => t.remove(), 3100);
     while ($("#toasts").children.length > 4) $("#toasts").firstChild.remove();
   }
