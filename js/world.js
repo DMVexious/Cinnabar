@@ -904,13 +904,43 @@ const World = (() => {
     }
   }
 
+  // ---------------- minimap (M toggles it) ----------------
+  let miniOn = true;
+  try { miniOn = localStorage.getItem("cinnabar.minimap") !== "0"; } catch {}
+  function minimap(t) {
+    if (!miniOn || !Z || !Z.ground) return;
+    const w = Math.round(Math.min(168, Math.max(96, VW * 0.26))), h = Math.round(w * H / W), x0 = VW - w - 12, y0 = 12, sc = w / (W * T), g = cx;
+    if (!Z.mini || Z.mini.width !== w) {      // the thumbnail is drawn once per size
+      const c = document.createElement("canvas"); c.width = w; c.height = h; const m = c.getContext("2d");
+      m.drawImage(Z.ground, 0, 0, w, h); m.fillStyle = "rgba(4,6,12,.28)"; m.fillRect(0, 0, w, h);
+      for (const o of Z.objects) if (o.kind === "building") { m.fillStyle = o.b.id === "temple" ? "#b8322a" : "rgba(210,190,150,.85)"; m.fillRect(o.b.x * T * sc, o.b.y * T * sc, o.b.w * T * sc, o.b.h * T * sc); }
+      Z.mini = c;
+    }
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    g.fillStyle = "rgba(10,8,8,.82)"; g.fillRect(x0 - 4, y0 - 4, w + 8, h + 22);
+    g.strokeStyle = "rgba(242,193,78,.7)"; g.lineWidth = 1; g.strokeRect(x0 - 3.5, y0 - 3.5, w + 7, h + 21);
+    g.drawImage(Z.mini, x0, y0);
+    // where the screen is looking
+    const hw = VW / zoom, hh = VH / zoom;
+    g.strokeStyle = "rgba(255,255,255,.35)"; g.strokeRect(x0 + (cam.x - hw / 2) * sc, y0 + (cam.y - hh / 2) * sc, hw * sc, hh * sc);
+    // exits (blue), villagers (red, gold when they have a quest ready)
+    for (const p of Z.def.portals || []) { g.fillStyle = "#5fd0ff"; g.fillRect(x0 + p.x0 * T * sc - 1, y0 + p.y0 * T * sc - 1, Math.max(4, (p.x1 - p.x0 + 1) * T * sc) + 2, Math.max(4, (p.y1 - p.y0 + 1) * T * sc) + 2); }
+    for (const n of npcs) {
+      const mk = window.Talk?.marker(n.id), nx = x0 + n.px * sc, ny = y0 + n.py * sc;
+      g.fillStyle = mk?.ready ? "#f2c14e" : "#e8412f"; g.beginPath(); g.arc(nx, ny, mk?.ready ? 3.2 + Math.sin(t * 5) * 0.8 : 2.2, 0, 7); g.fill();
+    }
+    g.fillStyle = "#fff"; g.strokeStyle = "#111"; g.lineWidth = 1.5; g.beginPath(); g.arc(x0 + player.x * sc, y0 + player.y * sc, 3, 0, 7); g.stroke(); g.fill();
+    g.fillStyle = "#f6e7c8"; g.font = '11px "Ma Shan Zheng", KaiTi, serif'; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(`${Z.def.zh}  ${Z.def.en}`, x0 + w / 2, y0 + h + 8);
+  }
+
   function loop(now) {
     if (!active) return;
     const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
     const t = now / 1000;
     // the view may have been shown while hidden / resized: re-measure, skip frames with no size
     if (cv.clientWidth !== Math.round(VW) || cv.clientHeight !== Math.round(VH)) resize();
-    if (VW > 0 && VH > 0) { update(dt, t); draw(t); if (trans) fade(); }
+    if (VW > 0 && VH > 0) { update(dt, t); draw(t); minimap(t); if (trans) fade(); }
     raf = requestAnimationFrame(loop);
   }
 
@@ -920,6 +950,7 @@ const World = (() => {
     if (e.target.tagName === "INPUT" || window.Talk?.isOpen) return;
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
     keys.add(k);
+    if (k === "m") { miniOn = !miniOn; try { localStorage.setItem("cinnabar.minimap", miniOn ? "1" : "0"); } catch {} }
     if ((k === "e" || k === " " || k === "enter") && near) { keys.clear(); window.Talk.open(near); }
   });
   addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
@@ -968,7 +999,7 @@ const World = (() => {
       W = def.W; H = def.H; tiles = new Uint8Array(W * H); objects = []; lights = []; ground = null;
       def.build();
       for (const p of def.portals || []) if (p.label) objects.push({ kind: "arch", x: (p.x0 + p.x1 + 1) / 2 * T, y: (p.y1 + 1 + (p.y1 < 4 ? 2 : 0)) * T, label: p.label, chapter: p.chapter || 0 });
-      d = zoneData[id] = { id, def, W, H, tiles, objects, lights, ground };
+      d = zoneData[id] = { id, def, W, H, tiles, objects, lights, ground, mini: null };
     } else ({ W, H, tiles, objects, lights, ground } = d);
     Z = d;
     npcs = allNpcs.filter(n => n.zone === id);
