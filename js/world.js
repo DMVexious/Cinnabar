@@ -8,7 +8,7 @@ const World = (() => {
   const zoneOf = (n) => n.zone || "village";
   let Z = null;                          // the zone you are in: { id, def, ... }
   const cv = $("#world"), cx = cv.getContext("2d");
-  const G = { GRASS: 0, PATH: 1, STONE: 2, WATER: 3, BRIDGE: 4, TREE: 5, ROCK: 6, WALL: 7, FIELD: 8, FLOWER: 9, BAMBOO: 10, SAND: 11, GATE: 13, ASH: 14, TEMPLE: 15, LAVA: 16, MOSS: 17 };
+  const G = { GRASS: 0, PATH: 1, STONE: 2, WATER: 3, BRIDGE: 4, TREE: 5, ROCK: 6, WALL: 7, FIELD: 8, FLOWER: 9, BAMBOO: 10, SAND: 11, GATE: 13, ASH: 14, TEMPLE: 15, LAVA: 16, MOSS: 17, SNOW: 18 };
   const SOLID = new Set([G.WATER, G.TREE, G.ROCK, G.WALL, G.BAMBOO, G.GATE, G.LAVA]);
   let tiles = new Uint8Array(W * H);
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? G.TREE : tiles[y * W + x];
@@ -70,6 +70,8 @@ const World = (() => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2) set(x, y, at(x, y) === G.WATER ? G.WATER : (y < 16 && x > 47 ? G.ROCK : G.TREE));
     // gates
     for (const [id, g] of Object.entries(GATES)) for (const [x, y] of g.tiles) set(x, y, G.GATE);
+    // roads out of the village to the later chapters (west, north, east, south, south-west)
+    fill(0, 23, 11, 24, G.PATH); fill(43, 0, 44, 2, G.PATH); fill(64, 23, 71, 24, G.PATH); fill(35, 46, 36, 49, G.PATH); fill(0, 41, 17, 42, G.PATH);
 
     // reserved zones: no random trees here
     const reserved = new Uint8Array(W * H);
@@ -135,6 +137,7 @@ const World = (() => {
       const v = at(x, y);
       if (v === G.TREE) objects.push({ kind: treeKind, x: (x + 0.5) * T, y: (y + 1) * T, v: Math.floor(rng() * 4), s: 0.85 + rng() * 0.35 });
       else if (v === G.ROCK) objects.push({ kind: "rock", x: (x + 0.5) * T, y: (y + 1) * T, v: Math.floor(rng() * 3) });
+      else if (v === G.BAMBOO) objects.push({ kind: "bamboo", x: (x + 0.5) * T, y: (y + 1) * T, v: Math.floor(rng() * 3) });
     }
   }
   // paths keep random scenery away; a path over lava becomes a bridge
@@ -142,7 +145,7 @@ const World = (() => {
     fill(0, 0, W - 1, H - 1, base);
     const reserved = new Uint8Array(W * H);
     const keep = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x >= 0 && y >= 0 && x < W && y < H) reserved[y * W + x] = 1; };
-    const path = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, at(x, y) === G.LAVA ? G.BRIDGE : G.PATH); keep(x0 - 1, y0 - 1, x1 + 1, y1 + 1); };
+    const path = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, at(x, y) === G.LAVA || at(x, y) === G.WATER ? G.BRIDGE : G.PATH); keep(x0 - 1, y0 - 1, x1 + 1, y1 + 1); };
     return { reserved, keep, path };
   }
   const keepNpcs = (keep, list) => { for (const n of list) keep(Math.floor(n.x) - 2, Math.floor(n.y) - 2, Math.floor(n.x) + 2, Math.floor(n.y) + 2); };
@@ -181,7 +184,7 @@ const World = (() => {
       const cl = Math.round(24 - (y - 8) * 0.38 + Math.sin(y / 3) * 1.5), cr = Math.round(32 + (y - 8) * 0.38 + Math.sin(y / 3 + 2) * 1.5);
       fill(cl - 1, y, cl, y, G.LAVA); fill(cr, y, cr + 1, y, G.LAVA);
     }
-    path(27, 9, 28, 39); path(7, 26, 27, 27); path(28, 22, 40, 23);
+    path(27, 9, 28, 39); path(7, 26, 27, 27); path(28, 22, 40, 23); path(48, 22, 55, 23);
     fill(40, 19, 47, 26, G.STONE); keep(39, 18, 48, 27);            // a stone lookout east of the second stream
     const forge = { id: "forge", x: 4, y: 23, w: 6, h: 3, roof: "#3a2020", trim: "#e8873a", wall: "#6e5a4c", sign: "炉" };
     keep(forge.x - 1, forge.y - 1, forge.x + forge.w, forge.y + forge.h + 1); keepNpcs(keep, here);
@@ -196,6 +199,104 @@ const World = (() => {
     addBuilding(forge);
     objects.push({ kind: "volcano", x: 28 * T, y: 8 * T });
     lights.push({ x: 28 * T, y: 3 * T, r: 460, c: "255,80,30", f: 4 }, { x: 43.5 * T, y: 22 * T, r: 200, c: "255,150,60", f: 1 });
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === G.LAVA && (x + y) % 4 === 0) lights.push({ x: (x + 0.5) * T, y: (y + 0.5) * T, r: 95, c: "255,110,40", f: x });
+    renderGround();
+  }
+
+  // ---------------- chapters 4 to 9: one world each ----------------
+  const zoneNpcs = (id) => window.NPCS.filter(n => zoneOf(n) === id);
+  // scenery over the free ground; the two outer rows are a wall of it (border), except where a path leaves the map
+  function wild(reserved, grounds, tile, p, border = tile) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2) { if (at(x, y) !== G.PATH) set(x, y, border); }
+      else if (!reserved[y * W + x] && grounds.includes(at(x, y)) && rng() < p) set(x, y, tile);
+    }
+  }
+  const hutOf = (id, roof, trim, wall) => ({ id, x: 6, y: 23, w: 6, h: 3, roof, trim, wall, sign: "家" });
+  const reserveB = (keep, bs) => { for (const b of bs) keep(b.x - 1, b.y - 1, b.x + b.w, b.y + b.h + 1); };
+
+  // Chapter 4: the scholar's road. A paved courtyard, a great hall, bamboo.
+  function buildAcademy() {
+    rng = mulberry(20264004);
+    const { reserved, keep, path } = zoneKit(G.GRASS), here = zoneNpcs("academy");
+    fill(18, 5, 38, 16, G.STONE); keep(17, 4, 39, 17);
+    path(27, 17, 28, 39); path(7, 26, 27, 27);
+    const hall = { id: "hall", x: 22, y: 5, w: 10, h: 4, roof: "#24344d", trim: "#8fb3ff", wall: "#cdbb98", sign: "学" }, hut = hutOf("pavilion", "#24344d", "#8fb3ff", "#cdbb98");
+    reserveB(keep, [hall, hut]); keepNpcs(keep, here);
+    wild(reserved, [G.GRASS], G.BAMBOO, 0.32, G.TREE);
+    lanternsAt([[26, 34], [29, 34], [26, 28], [29, 28], [26, 22], [29, 22], [26, 18], [29, 18], [20, 17], [36, 17]], "255,200,120");
+    connect([28, 35], here); solidsToObjects("tree"); addBuilding(hall); addBuilding(hut);
+    lights.push({ x: 28 * T, y: 10 * T, r: 300, c: "255,210,140", f: 1 });
+    renderGround();
+  }
+  // Chapter 5: cloud steps. A mossy hillside, a temple on temple stone, pines in the mist.
+  function buildCloudSteps() {
+    rng = mulberry(20265005);
+    const { reserved, keep, path } = zoneKit(G.MOSS), here = zoneNpcs("temple");
+    fill(19, 4, 37, 15, G.TEMPLE); keep(18, 3, 38, 16);
+    path(27, 16, 28, 39); path(7, 26, 27, 27);
+    const hall = { id: "pagoda", x: 22, y: 4, w: 12, h: 3, roof: "#3b2622", trim: "#f2c14e", wall: "#7a2a22", sign: "庙", glow: true }, hut = hutOf("cell", "#3b2622", "#f2c14e", "#b9a27e");
+    reserveB(keep, [hall, hut]); keepNpcs(keep, here);
+    wild(reserved, [G.MOSS], G.TREE, 0.3);
+    lanternsAt([[26, 33], [29, 33], [26, 27], [29, 27], [26, 21], [29, 21], [26, 17], [29, 17], [20, 15], [36, 15]], "255,190,90");
+    connect([28, 35], here); solidsToObjects("pine"); addBuilding(hall); addBuilding(hut);
+    lights.push({ x: 28 * T, y: 9 * T, r: 340, c: "255,205,110", f: 0 });
+    renderGround();
+  }
+  // Chapter 6: the night market. A big paved square full of stalls and lanterns.
+  function buildMarket() {
+    rng = mulberry(20266006);
+    const { reserved, keep, path } = zoneKit(G.STONE), here = zoneNpcs("market");
+    path(27, 31, 28, 39); keepNpcs(keep, here);
+    for (const [x, y] of [[8, 12], [16, 12], [34, 12], [42, 12], [8, 20], [16, 20], [38, 20], [46, 20], [10, 29], [18, 29], [38, 29], [46, 29]]) {
+      fill(x, y, x + 2, y, G.WALL); objects.push({ kind: "stall", x: (x + 1.5) * T, y: (y + 1) * T, v: (x + y) % 3 });
+      lights.push({ x: (x + 1.5) * T, y: (y + 0.4) * T, r: 150, c: "255,190,110", f: x });
+    }
+    wild(reserved, [], G.TREE, 0);
+    lanternsAt([[24, 14], [31, 14], [24, 22], [31, 22], [24, 30], [31, 30], [12, 16], [20, 16], [40, 16], [12, 25], [44, 25], [24, 8], [31, 8]], "255,170,90");
+    connect([28, 35], here); solidsToObjects("pine");
+    renderGround();
+  }
+  // Chapter 7: the river city. A canal across the map, houses on both banks, a bridge.
+  function buildRiverCity() {
+    rng = mulberry(20267007);
+    const { reserved, keep, path } = zoneKit(G.GRASS), here = zoneNpcs("city");
+    fill(2, 16, W - 3, 21, G.SAND); fill(2, 18, W - 3, 19, G.WATER); keep(2, 15, W - 3, 22);
+    path(27, 10, 28, 39); path(7, 30, 27, 31);
+    const hs = [[6, 9], [16, 9], [36, 9], [46, 9], [6, 24], [16, 24], [38, 24], [46, 24]].map(([x, y]) => ({ id: "cityhouse", x, y, w: 5, h: 3, roof: "#2f3a4f", trim: "#8fd0ff", wall: "#cfc1a6", sign: "家" }));
+    reserveB(keep, hs); keepNpcs(keep, here);
+    wild(reserved, [G.GRASS], G.TREE, 0.1);
+    lanternsAt([[26, 16], [29, 16], [26, 21], [29, 21], [26, 12], [29, 12], [26, 33], [29, 33], [12, 16], [44, 16], [12, 21], [44, 21]], "255,200,140");
+    connect([28, 35], here); solidsToObjects("tree"); for (const b of hs) addBuilding(b);
+    renderGround();
+  }
+  // Chapter 8: the mountain temple. Snow, pines, a shrine near the summit.
+  function buildShrine() {
+    rng = mulberry(20268008);
+    const { reserved, keep, path } = zoneKit(G.SNOW), here = zoneNpcs("shrine");
+    fill(20, 4, 36, 12, G.TEMPLE); keep(19, 3, 37, 13);
+    path(27, 12, 28, 39); path(7, 26, 27, 27);
+    const hall = { id: "snowshrine", x: 22, y: 4, w: 12, h: 3, roof: "#7a2a22", trim: "#f2c14e", wall: "#d9d2c0", sign: "庙", glow: true }, hut = hutOf("snowhut", "#4a5a72", "#cfe8ff", "#cdbb98");
+    reserveB(keep, [hall, hut]); keepNpcs(keep, here);
+    wild(reserved, [G.SNOW], G.TREE, 0.26);
+    lanternsAt([[26, 33], [29, 33], [26, 27], [29, 27], [26, 21], [29, 21], [26, 16], [29, 16], [20, 13], [36, 13]], "255,210,150");
+    connect([28, 35], here); solidsToObjects("pine"); addBuilding(hall); addBuilding(hut);
+    lights.push({ x: 28 * T, y: 8 * T, r: 330, c: "255,205,130", f: 0 });
+    renderGround();
+  }
+  // Chapter 9: the great forge hall. A stone hall, lava on both sides, embers everywhere.
+  function buildForgeHall() {
+    rng = mulberry(20269009);
+    const { reserved, keep, path } = zoneKit(G.ASH), here = zoneNpcs("forgehall");
+    fill(16, 4, 40, 18, G.STONE); keep(15, 3, 41, 19);
+    for (let y = 6; y < 34; y++) { const a = Math.round(Math.sin(y / 4)), b = Math.round(Math.sin(y / 4 + 1)); fill(8 + a, y, 9 + a, y, G.LAVA); fill(46 + b, y, 47 + b, y, G.LAVA); }
+    path(27, 19, 28, 39);
+    const hall = { id: "grandforge", x: 22, y: 4, w: 12, h: 4, roof: "#3a2020", trim: "#f2c14e", wall: "#6e5a4c", sign: "炉", glow: true };
+    reserveB(keep, [hall]); keepNpcs(keep, here);
+    wild(reserved, [G.ASH], G.ROCK, 0.1);
+    lanternsAt([[26, 33], [29, 33], [26, 27], [29, 27], [26, 22], [29, 22], [20, 19], [36, 19]], "255,130,70");
+    connect([28, 35], here); solidsToObjects("tree"); addBuilding(hall);
+    lights.push({ x: 28 * T, y: 9 * T, r: 420, c: "255,150,60", f: 4 });
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === G.LAVA && (x + y) % 4 === 0) lights.push({ x: (x + 0.5) * T, y: (y + 0.5) * T, r: 95, c: "255,110,40", f: x });
     renderGround();
   }
@@ -228,7 +329,7 @@ const World = (() => {
     ground = document.createElement("canvas"); ground.width = W * T; ground.height = H * T;
     const g = ground.getContext("2d"), r = mulberry(7);
     const base = { [G.GRASS]: "#1f3a26", [G.FLOWER]: "#1f3a26", [G.TREE]: "#1b3322", [G.BAMBOO]: "#1d3a24", [G.PATH]: "#5e4d38", [G.STONE]: "#43454f", [G.WATER]: "#0f2a44", [G.BRIDGE]: "#0f2a44",
-      [G.SAND]: "#7d6d4c", [G.FIELD]: "#33502a", [G.ROCK]: "#2a2626", [G.ASH]: "#2a2626", [G.WALL]: "#1f3a26", [G.GATE]: "#5e4d38", [G.TEMPLE]: "#4f4234", [G.LAVA]: "#6a1808", [G.MOSS]: "#15301f" };
+      [G.SAND]: "#7d6d4c", [G.FIELD]: "#33502a", [G.ROCK]: "#2a2626", [G.ASH]: "#2a2626", [G.WALL]: "#1f3a26", [G.GATE]: "#5e4d38", [G.TEMPLE]: "#4f4234", [G.LAVA]: "#6a1808", [G.MOSS]: "#15301f", [G.SNOW]: "#5d6f86" };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const v = at(x, y), px = x * T, py = y * T;
       let col = base[v] || "#1f3a26";
@@ -250,6 +351,8 @@ const World = (() => {
       } else if (v === G.FIELD) {
         for (let i = 0; i < 4; i++) { g.fillStyle = "rgba(120,170,70,.35)"; g.fillRect(px, py + 3 + i * 8, T, 3); }
         for (let i = 0; i < 4; i++) { g.fillStyle = "#6f9a3f"; g.fillRect(px + 4 + i * 8, py + 2 + (i % 2) * 8, 2, 6); }
+      } else if (v === G.SNOW || col === base[G.SNOW]) {
+        for (let i = 0; i < 6; i++) { g.fillStyle = r() < 0.6 ? "rgba(255,255,255,.16)" : "rgba(20,30,60,.14)"; g.beginPath(); g.ellipse(px + r() * T, py + r() * T, 2 + r() * 4, 1 + r() * 2, 0, 0, 7); g.fill(); }
       } else if (v === G.LAVA) {
         for (let i = 0; i < 5; i++) { g.fillStyle = r() < 0.5 ? "rgba(255,150,40,.35)" : "rgba(60,10,0,.4)"; g.beginPath(); g.ellipse(px + r() * T, py + r() * T, 3 + r() * 5, 1.5 + r() * 3, r() * 3, 0, 7); g.fill(); }
       } else if (v === G.ASH || col === base[G.ASH]) {
@@ -265,7 +368,7 @@ const World = (() => {
     // painterly pass: broad soft washes of light and shade so the tile grid reads as a painted ground
     const tint = { [G.GRASS]: ["110,170,100", "10,30,16"], [G.FLOWER]: ["130,180,110", "10,30,16"], [G.TREE]: ["70,120,80", "6,20,12"], [G.BAMBOO]: ["90,150,100", "6,24,14"],
       [G.PATH]: ["210,175,120", "30,18,8"], [G.STONE]: ["150,155,175", "10,10,20"], [G.SAND]: ["235,215,160", "60,40,16"], [G.FIELD]: ["150,200,90", "20,40,10"],
-      [G.TEMPLE]: ["230,180,90", "30,14,6"], [G.ASH]: ["120,60,40", "0,0,0"], [G.LAVA]: ["255,140,50", "60,8,0"], [G.MOSS]: ["90,150,110", "4,16,10"] };
+      [G.TEMPLE]: ["230,180,90", "30,14,6"], [G.ASH]: ["120,60,40", "0,0,0"], [G.LAVA]: ["255,140,50", "60,8,0"], [G.MOSS]: ["90,150,110", "4,16,10"], [G.SNOW]: ["225,238,255", "20,30,52"] };
     for (let i = 0; i < W * H * 0.9; i++) {
       const x = Math.floor(r() * W), y = Math.floor(r() * H), tt = tint[at(x, y)];
       if (!tt) continue;
@@ -517,6 +620,20 @@ const World = (() => {
         for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? col : "#efe6d2"; g.beginPath(); g.moveTo(o.x - 50 + i * 16.6, o.y - 74); g.lineTo(o.x - 50 + (i + 1) * 16.6, o.y - 74); g.lineTo(o.x - 50 + (i + 1) * 16.6, o.y - 62); g.quadraticCurveTo(o.x - 50 + (i + 0.5) * 16.6, o.y - 56, o.x - 50 + i * 16.6, o.y - 62); g.fill(); }
         break;
       }
+      case "arch": {
+        const locked = (o.chapter || 0) > (adv().chapter || 0);
+        g.fillStyle = "#6b1f18"; g.fillRect(o.x - 40, o.y - 78, 8, 78); g.fillRect(o.x + 32, o.y - 78, 8, 78);
+        g.fillStyle = "#2a1410"; g.fillRect(o.x - 50, o.y - 86, 100, 10); g.fillStyle = "#e8412f"; g.fillRect(o.x - 46, o.y - 72, 92, 6);
+        g.fillStyle = "#1a0e0a"; g.fillRect(o.x - 24, o.y - 70, 48, 24); g.strokeStyle = "#f2c14e"; g.lineWidth = 1.5; g.strokeRect(o.x - 22, o.y - 68, 44, 20);
+        g.font = `17px "Ma Shan Zheng", KaiTi, serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ffe7a0"; g.fillText(o.label, o.x, o.y - 57);
+        if (locked) {
+          g.fillStyle = "#4a2c1a"; g.fillRect(o.x - 32, o.y - 44, 64, 40);
+          g.fillStyle = `rgba(232,65,47,${0.6 + Math.sin(t * 3) * 0.3})`; g.beginPath(); g.arc(o.x, o.y - 30, 7, 0, 7); g.fill();
+          g.fillStyle = "#fff"; g.font = `9px "Ma Shan Zheng", serif`; g.fillText("封", o.x, o.y - 30);
+          g.fillStyle = "#ffe7a0"; g.font = `12px "Ma Shan Zheng", KaiTi, serif`; g.fillText(window.CHAPTERS[o.chapter - 1]?.zh || "", o.x, o.y - 12);
+        }
+        break;
+      }
       case "gate": {
         const open = isGateOpen(o.id), word = GATES[o.id].word, known = Engine.has(word);
         g.fillStyle = "#6b1f18"; g.fillRect(o.x - 40, o.y - 78, 8, 78); g.fillRect(o.x + 32, o.y - 78, 8, 78);
@@ -542,6 +659,7 @@ const World = (() => {
   const player = { x: SPAWN.x, y: SPAWN.y, dir: "down", moving: false, stepT: 0 };
   const allNpcs = window.NPCS.map(n => ({ ...n, zone: zoneOf(n), px: n.x * T, py: n.y * T, dir: "down", baseX: n.x * T }));
   let npcs = [];                 // the villagers of the zone you are in
+  let lockedAt = -9;
   let trans = null;              // a trip between zones: { p: 0..1, portal, swapped }
   const keys = new Set();
   let active = false, raf = 0, last = 0, near = null, saveT = 0;
@@ -606,8 +724,11 @@ const World = (() => {
     if (trans) stepTrip(dt);
     else if (player.moving) {
       const tx = Math.floor(player.x / T), ty = Math.floor(player.y / T);
-      const p = (Z.def.portals || []).find(p => tx >= p.x0 && tx <= p.x1 && ty >= p.y0 && ty <= p.y1 && (!p.gate || isGateOpen(p.gate)));
-      if (p) travel(p);
+      const hit = (Z.def.portals || []).find(p => tx >= p.x0 && tx <= p.x1 && ty >= p.y0 && ty <= p.y1);
+      if (hit) {
+        const shut = hit.gate && !isGateOpen(hit.gate) ? "" : hit.chapter && (adv().chapter || 0) < hit.chapter ? `🔒 This road opens in chapter ${hit.chapter}.` : null;
+        if (shut === null) travel(hit); else if (shut && t - lockedAt > 3) { lockedAt = t; try { UI.toast(shut, "gold"); } catch {} }
+      }
     }
     // gentle idle wander for the child; spirit floats in place
     for (const n of npcs) if (n.id === "child") { n.px = n.baseX + Math.sin(t * 0.5) * 14; n.dir = Math.cos(t * 0.5) > 0 ? "right" : "left"; }
@@ -631,6 +752,7 @@ const World = (() => {
       const amb = Z.def.ambient(tx, ty);
       if (amb === "ember") particles.push({ x: px, y: py, vx: (Math.random() - 0.5) * 10, vy: -20 - Math.random() * 30, life: 2 + Math.random() * 2, max: 4, c: "255,120,40", r: 1.6 });
       else if (amb === "firefly") particles.push({ x: px, y: py, vx: 0, vy: 0, life: 3 + Math.random() * 4, max: 7, c: "190,255,150", r: 1.4, ff: Math.random() * 9 });
+      else if (amb === "snow") particles.push({ x: px, y: py, vx: (Math.random() - 0.5) * 8, vy: 18 + Math.random() * 18, life: 3 + Math.random() * 3, max: 5, c: "235,245,255", r: 1.7 });
     }
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]; p.life -= dt;
@@ -814,12 +936,28 @@ const World = (() => {
 
   const ZONES = {
     village: { zh: "字村", en: "Hanzi Village", icon: "🏮", W: 72, H: 50, build: buildVillage, spawn: SPAWN, water: [30, 44], dark: "rgba(6,8,22,0.5)",
-      portals: [{ x0: 19, x1: 20, y0: 14, y1: 14, gate: "forest", to: "forest", at: [28, 35], dir: "up" }, { x0: 55, x1: 56, y0: 15, y1: 15, gate: "mountain", to: "volcano", at: [28, 35], dir: "up" }],
+      portals: [{ x0: 19, x1: 20, y0: 14, y1: 14, gate: "forest", to: "forest", at: [28, 35], dir: "up" }, { x0: 55, x1: 56, y0: 15, y1: 15, gate: "mountain", to: "volcano", at: [28, 35], dir: "up" },
+        { x0: 0, x1: 1, y0: 23, y1: 24, chapter: 4, label: "学堂", to: "academy", at: [28, 35], dir: "up" }, { x0: 43, x1: 44, y0: 0, y1: 1, chapter: 5, label: "云台", to: "temple", at: [28, 35], dir: "up" },
+        { x0: 70, x1: 71, y0: 23, y1: 24, chapter: 6, label: "夜市", to: "market", at: [28, 35], dir: "up" }, { x0: 35, x1: 36, y0: 48, y1: 49, chapter: 7, label: "河城", to: "city", at: [28, 35], dir: "up" },
+        { x0: 0, x1: 1, y0: 41, y1: 42, chapter: 8, label: "山庙", to: "shrine", at: [28, 35], dir: "up" }],
       ambient: (tx, ty) => ((ty > 31 && ty < 43) || Math.random() < 0.15 ? "firefly" : null) },
     forest: { zh: "森林", en: "The Forest", icon: "🌲", W: 56, H: 40, build: buildForest, spawn: { x: 28 * T, y: 35 * T }, dark: "rgba(2,14,12,0.58)",
-      portals: [{ x0: 27, x1: 28, y0: 38, y1: 39, to: "village", at: [20, 16.5], dir: "down" }], ambient: () => (Math.random() < 0.7 ? "firefly" : null) },
+      portals: [{ x0: 27, x1: 28, y0: 38, y1: 39, to: "village", at: [20, 16.5], dir: "down", label: "字村" }], ambient: () => (Math.random() < 0.7 ? "firefly" : null) },
     volcano: { zh: "火山", en: "The Volcano", icon: "🌋", W: 56, H: 40, build: buildVolcano, spawn: { x: 28 * T, y: 35 * T }, dark: "rgba(24,6,4,0.4)", lava: true,
-      portals: [{ x0: 27, x1: 28, y0: 38, y1: 39, to: "village", at: [56, 17], dir: "down" }], ambient: () => (Math.random() < 0.8 ? "ember" : null) },
+      portals: [{ x0: 27, x1: 28, y0: 38, y1: 39, to: "village", at: [56, 17], dir: "down", label: "字村" },
+        { x0: 54, x1: 55, y0: 22, y1: 23, chapter: 9, label: "炉殿", to: "forgehall", at: [28, 35], dir: "up" }], ambient: () => (Math.random() < 0.8 ? "ember" : null) },
+    academy: { zh: "学堂", en: "The Scholar's Road", icon: "📚", W: 56, H: 40, build: buildAcademy, spawn: { x: 28 * T, y: 35 * T }, dark: "rgba(8,10,24,0.42)",
+      portals: [{ x0: 27, x1: 28, y0: 38, y1: 39, to: "village", at: [4, 23.5], dir: "right", label: "字村" }], ambient: () => (Math.random() < 0.25 ? "firefly" : null) },
+    temple: { zh: "云台", en: "Cloud Steps", icon: "⛩", W: 56, H: 40, build: buildCloudSteps, spawn: { x: 28 * T, y: 35 * T }, dark: "rgba(8,10,30,0.52)",
+      portals: [{ x0: 27, x1: 28, y0: 38, y1: 39, to: "village", at: [43.5, 4], dir: "down", label: "字村" }], ambient: () => (Math.random() < 0.3 ? "firefly" : null) },
+    market: { zh: "夜市", en: "The Night Market", icon: "🏮", W: 56, H: 40, build: buildMarket, spawn: { x: 28 * T, y: 35 * T }, dark: "rgba(34,12,24,0.2)",
+      portals: [{ x0: 27, x1: 28, y0: 38, y1: 39, to: "village", at: [68, 23.5], dir: "left", label: "字村" }], ambient: () => null },
+    city: { zh: "河城", en: "The River City", icon: "🌉", W: 56, H: 40, build: buildRiverCity, spawn: { x: 28 * T, y: 35 * T }, dark: "rgba(8,12,28,0.42)", water: [0, 39],
+      portals: [{ x0: 27, x1: 28, y0: 38, y1: 39, to: "village", at: [35.5, 46], dir: "up", label: "字村" }], ambient: () => (Math.random() < 0.3 ? "firefly" : null) },
+    shrine: { zh: "山庙", en: "The Mountain Temple", icon: "🏔", W: 56, H: 40, build: buildShrine, spawn: { x: 28 * T, y: 35 * T }, dark: "rgba(14,18,42,0.48)",
+      portals: [{ x0: 27, x1: 28, y0: 38, y1: 39, to: "village", at: [4, 41.5], dir: "right", label: "字村" }], ambient: () => (Math.random() < 0.8 ? "snow" : null) },
+    forgehall: { zh: "炉殿", en: "The Great Forge", icon: "🔥", W: 56, H: 40, build: buildForgeHall, spawn: { x: 28 * T, y: 35 * T }, dark: "rgba(24,6,4,0.38)", lava: true,
+      portals: [{ x0: 27, x1: 28, y0: 38, y1: 39, to: "volcano", at: [51, 22.5], dir: "left", label: "火山" }], ambient: () => (Math.random() < 0.8 ? "ember" : null) },
   };
   // switch to a zone: build it the first time, then swap the map in
   function enter(id) {
@@ -829,6 +967,7 @@ const World = (() => {
     if (!d) {
       W = def.W; H = def.H; tiles = new Uint8Array(W * H); objects = []; lights = []; ground = null;
       def.build();
+      for (const p of def.portals || []) if (p.label) objects.push({ kind: "arch", x: (p.x0 + p.x1 + 1) / 2 * T, y: (p.y1 + 1 + (p.y1 < 4 ? 2 : 0)) * T, label: p.label, chapter: p.chapter || 0 });
       d = zoneData[id] = { id, def, W, H, tiles, objects, lights, ground };
     } else ({ W, H, tiles, objects, lights, ground } = d);
     Z = d;
@@ -878,8 +1017,17 @@ const World = (() => {
     get active() { return active; },
     get near() { return near; },
     get player() { return player; },
-    _test: { step(dt) { update(dt, performance.now() / 1000); }, keys, get npcs() { return npcs; }, get zone() { return Z.id; }, enter, get trans() { return trans; } },   // for tests: step the game without waiting for frames
+    _test: { step(dt) { update(dt, performance.now() / 1000); }, keys, get npcs() { return npcs; }, get zone() { return Z.id; }, enter, reach, get trans() { return trans; } },   // for tests: step the game without waiting for frames
   };
+  // for tests: walk the map from the zone's spawn; which villagers and portals can be reached?
+  function reach(id) {
+    enter(id);
+    const seen = new Uint8Array(W * H), q = [[Math.floor(Z.def.spawn.x / T), Math.floor(Z.def.spawn.y / T)]];
+    seen[q[0][1] * W + q[0][0]] = 1;
+    while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[ny * W + nx] || SOLID.has(at(nx, ny))) continue; seen[ny * W + nx] = 1; q.push([nx, ny]); } }
+    const ok = (x, y) => !!seen[Math.floor(y) * W + Math.floor(x)];
+    return { npcs: npcs.filter(n => n.id !== "buddha" && !ok(n.px / T, n.py / T)).map(n => n.id), portals: (Z.def.portals || []).filter(p => !ok(p.x0, p.y0)).map(p => p.to), W, H };
+  }
   function screenOf(wx, wy) { const r = cv.getBoundingClientRect(), hw = VW / zoom / 2, hh = VH / zoom / 2; return { x: r.left + (wx - cam.x + hw) * zoom, y: r.top + (wy - cam.y + hh) * zoom }; }
 })();
 window.World = World;
