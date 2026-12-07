@@ -111,7 +111,7 @@ const Talk = (() => {
     busy = true; await say(st.ask[0], ""); busy = false;     // Chinese only: working out what they want is the exercise
     const bag = [...st.bag];
     for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }   // Fisher-Yates: every order is equally likely
-    $("#talk-opts").innerHTML = bag.map(([w, en, e]) => opt(`dpick:${qid}:${w}`, `${e} ${esc(en)}`, "quest")).join("") + opt("back", "↩ Back");
+    $("#talk-opts").innerHTML = bag.map(([w, en, e]) => opt(`dpick:${qid}:${w}`, `${e} <span class="hz" lang="zh-CN">${esc(w)}</span> ${esc(en)}`, "quest")).join("") + opt("back", "↩ Back");
   }
   async function deliverPick(qid, w) {
     const st = QUESTS[qid].steps[qs(qid).step];
@@ -244,7 +244,8 @@ const Talk = (() => {
     if (s.step < q.steps.length) {
       Engine.save(); renderHud();
       if (q.steps[s.step].type === "read") return readStep(qid);
-      await say(...q.steps[s.step].prompt); return menu();
+      if (npc.id !== q.npc) UI.toast(`📜 <b>${esc(q.zh)}</b> ${esc(q.steps[s.step].prompt[0])} <small>${esc(q.steps[s.step].prompt[1])}</small>`, "gold"); else await say(...q.steps[s.step].prompt);
+      return menu();
     }
     s.done = true;
     const r = q.reward || {};
@@ -255,7 +256,7 @@ const Talk = (() => {
     Sfx.quest(); Vfx.rays(p.x, p.y, "#f2c14e", 1400); Vfx.burst(p.x, p.y, "#f2c14e", 60, 7, 3); UI.shake("m");
     UI.toast(`📜 Quest complete: <b>${esc(q.zh)}</b> ${esc(q.title)} · ${r.xp ? `+${r.xp} XP ` : ""}${r.incense ? `+${r.incense} 香` : ""}`, "gold");
     if (q.gate) setTimeout(() => World.openGate(q.gate), 600);
-    await say(...q.done);
+    if (npc.id !== q.npc) UI.toast(`🗣 ${esc(q.done[0])} <small>${esc(q.done[1])}</small>`, "gold"); else await say(...q.done);
     if (q.startsChapter && adv().chapter < q.startsChapter) await startChapter(q.startsChapter);
     if (up) UI.levelUp();
     UI.updateHud(); renderHud(); menu();

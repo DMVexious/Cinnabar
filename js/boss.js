@@ -10,9 +10,9 @@ window.Boss = (() => {
     const g = Lexicon.get(w)?.g || "";
     let out = "", depth = 0;
     for (const ch of g) { if (ch === "(") depth++; else if (ch === ")") depth = Math.max(0, depth - 1); else if (!depth) out += ch; }
-    return (out.split(/[;,]/).map(x => x.trim()).find(Boolean) || g.replace(/[()]/g, "")).slice(0, 38);
+    return out.split(/[;,]/).map(x => x.trim()).find(Boolean) || g.replace(/[()]/g, "");
   };
-  const usable = (w) => window.HSK_LEVEL[w] && w.length <= 3 && Lexicon.has(w) && Lexicon.clean(w) && gloss(w).length > 1 && !/^(surname|variant|abbr)/i.test(gloss(w));
+  const usable = (w) => window.HSK_LEVEL[w] && w.length <= 3 && Lexicon.has(w) && Lexicon.clean(w) && gloss(w).length > 1 && gloss(w).length <= 38 && !/^(surname|variant|abbr|used |particle|classifier|modal|interjection|onomatopoeia)/i.test(gloss(w));
 
   // words for the fight: the ones the player owns first, topped up from the HSK list so a fresh save still gets a fair fight
   function pool(level) {
