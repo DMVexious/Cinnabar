@@ -560,6 +560,30 @@
   });
   $("#cx-replay").onclick = () => Strokes.drawWord($("#cx-glyph"), $("#cx-word").textContent, { speed: 1.2 });
   $("#cx-say").onclick = () => say($("#cx-word").textContent);
+  // A picture of the character you are looking at: the hanzi, how it was built, what it means. Meant to be posted.
+  $("#cx-share").onclick = async () => {
+    const w = $("#cx-word").textContent, e = Lexicon.get(w), d = Engine.info(w) || {};
+    try { await document.fonts.load('200px "Ma Shan Zheng"', w); } catch {}
+    const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const g = c.getContext("2d");
+    const bg = g.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, "#1a1210"); bg.addColorStop(1, "#0b0a10"); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+    const glow = g.createRadialGradient(540, 520, 40, 540, 520, 560); glow.addColorStop(0, "rgba(232,65,47,.28)"); glow.addColorStop(1, "rgba(232,65,47,0)"); g.fillStyle = glow; g.fillRect(0, 0, 1080, 1350);
+    g.strokeStyle = "rgba(242,193,78,.6)"; g.lineWidth = 4; g.strokeRect(36, 36, 1008, 1278);
+    g.textAlign = "center"; g.textBaseline = "alphabetic";
+    const size = w.length <= 1 ? 520 : w.length === 2 ? 400 : 280;
+    g.fillStyle = "#f6e7c8"; g.font = `${size}px "Ma Shan Zheng", KaiTi, serif`; g.fillText(w, 540, 160 + size);
+    g.fillStyle = "#f2c14e"; g.font = '64px "Space Grotesk", sans-serif'; g.fillText(e?.py || "", 540, 250 + size);
+    const gloss = (e?.g || "").replace(/\([^)]*\)/g, "").split(/[\/;,]/).map(x => x.trim()).filter(Boolean).slice(0, 2).join(" · ").slice(0, 46);
+    g.fillStyle = "#efe6d2"; g.font = '54px "Space Grotesk", sans-serif'; g.fillText(gloss, 540, 340 + size);
+    const parts = d.from && d.from.length ? d.from : null;
+    if (parts && d.type !== "SPLIT") { g.fillStyle = "rgba(246,231,200,.75)"; g.font = '90px "Ma Shan Zheng", KaiTi, serif'; g.fillText(parts.join("  +  ") + "  =  " + w, 540, 1130); }
+    g.fillStyle = "#e8412f"; g.font = '44px "Ma Shan Zheng", KaiTi, serif'; g.fillText("字炉  Cinnabar", 540, 1240);
+    g.fillStyle = "rgba(246,231,200,.6)"; g.font = '30px "Space Grotesk", sans-serif'; g.fillText("Learn Chinese by building characters", 540, 1286);
+    const blob = await new Promise(r => c.toBlob(r, "image/png"));
+    const file = new File([blob], `cinnabar-${w}.png`, { type: "image/png" });
+    try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: `${w} ${e?.py || ""}: forged in Cinnabar` }); return; } } catch (err) { if (err?.name === "AbortError") return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast("📤 Saved the card. Post it with #Cinnabar", "gold");
+  };
   Graph.onOpen(openCodex);
 
   // ---------------- HUD ----------------
