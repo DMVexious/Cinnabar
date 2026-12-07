@@ -182,10 +182,12 @@
   }
   function spawnStarters() {
     const r = boardRect(), cx = r.width / 2, cy = r.height / 2, R = Math.min(r.width, r.height) * 0.32;
+    // a narrow board (a phone) gets a wide, flat ring so the tiles don't pile on top of each other
+    const narrow = r.width < 600, Rx = narrow ? r.width * 0.37 : R, Ry = narrow ? r.height * 0.38 : R;
     window.STARTERS.forEach((s, i) => {
       setTimeout(() => {
         const a = -Math.PI / 2 + (i / window.STARTERS.length) * Math.PI * 2;
-        const t = makeTile(s, cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+        const t = makeTile(s, cx + Math.cos(a) * Rx, cy + Math.sin(a) * Ry);
         const [vx, vy] = toViewport(t.x, t.y);
         Vfx.burst(vx, vy, "#e8412f", 10, 3, 2.5);
         Sfx.pickup(i);
