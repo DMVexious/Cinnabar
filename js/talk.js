@@ -105,7 +105,11 @@ const Talk = (() => {
     for (const qid of npc.quests) {
       const q = QUESTS[qid], s = qs(qid);
       if (s.done) continue;
-      if (!s.started) { if (available(qid)) html += opt(`start:${qid}`, `📜 ${esc(q.zh)} · ${esc(q.title)}`, "quest"); continue; }
+      if (!s.started) {
+        if (available(qid)) html += opt(`start:${qid}`, `📜 ${esc(q.zh)} · ${esc(q.title)}`, "quest");
+        else if ((q.chapter || 0) > adv().chapter) html += opt(`locked:${qid}`, `🔒 ${esc(q.zh)} · ${esc(q.title)}`, "quest");   // not open yet: say why instead of showing nothing
+        continue;
+      }
       const step = q.steps[s.step];
       if (step.type === "give") html += opt(`give:${qid}`, "🎁 给 Give a word", "quest");
       if (step.type === "say") html += opt(`say:${qid}`, "💬 说 Say it", "quest");
@@ -135,6 +139,7 @@ const Talk = (() => {
       if (st.type === "read") return readStep(qid);
       await say(...st.prompt); return menu();
     }
+    if (kind === "locked") { const q = QUESTS[qid], c = window.CHAPTERS[q.chapter - 1]; await say("时候还没到。", `Not yet. This opens in chapter ${q.chapter}${c ? ` (${c.title})` : ""}: finish the earlier chapter with ${(window.NPCS.find(n => n.special === "story") || {}).name || "the guide"} first.`); return menu(); }
     if (kind === "read") return readStep(qid);
     if (kind === "chapter") { const c = CH(); await say(`${c.zh}：认识${c.goal}个HSK${c.hsk}级的词。`, `${c.title}: learn ${c.goal} new HSK ${c.hsk} words by forging, splitting, lessons or wishes (starters and given roots don't count). You have ${Engine.hskOwned(c.hsk)}. Press B for the 书 Book to see which ones you can forge.`); return menu(); }
     if (kind === "chapter-done") return finishChapter();
