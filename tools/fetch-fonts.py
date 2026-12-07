@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONTS = os.path.join(ROOT, "fonts")
 CSS_URL = ("https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900"
            "&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap")
-OFL = {"masahanzheng": "Ma Shan Zheng", "notoserifsc": "Noto Serif SC", "spacegrotesk": "Space Grotesk", "jetbrainsmono": "JetBrains Mono"}
+OFL = {"mashanzheng": "Ma Shan Zheng", "notoserifsc": "Noto Serif SC", "spacegrotesk": "Space Grotesk", "jetbrainsmono": "JetBrains Mono"}
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"}  # so Google serves woff2
 
 def get(url):
