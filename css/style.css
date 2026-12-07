@@ -880,6 +880,7 @@ body.hax-answers .lp-ans { display: block; }
 .bq-py { font-family: var(--mono); color: var(--paper-dim); font-size: 14px; }
 .bq-mean { font-family: var(--serif); font-size: 26px; color: #f6e7c8; max-width: 90%; }
 .bq-ask { font-size: 12px; color: var(--muted); }
+.bq-hint { background: none; border: 0; color: var(--muted, #9aa); font-size: 12px; text-decoration: underline; cursor: pointer; padding: 4px; }
 .bq-say { width: 64px; height: 64px; border-radius: 50%; border: 1px solid rgba(242,193,78,.5); background: rgba(242,193,78,.08); font-size: 26px; color: #f6e7c8; }
 .boss-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .boss-opt { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 3px; border: 1px solid rgba(var(--fg-rgb),.18); background: rgba(var(--fg-rgb),.05); color: var(--paper); font-size: 15px; text-align: left; min-height: 48px; }

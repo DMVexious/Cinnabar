@@ -29,7 +29,7 @@ window.Boss = (() => {
         options: shuffle([target, ...others]).map(w => ({ key: w, label: esc(gloss(w)) })), answer: target };
     }
     if (kind === "listen") {  // hear it, pick the hanzi
-      return { kind, say: target, prompt: `<button class="bq-say" id="bq-say" aria-label="Play the word">🔊</button><span class="bq-ask">Listen. Which word is it?</span>`,
+      return { kind, say: target, prompt: `<button class="bq-say" id="bq-say" aria-label="Play the word">🔊</button><span class="bq-ask">Listen. Which word is it?</span><button class="bq-hint" id="bq-hint">No sound? Show the pinyin</button><span class="bq-py" id="bq-pyhint" hidden>${esc(Lexicon.get(target).py)}</span>`,
         options: shuffle([target, ...others]).map(w => ({ key: w, label: `<span class="hz" lang="zh-CN">${esc(w)}</span>` })), answer: target };
     }
     return { kind, prompt: `<span class="bq-mean">${esc(gloss(target))}</span><span class="bq-ask">Which word means this?</span>`,   // meaning -> hanzi
@@ -64,7 +64,7 @@ window.Boss = (() => {
           <div class="boss-opts">${q.options.map((o, k) => `<button class="boss-opt" data-k="${esc(o.key)}"><kbd>${k + 1}</kbd>${o.label}</button>`).join("")}</div>
           <div class="boss-msg" id="boss-msg">${msg}</div></div>`;
         locked = false;
-        if (q.say) { setTimeout(() => !over && UI.say(q.say), 250); const b = $("#bq-say"); if (b) b.onclick = () => UI.say(q.say); }
+        if (q.say) { setTimeout(() => !over && UI.say(q.say), 250); const b = $("#bq-say"); if (b) b.onclick = () => UI.say(q.say); const h = $("#bq-hint"); if (h) h.onclick = () => { $("#bq-pyhint").hidden = false; h.hidden = true; }; }
         ov.onclick = (e) => {
           if (e.target.closest("#boss-flee")) return finish(false);
           const b = e.target.closest(".boss-opt"); if (!b || locked) return;
