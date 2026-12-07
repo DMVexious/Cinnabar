@@ -141,5 +141,5 @@ window.Hax = (() => {
   const start = () => { sync(); document.body.classList.toggle("hax-answers", unlocked && answers); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 
-  return { get unlocked() { return unlocked; }, get answers() { return unlocked && answers; }, actions };
+  return { hash, get unlocked() { return unlocked; }, get answers() { return unlocked && answers; }, actions };
 })();

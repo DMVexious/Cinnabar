@@ -42,6 +42,7 @@
 <script src="../js/engine.js"></script>
 <script>window.UI = { say() {}, toast() {} };</script>
 <script src="../js/boss.js"></script>
+<script src="../js/pro.js"></script>
 <script>
 let pass = 0, fail = 0, skip = 0;
 const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -199,6 +200,14 @@ Engine.load(); Engine.reset();
     const fresh = document.querySelectorAll("#boss .boss-opt:disabled").length === 0 && document.querySelector("#boss").classList.contains("show");
     document.querySelector("#boss-flee").click(); const fled2 = await f2;
     t2("boss fight: number keys answer, Esc flees, and a fled fight leaves no stale timer behind", "answered, fled, fresh", `${answered}, ${fled === false && fled2 === false}, ${fresh}`, answered && fled === false && fled2 === false && fresh);
+  }
+  // Pro gate: off by default (the competition build is unchanged); when on, only chapters past the free ones are blocked
+  {
+    const off = !Pro.blocked(4);
+    Pro.CONFIG.enabled = true; Pro._reset();
+    const on = !Pro.blocked(3) && Pro.blocked(4) && Pro.blocked(9);
+    Pro.CONFIG.enabled = false;
+    t2("Pro paywall is off by default; when switched on it blocks chapters 4+ and never chapters 1-3", "off, then 4+ only", `${off}, ${on}`, off && on);
   }
   const badNpc = NPCS.flatMap(n => n.quests.filter(q => !QUESTS[q] || QUESTS[q].npc !== n.id));
   t2("every NPC quest exists and points back to its NPC", "0 broken", badNpc.join(",") || 0, badNpc.length === 0);

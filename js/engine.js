@@ -380,7 +380,7 @@ const Engine = (() => {
       if (!st || typeof st.discovered !== "object" || !Object.keys(st.discovered).every(w => Lexicon.has(w))) throw new Error("not a Hanzi Forge save");
       localStorage.setItem(SAVE_KEY, JSON.stringify(st)); load();
     },
-    on, load, save, reset, fuse, split, has, info, all, edges, leadsTo, plan, levelCap, allowed,
+    on, load, save, reset, fuse, split, has, info, all, edges, leadsTo, plan, levelCap, allowed, touchStreak,
     currentQuest, skipQuest, nextQuest, refreshQuest, questState, comboState, xpNeed,
     newBadges, badgeList: () => BADGES.map(b => ({ id: b.id, en: b.en, got: !!S.badges[b.id] })),
     get state() { return S; },

@@ -229,6 +229,7 @@ const Talk = (() => {
   }
   async function finishChapter() {
     const c = CH(); if (!c || !chapterReady()) return menu();
+    if (window.Pro?.blocked(c.n + 1)) { await say("下一章要用专业版。", "The next chapter is part of Pro."); Pro.show("The next chapter is part of Cinnabar Pro."); return menu(); }
     const up = Engine.awardXp(100 * c.n);
     const p = World.npcScreen(npc.id); Sfx.quest(); Vfx.rays(p.x, p.y, "#f2c14e", 2000); Vfx.burst(p.x, p.y, "#f2c14e", 90, 9, 4);
     await say(...c.outro);
