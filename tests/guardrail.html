@@ -188,6 +188,10 @@ Engine.load(); Engine.reset();
     if (st.type === "own") return Engine.has(st.word) || !!Engine.plan(st.word);
     if (st.type === "say") return st.refs.every(r => Guardrail.segment(r)) && st.need.every(w => Engine.has(w) || Engine.plan(w));
     if (st.type === "read") return st.pages.length > 0;
+    // deliver: the target villager exists, the wanted item is in the bag and every bag word is a dictionary word
+    if (st.type === "deliver") return NPCS.some(n => n.id === st.to) && st.bag.some(b => b[0] === st.item) && st.bag.every(b => Lexicon.has(b[0])) && Lexicon.has(st.item) && st.ask[0].includes(st.item);
+    // boss: enough usable HSK words at that level to ask every round (plus spare questions for misses)
+    if (st.type === "boss") return Object.keys(HSK_LEVEL).filter(w => HSK_LEVEL[w] <= st.level && w.length <= 3 && Lexicon.has(w)).length >= st.rounds + st.hearts;
     if (st.type === "give") return Object.keys(RECIPES).length && [...new Set([...(st.accept || []), ...Lexicon.byMeaning((st.meanings || [""])[0], 20)])].some(w => (Engine.has(w) || Engine.plan(w)) && Talk_giveOk(st, w));
     return false;
   })).map(([id]) => id);

@@ -33,10 +33,12 @@ const Talk = (() => {
     if (step.type === "give") return Engine.all().some(w => giveOk(step, w));
     if (step.type === "say") return (step.need || []).every(w => Engine.has(w));
     if (step.type === "read") return true;
-    return false;
+    if (step.type === "boss") return true;      // always ready to fight
+    return false;                                 // deliver: the other villager acts
   }
   function marker(id) {
     const n = window.NPCS.find(x => x.id === id); if (!n) return null;
+    if (deliveriesFor(id).length) return { ch: "📦", ready: true };
     for (const qid of n.quests) {
       const s = qs(qid); if (s.done) continue;
       if (s.started) return { ch: "？", ready: stepReady(QUESTS[qid].steps[s.step]) };
@@ -97,11 +99,44 @@ const Talk = (() => {
   const thinking = (on) => { $("#talk-zh").classList.toggle("thinking", on); if (on) { $("#talk-zh").textContent = "……"; $("#talk-py").textContent = ""; $("#talk-en").textContent = ""; $("#talk-py").classList.remove("in"); $("#talk-en").classList.remove("in"); } };
 
   // ---------- menu ----------
+  // ---------- delivery quests ----------
+  /** quest ids that are waiting to hand something to the villager `id` */
+  function deliveriesFor(id) {
+    return Object.keys(QUESTS).filter(qid => { const s = qs(qid); if (!s.started || s.done) return false; const st = QUESTS[qid].steps[s.step]; return st.type === "deliver" && st.to === id; });
+  }
+  async function deliverAsk(qid) {
+    const st = QUESTS[qid].steps[qs(qid).step];
+    busy = true; await say(st.ask[0], ""); busy = false;     // Chinese only: working out what they want is the exercise
+    const bag = st.bag.map(b => b).sort(() => Math.random() - 0.5);
+    $("#talk-opts").innerHTML = bag.map(([w, en, e]) => opt(`dpick:${qid}:${w}`, `${e} ${esc(en)}`, "quest")).join("") + opt("back", "↩ Back");
+  }
+  async function deliverPick(qid, w) {
+    const st = QUESTS[qid].steps[qs(qid).step];
+    if (w !== st.item) { busy = true; await say("不是这个。再听一听。", "Not that one. Read what they said again."); busy = false; return deliverAsk(qid); }
+    const e = Lexicon.get(st.item);
+    const res = Engine.grant(st.item, npc.name, `Delivered to ${npc.name}.`);       // learning it: the delivered noun joins your collection
+    UI.toast(`📦 Delivered <b>${esc(st.item)}</b> ${esc(e?.py || "")}: ${esc(st.bag.find(b => b[0] === st.item)[1])}${res.kind === "new" ? " · new word!" : ""}`, "gold");
+    UI.renderInventory(); UI.updateHud();
+    busy = true; await say("谢谢你！" + st.ask[0], "Thank you! (" + st.ask[1] + ")"); busy = false;
+    return advance(qid);
+  }
+  // ---------- boss battles ----------
+  async function bossFight(qid) {
+    const st = QUESTS[qid].steps[qs(qid).step];
+    box.classList.add("dim");
+    const won = await Boss.fight({ zh: st.glyph, name: st.name, en: st.en, level: st.level, rounds: st.rounds, hearts: st.hearts });
+    box.classList.remove("dim");
+    if (won) return advance(qid);
+    busy = true; await say("再来！先多学一些字吧。", "Come again! Learn a few more words first."); busy = false;
+    return menu();
+  }
+
   function opt(act, label, cls = "") { return `<button class="t-opt ${cls}" data-act="${act}">${label}</button>`; }
   function menu() {
     mode = "menu"; ctx = null;
     $("#talk-compose").classList.remove("show");
     let html = "";
+    for (const qid of deliveriesFor(npc.id)) html += opt(`deliver:${qid}`, "📦 交货 Hand over an item", "quest");
     for (const qid of npc.quests) {
       const q = QUESTS[qid], s = qs(qid);
       if (s.done) continue;
@@ -113,6 +148,7 @@ const Talk = (() => {
       const step = q.steps[s.step];
       if (step.type === "give") html += opt(`give:${qid}`, "🎁 给 Give a word", "quest");
       if (step.type === "say") html += opt(`say:${qid}`, "💬 说 Say it", "quest");
+      if (step.type === "boss") html += opt(`boss:${qid}`, `⚔ 挑战 Challenge ${esc(step.name)}`, "quest");
       if (step.type === "own") html += Engine.has(step.word) ? opt(`own:${qid}`, `✅ 我认识“${esc(step.word)}”`, "quest") : "";
       if (step.type === "read") { html += opt(`read:${qid}`, "▸ 继续 Continue", "quest"); continue; }
       html += opt(`hint:${qid}`, "💡 Hint");
@@ -130,8 +166,11 @@ const Talk = (() => {
 
   async function act(a) {
     if (busy) return;
-    const [kind, qid] = a.split(":");
+    const [kind, qid, extra] = a.split(":");
     Sfx.ui();
+    if (kind === "boss") return bossFight(qid);
+    if (kind === "deliver") return deliverAsk(qid);
+    if (kind === "dpick") return deliverPick(qid, extra);
     if (kind === "bye") { await say(...pick(["再见！", "Goodbye!"], ["慢走！", "Take care!"])); return close(); }
     if (kind === "start") {
       qs(qid).started = true; Engine.save(); renderHud();

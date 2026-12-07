@@ -25,19 +25,19 @@ window.NPCS = [
     hello: ["你好！你看，天上！", "Hi! Look, up in the sky!"], quests: ["child1"] },
   { id: "grandma", name: "张奶奶", en: "Grandma Zhang", look: "grandma", x: 45, y: 45.5,
     persona: "a gentle old grandmother who lives alone by the river and misses her granddaughter who lives in the city",
-    hello: ["孩子，过来坐。", "Child, come and sit."], quests: ["grandma1"] },
+    hello: ["孩子，过来坐。", "Child, come and sit."], quests: ["grandma1", "deliver1"] },
   { id: "merchant", name: "钱老板", en: "Boss Qian (merchant)", look: "merchant", x: 56.5, y: 23.2, special: "trade",
     persona: "a greedy but funny market merchant who collects rare words and pays for them with incense",
     hello: ["来来来！看一看！我买好字！", "Come, come! Take a look! I buy fine words!"], quests: [] },
   { id: "keeper", name: "林伯", en: "Old Lin (forest keeper)", look: "keeper", x: 21.6, y: 16.5,
     persona: "an old forest keeper who guards the forest gate. Only people who know the word 森林 may enter",
-    hello: ["这是森林的门。", "This is the gate to the forest."], quests: ["forest"] },
+    hello: ["这是森林的门。", "This is the gate to the forest."], quests: ["forest", "boss1"] },
   { id: "spirit", name: "树神", en: "Tree Spirit", look: "spirit", x: 12.5, y: 8,
     persona: "an ancient, slow, poetic tree spirit who speaks in very short sentences",
     hello: ["……风在说话。", "...The wind is speaking."], quests: ["spirit1"] },
   { id: "guard", name: "石头", en: "Shitou (mountain guard)", look: "guard", x: 57.6, y: 17.3,
     persona: "a nervous young guard at the path to the volcano who worries about everyone's safety",
-    hello: ["前面是火山，很危险！", "The volcano is ahead. Very dangerous!"], quests: ["mountain"] },
+    hello: ["前面是火山，很危险！", "The volcano is ahead. Very dangerous!"], quests: ["mountain", "boss2"] },
   { id: "hermit", name: "隐士", en: "The Hermit", look: "hermit", x: 56, y: 8.5,
     persona: "a wise old hermit living on the volcano who speaks in riddles and values knowledge above all",
     hello: ["年轻人，你来找什么？", "Young one, what do you seek?"], quests: ["hermit1"] },
@@ -130,6 +130,42 @@ window.QUESTS = {
     done: ["好。知识比火热。", "Good. Knowledge burns hotter than fire."],
     reward: { xp: 120, incense: 5 } },
 };
+
+// More quest kinds:
+//  deliver: carry something to another villager. The villager asks for it in Chinese; pick the right item from your bag.
+//           This teaches nouns by reading them in a sentence. Needs: to (npc id), item, bag [[hanzi, english, emoji] ...], ask [zh, en].
+//  boss:    a quiz duel (see js/boss.js). Needs: name, en, glyph, level (HSK), rounds, hearts.
+Object.assign(window.QUESTS, {
+  deliver1: { chapter: 1, npc: "grandma", title: "Grandma's errands", zh: "奶奶的差事",
+    steps: [
+      { type: "deliver", to: "child", item: "苹果", bag: [["苹果", "apple", "🍎"], ["水", "water", "💧"], ["书", "book", "📖"]],
+        ask: ["我饿了！我想吃苹果。", "I'm hungry! I'd like an apple."],
+        prompt: ["小月饿了。请你把苹果送给她。她在村子的东边。", "Xiaoyue is hungry. Please take her an apple. She is on the east side of the village."],
+        hint: "Find Xiaoyue (the child) and talk to her. She asks in Chinese: pick the item she wants." },
+      { type: "deliver", to: "teacher", item: "书", bag: [["书", "book", "📖"], ["茶", "tea", "🍵"], ["鱼", "fish", "🐟"]],
+        ask: ["我想看书。", "I'd like to read a book."],
+        prompt: ["谢谢！下一个：王老师想看书。", "Thank you! Next on the list: Teacher Wang wants a book."],
+        hint: "Find Teacher Wang (west of the plaza). Pick the thing he wants to read." },
+      { type: "deliver", to: "farmer", item: "水", bag: [["水", "water", "💧"], ["米饭", "rice", "🍚"], ["苹果", "apple", "🍎"]],
+        ask: ["太热了，我想喝水。", "It's so hot. I'd like some water."],
+        prompt: ["最后一个：李大叔很渴。", "Last one: Uncle Li is thirsty."],
+        hint: "Find Uncle Li (the farmer, south of the village). Pick what he'd like to drink." },
+    ],
+    done: ["谢谢你，孩子！你认识很多东西了。", "Thank you, child! You know so many things now."],
+    reward: { xp: 70, incense: 2 } },
+  boss1: { chapter: 2, npc: "keeper", requires: ["forest"], title: "The Stone Beast", zh: "林中石兽",
+    steps: [{ type: "boss", name: "石兽", en: "Stone Beast", glyph: "兽", level: 2, rounds: 5, hearts: 3,
+      prompt: ["森林里有一只石兽。你敢和它比一比吗？", "A stone beast lives in the forest. Dare you duel it with words?"],
+      hint: "Answer five questions right before you lose three hearts." }],
+    done: ["你赢了！森林安全了。", "You won! The forest is safe."],
+    reward: { xp: 120, incense: 4 } },
+  boss2: { chapter: 3, npc: "guard", requires: ["mountain"], title: "The Fire Dragon", zh: "火龙",
+    steps: [{ type: "boss", name: "火龙", en: "Fire Dragon", glyph: "龙", level: 3, rounds: 7, hearts: 3,
+      prompt: ["火山里有一条火龙！只有会很多字的人才能赢它。", "A fire dragon lives in the volcano! Only someone who knows many words can beat it."],
+      hint: "Answer seven questions right before you lose three hearts." }],
+    done: ["你打败了火龙！你真了不起！", "You beat the fire dragon! You're amazing!"],
+    reward: { xp: 200, incense: 6 } },
+});
 
 // Canned replies when the AI is offline (intent → [zh, en]).
 window.OFFLINE_TALK = {
