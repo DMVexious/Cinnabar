@@ -832,3 +832,23 @@ html:not([data-theme="paper"]) .lw, html:not([data-theme="paper"]) .inv-tile { b
 
 /* AI-made tiles keep their small "AI" badge: the carved inner border above must not turn it into a full-tile block */
 html:not([data-theme="paper"]) .tile.ai-made::before { content: "AI"; inset: auto; top: -7px; left: -6px; border: 0; border-radius: 3px; background: var(--meaning); color: #000; }
+
+/* ---------- HAX MODE (admin) ---------- */
+.hax-btn { font-size: 11px; opacity: .55; padding: 4px 8px; }
+.hax-btn:hover { opacity: 1; }
+.hax-ask { display: inline-flex; gap: 6px; align-items: center; }
+.hax-ask input { width: 110px; padding: 5px 8px; border-radius: 3px; border: 1px solid var(--line); background: rgba(var(--fg-rgb),.06); color: var(--paper); font-family: var(--mono); font-size: 12px; }
+.hax-ask input.bad { border-color: var(--cinnabar); }
+.hax-card { position: relative; width: min(460px, 94vw); padding: 20px; border-radius: 4px; background: linear-gradient(180deg, rgba(34,24,16,.97), rgba(16,11,9,.98)); border: 1px solid rgba(242,193,78,.55); box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+.hax-card h3 { margin: 0 0 4px; font-family: var(--mono); letter-spacing: .14em; color: #e8b94a; }
+.hax-card h3 small { color: var(--muted); letter-spacing: 0; }
+.hax-note { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+.hax-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hax-grid .btn-primary { grid-column: 1 / -1; }
+.hax-grid button { font-size: 12px; text-align: left; }
+.hax-log { min-height: 32px; margin: 12px 0 0; font-size: 12px; color: var(--paper-dim); }
+/* answers (HAX) */
+body.hax-answers .quiz-opt[data-correct] { outline: 2px solid #f2c14e; box-shadow: 0 0 18px rgba(242,193,78,.5); }
+body.hax-answers .lp-ans { margin-top: 4px; font-family: var(--hz); font-size: 18px; color: #f2c14e; }
+.lp-ans { display: none; }
+body.hax-answers .lp-ans { display: block; }

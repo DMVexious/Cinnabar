@@ -156,12 +156,12 @@ const Cards = (() => {
     } else if (view === "quiz") {
       const opts = quizOptions(cur);
       front.innerHTML = `${badge}<div class="card-meaning">${esc(shortGloss(e.g))}</div><div class="card-q">Which ${one} is it?</div>
-        <div class="quiz-opts">${opts.map((o, i) => `<button class="quiz-opt" data-pick="${esc(o)}"><kbd>${i + 1}</kbd><span class="hz" lang="zh-CN">${esc(o)}</span></button>`).join("")}</div>`;
+        <div class="quiz-opts">${opts.map((o, i) => `<button class="quiz-opt" data-pick="${esc(o)}"${o === cur ? ' data-correct="1"' : ""}><kbd>${i + 1}</kbd><span class="hz" lang="zh-CN">${esc(o)}</span></button>`).join("")}</div>`;
     } else if (view === "tone") {
       const { right, opts } = toneOptions(toneSyllables(cur));
       front.dataset.right = right;
       front.innerHTML = `${badge}<div class="card-bigzh hz" lang="zh-CN">${esc(cur)}</div><div class="card-meaning small">${esc(shortGloss(e.g))}</div><div class="card-q">Which reading has the right tones?</div>
-        <div class="quiz-opts tone">${opts.map((o, i) => `<button class="quiz-opt" data-pick="${esc(o)}"><kbd>${i + 1}</kbd><span>${esc(o)}</span></button>`).join("")}</div>`;
+        <div class="quiz-opts tone">${opts.map((o, i) => `<button class="quiz-opt" data-pick="${esc(o)}"${o === right ? ' data-correct="1"' : ""}><kbd>${i + 1}</kbd><span>${esc(o)}</span></button>`).join("")}</div>`;
     } else if (view === "type") {
       front.innerHTML = `${badge}<div class="card-bigzh hz" lang="zh-CN">${esc(cur)}</div><div class="card-q">Type the pinyin. Tones (míng or ming2) earn an Easy.</div>
         <div class="type-row"><input id="type-in" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="pinyin…" aria-label="Pinyin">

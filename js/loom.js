@@ -40,7 +40,7 @@ const Loom = (() => {
     box.innerHTML = `<button class="lp-nav" data-d="-1">‹</button>
       <div class="lp-body">
         <div class="lp-label">CHALLENGE ${ci + 1} / ${S.length} <span class="lp-stars">${"★".repeat(st)}${"☆".repeat(3 - st)}</span></div>
-        <div class="lp-en">“${esc(ch.en)}”</div>
+        <div class="lp-en">“${esc(ch.en)}”</div>${window.Hax?.answers ? `<div class="lp-ans">answer: ${esc(ch.refs[0] || "")}</div>` : ""}
         <div class="lp-need"><span>needs</span>${need}${ok ? "" : `<em>Forge the missing words in 合 Forge to unlock.</em>`}</div>
       </div>
       <div class="lp-side"><button class="btn-ghost small" id="loom-hint">💡 Hint</button></div>
