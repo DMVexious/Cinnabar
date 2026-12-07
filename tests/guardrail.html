@@ -40,6 +40,8 @@
 <script src="../js/ollama.js"></script>
 <script src="../js/modelfit.js"></script>
 <script src="../js/engine.js"></script>
+<script>window.UI = { say() {}, toast() {} };</script>
+<script src="../js/boss.js"></script>
 <script>
 let pass = 0, fail = 0, skip = 0;
 const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -186,6 +188,18 @@ Engine.load(); Engine.reset();
   }));
   t2("every challenge has an answer buildable from glue + its needed words", "0 unbuildable", buildable.map(c => c.en).join(" | ") || 0, buildable.length === 0);
   // journey data
+  // boss battle flow: the number keys answer, Esc / the run-away button ends it, and a stale timer never touches the next fight
+  {
+    const keyOf = (k) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k }));
+    const f1 = Boss.fight({ level: 1, rounds: 3, hearts: 2 });
+    keyOf("1"); const answered = document.querySelectorAll("#boss .boss-opt:disabled").length === 4;   // one key press picked an answer
+    keyOf("Escape"); const fled = await f1;
+    const f2 = Boss.fight({ level: 1, rounds: 3, hearts: 2 });
+    await new Promise(r => setTimeout(r, 1700));                // past the old fight's 1.5 s timer
+    const fresh = document.querySelectorAll("#boss .boss-opt:disabled").length === 0 && document.querySelector("#boss").classList.contains("show");
+    document.querySelector("#boss-flee").click(); const fled2 = await f2;
+    t2("boss fight: number keys answer, Esc flees, and a fled fight leaves no stale timer behind", "answered, fled, fresh", `${answered}, ${fled === false && fled2 === false}, ${fresh}`, answered && fled === false && fled2 === false && fresh);
+  }
   const badNpc = NPCS.flatMap(n => n.quests.filter(q => !QUESTS[q] || QUESTS[q].npc !== n.id));
   t2("every NPC quest exists and points back to its NPC", "0 broken", badNpc.join(",") || 0, badNpc.length === 0);
   const unsolvable = Object.entries(QUESTS).filter(([id, q]) => !q.steps.every(st => {

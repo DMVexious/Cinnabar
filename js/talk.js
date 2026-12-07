@@ -109,7 +109,8 @@ const Talk = (() => {
   async function deliverAsk(qid) {
     const st = QUESTS[qid].steps[qs(qid).step];
     busy = true; await say(st.ask[0], ""); busy = false;     // Chinese only: working out what they want is the exercise
-    const bag = st.bag.map(b => b).sort(() => Math.random() - 0.5);
+    const bag = [...st.bag];
+    for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }   // Fisher-Yates: every order is equally likely
     $("#talk-opts").innerHTML = bag.map(([w, en, e]) => opt(`dpick:${qid}:${w}`, `${e} ${esc(en)}`, "quest")).join("") + opt("back", "↩ Back");
   }
   async function deliverPick(qid, w) {

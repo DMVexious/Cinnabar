@@ -22,7 +22,7 @@ window.Boss = (() => {
   }
 
   function makeQuestion(target, p) {
-    const kinds = ["meaning", "hanzi", "listen"], kind = kinds[Math.floor(Math.random() * kinds.length)];
+    const kinds = window.speechSynthesis ? ["meaning", "hanzi", "listen"] : ["meaning", "hanzi"], kind = kinds[Math.floor(Math.random() * kinds.length)];
     const others = shuffle(p.all.filter(w => w !== target && gloss(w) !== gloss(target))).slice(0, 3);
     if (kind === "hanzi") {   // show the hanzi, pick the meaning
       return { kind, prompt: `<span class="bq-hz hz" lang="zh-CN">${esc(target)}</span><span class="bq-py">${esc(Lexicon.get(target).py)}</span><span class="bq-ask">What does it mean?</span>`,
@@ -42,12 +42,17 @@ window.Boss = (() => {
       const p = pool(level);
       const targets = shuffle(p.picks).slice(0, rounds + hearts);   // spare questions: each miss uses one up
       if (targets.length < rounds) { resolve(false); return; }
-      let hp = rounds, mine = hearts, i = 0, locked = false;
+      let hp = rounds, mine = hearts, i = 0, locked = false, timer = 0, over = false;
       let ov = $("#boss");
       if (!ov) { ov = document.createElement("div"); ov.id = "boss"; ov.className = "overlay"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Boss battle"); document.body.appendChild(ov); }
       const hearts$ = () => "♥".repeat(mine) + `<span class="gone">${"♥".repeat(hearts - mine)}</span>`;
       const bar = () => `<div class="boss-bar"><i style="width:${Math.max(0, hp) / rounds * 100}%"></i></div>`;
-      const finish = (won) => { ov.classList.remove("show"); ov.onclick = null; resolve(won); };
+      // the number keys pick an answer, Esc runs away; every exit stops the pending timer and the key listener
+      const onKey = (e) => {
+        if (e.key === "Escape") return finish(false);
+        if (/^[1-4]$/.test(e.key) && !locked) ov.querySelectorAll(".boss-opt")[+e.key - 1]?.click();
+      };
+      const finish = (won) => { over = true; clearTimeout(timer); document.removeEventListener("keydown", onKey); ov.classList.remove("show"); ov.onclick = null; resolve(won); };
       function render(msg = "") {
         const q = makeQuestion(targets[i], p);
         ov.innerHTML = `<div class="boss-card">
@@ -59,7 +64,7 @@ window.Boss = (() => {
           <div class="boss-opts">${q.options.map((o, k) => `<button class="boss-opt" data-k="${esc(o.key)}"><kbd>${k + 1}</kbd>${o.label}</button>`).join("")}</div>
           <div class="boss-msg" id="boss-msg">${msg}</div></div>`;
         locked = false;
-        if (q.say) { setTimeout(() => UI.say(q.say), 250); const b = $("#bq-say"); if (b) b.onclick = () => UI.say(q.say); }
+        if (q.say) { setTimeout(() => !over && UI.say(q.say), 250); const b = $("#bq-say"); if (b) b.onclick = () => UI.say(q.say); }
         ov.onclick = (e) => {
           if (e.target.closest("#boss-flee")) return finish(false);
           const b = e.target.closest(".boss-opt"); if (!b || locked) return;
@@ -70,7 +75,8 @@ window.Boss = (() => {
           else { mine--; b.classList.add("wrong"); try { Sfx.fizzle(); } catch {} }
           const w = targets[i];
           $("#boss-msg").innerHTML = right ? `✓ <b class="hz">${esc(w)}</b> ${esc(Lexicon.get(w).py)}: ${esc(gloss(w))}` : `✗ It was <b class="hz">${esc(w)}</b> ${esc(Lexicon.get(w).py)}: ${esc(gloss(w))}`;
-          setTimeout(() => {
+          timer = setTimeout(() => {
+            if (over) return;
             i++;
             if (hp <= 0) return end(true);
             if (mine <= 0 || i >= targets.length) return end(false);
@@ -87,6 +93,7 @@ window.Boss = (() => {
         ov.onclick = (e) => { if (e.target.id === "boss-done") finish(won); };
         try { won ? Sfx.levelUp() : Sfx.fizzle(); } catch {}
       }
+      document.addEventListener("keydown", onKey);
       ov.classList.add("show");
       render();
     });
