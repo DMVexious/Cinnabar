@@ -517,7 +517,8 @@
     let html = "";
     if (ex) {
       const seg = glossSegments(ex[0]);
-      const gloss = seg.map(s => { const e = Lexicon.get(s); return e ? `<span class="gl${s === w ? " me" : ""}"><b class="hz">${esc(s)}</b><i>${esc(e.py)}</i><small>${esc(shortGloss(e.g))}</small></span>` : ""; }).join("");
+      const han = ex[0].replace(/[^㐀-鿿]/g, ""); let pos = 0;
+      const gloss = seg.map(s => { const e = Lexicon.get(s), at = pos; pos += s.length; const py = s.length === 1 ? (Lexicon.pyAt(han, at) || e?.py) : e?.py; return e ? `<span class="gl${s === w ? " me" : ""}"><b class="hz">${esc(s)}</b><i>${esc(py)}</i><small>${esc(shortGloss(e.g))}</small></span>` : ""; }).join("");
       html += `<div class="cx-sent hz" lang="zh-CN" data-say="${esc(ex[0])}">${esc(ex[0])}</div><div class="cx-tr">${esc(ex[1])}</div><div class="cx-gloss">${gloss}</div>`;
     }
     if (tip) html += `<p class="cx-tip">💡 ${esc(tip)}</p>`;
@@ -529,6 +530,7 @@
     $("#cx-word").textContent = w;
     $("#cx-py").textContent = e?.py || "";
     $("#cx-mean").textContent = e?.g || "(not in dictionary)";
+    $("#cx-alt").innerHTML = (e?.alts || []).map(([py, m]) => `<span class="alt-py"><b>${esc(py)}</b> ${esc(m)}</span>`).join("");
     const rr = $("#cx-rarity"); rr.textContent = Lexicon.RARITY_LABEL[rar]; rr.style.color = RCOL[rar];
     const h = Lexicon.hsk(w); $("#cx-hsk").textContent = h ? `HSK ${h > 6 ? "7-9" : h}` : "beyond HSK";
     const L = LINK[d.type] || LINK.START;

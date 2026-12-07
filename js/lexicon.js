@@ -6,6 +6,19 @@ const Lexicon = (() => {
     if (w) map.set(w, { py, g });
   }
   window.LEXICON_RAW = null; // free the big string
+  // common characters with several readings: the most common reading first, the others kept as `alts`
+  for (const [ch, fx] of Object.entries(window.PINYIN_FIX || {})) {
+    const old = map.get(ch);
+    map.set(ch, { py: fx.py, g: fx.g, alts: fx.alts || [], was: old });
+  }
+  /** Reading of the single character at `i` in `text`, judged from the characters around it (falls back to the main reading). */
+  function pyAt(text, i) {
+    const ch = text[i], e = map.get(ch);
+    if (!e) return "";
+    const p = text[i - 1] || "", n = text[i + 1] || "", p2 = text[i - 2] || "";
+    for (const [c, test, py] of window.PINYIN_RULES || []) if (c === ch) { try { if (test(p, n, p2)) return py; } catch {} }
+    return e.py;
+  }
 
   const HAN = /^[㐀-鿿\u{20000}-\u{2ffff}]+$/u;
   const RARITIES = ["common", "uncommon", "rare", "epic", "legendary"];
@@ -81,5 +94,5 @@ const Lexicon = (() => {
   }
 
   const clean = (w) => !!map.get(w) && !BAD_WORD.test(map.get(w).g);
-  return { byMeaning, clean, get, has, isHan, rarity, rarityIndex, RARITIES, RARITY_LABEL, matches, stripTones, hsk, containing, size: () => map.size };
+  return { byMeaning, clean, pyAt, get, has, isHan, rarity, rarityIndex, RARITIES, RARITY_LABEL, matches, stripTones, hsk, containing, size: () => map.size };
 })();

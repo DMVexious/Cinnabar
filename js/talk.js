@@ -56,7 +56,7 @@ const Talk = (() => {
         let w = null;
         for (let n = Math.min(6, run.length - i); n >= 1; n--) if (Lexicon.has(run.substr(i, n))) { w = run.substr(i, n); break; }
         if (!w) w = run[i];
-        out.push(" " + (Lexicon.get(w)?.py || w)); i += w.length;
+        out.push(" " + (w.length === 1 ? (Lexicon.pyAt(run, i) || w) : (Lexicon.get(w)?.py || w))); i += w.length;
       }
     }
     return out.join("").replace(/\s+([,.!?”"])/g, "$1").replace(/([“"])\s+/g, "$1").trim();
