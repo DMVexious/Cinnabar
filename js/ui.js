@@ -227,6 +227,7 @@
       const why = {
         offline: "No recipe for this pair. Connect an AI (☰ Menu → AI) to let it forge freely.",
         inert: `<b>${esc(A.item)}</b> + <b>${esc(B.item)}</b> is inert. Nothing real comes of it.`,
+        none: `<b>${esc(A.item)}</b> + <b>${esc(B.item)}</b> make nothing that fits. Try another pair.`,
         not_a_word: "The AI invented a fake word, and the guardrail rejected it.",
         timeout: "The AI took too long. Try again.",
         network: "Lost contact with the AI.",

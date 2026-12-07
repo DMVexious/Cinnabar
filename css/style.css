@@ -829,3 +829,6 @@ html:not([data-theme="paper"]) .lw, html:not([data-theme="paper"]) .inv-tile { b
 .cx-altpy { display: flex; flex-direction: column; gap: 2px; margin: -2px 0 6px; }
 .alt-py { font-size: 12px; color: var(--muted); }
 .alt-py b { font-family: var(--mono); font-weight: 500; color: var(--paper-dim); margin-right: 4px; }
+
+/* AI-made tiles keep their small "AI" badge: the carved inner border above must not turn it into a full-tile block */
+html:not([data-theme="paper"]) .tile.ai-made::before { content: "AI"; inset: auto; top: -7px; left: -6px; border: 0; border-radius: 3px; background: var(--meaning); color: #000; }

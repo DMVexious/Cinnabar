@@ -34,6 +34,7 @@ const Guardrail = (() => {
     }
     if (!obj || typeof obj !== "object") return { ok: false, reason: "malformed", detail: "response was not JSON" };
     let r = typeof obj.result === "string" ? obj.result : "";
+    if (/^\s*(none|null|no|无|没有)\s*$/i.test(r) || obj.result === null) return { ok: false, reason: "none", detail: "the AI found no word that fits this pair" };
     r = r.normalize("NFKC").replace(/[\s"'“”‘’「」『』《》()（）。，、！？!?.,:;：；\-·]/g, "");
     if (!r) return { ok: false, reason: "empty", detail: "no result given" };
     if (!Lexicon.isHan(r)) return { ok: false, reason: "non_cjk", detail: `"${r}" is not Chinese characters` };
@@ -232,6 +233,7 @@ Rules:
 - The result MUST be a real word found in a standard Chinese dictionary. Never invent words.
 - Do NOT just glue A and B together unless that exact compound is a common word.
 - Prefer a candidate from the provided dictionary shortlist when one fits; otherwise choose another real common word linked by meaning.
+- If no real word fits both items well, do NOT force one: reply {"result":"none"}. A pair with no good result should simply do nothing.
 - explanation: one short English sentence (max 20 words).
 Reply with the JSON object only. Do not explain or reason step by step.`;
 
@@ -456,6 +458,7 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
       const v = Guardrail.example(raw, word);
       if (v.ok) return { ...v, attempts: attempt + 1 };
       last = v;
+      if (v.reason === "none") break;   // it declined: leave the pair alone
       messages.push({ role: "assistant", content: String(raw).slice(0, 300) }, { role: "user", content: `Rejected: ${v.detail}. Try again with a simple sentence that contains ${word}.` });
     }
     return last;
