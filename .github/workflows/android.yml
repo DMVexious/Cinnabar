@@ -1,11 +1,12 @@
 name: Build Android APK
 # Builds the Android app from the current code and publishes it as the "latest-apk" release.
+# Runs on every push to main or commercial/visual-style (the commercial branch publishes to its own "commercial-apk" release, so main's APK is never overwritten)
 # Runs on every push to main (so every website update also gets a new APK) and from the Actions tab.
 # Players download it from: https://github.com/DMVexious/Cinnabar/releases/download/latest-apk/cinnabar-debug.apk
 # No API key is baked in: players add their own in the app.
 on:
   push:
-    branches: [main]
+    branches: [main, commercial/visual-style]
   workflow_dispatch:
 permissions:
   contents: write
@@ -39,6 +40,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view latest-apk >/dev/null 2>&1 || gh release create latest-apk --prerelease --title "Latest Android APK" --notes "Rebuilt automatically from main."
-          gh release edit latest-apk --notes "Built from commit ${GITHUB_SHA} on $(date -u +%Y-%m-%d)."
-          gh release upload latest-apk cinnabar-debug.apk --clobber
+          TAG=latest-apk; [ "${GITHUB_REF_NAME}" = "main" ] || TAG=commercial-apk
+          gh release view $TAG >/dev/null 2>&1 || gh release create $TAG --prerelease --title "Android APK ($GITHUB_REF_NAME)" --notes "Rebuilt automatically from $GITHUB_REF_NAME."
+          gh release edit $TAG --notes "Built from $GITHUB_REF_NAME, commit ${GITHUB_SHA} on $(date -u +%Y-%m-%d)."
+          gh release upload $TAG cinnabar-debug.apk --clobber
