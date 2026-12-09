@@ -127,7 +127,7 @@ const Talk = (() => {
   async function bossFight(qid) {
     const st = QUESTS[qid].steps[qs(qid).step];
     box.classList.add("dim");
-    const won = await Boss.fight({ zh: st.glyph, name: st.name, en: st.en, level: st.level, rounds: st.rounds, hearts: st.hearts });
+    const won = await Boss.fight({ npc, title: `Duel: ${st.en}`, level: st.level, rounds: st.rounds, hearts: st.hearts });
     box.classList.remove("dim");
     if (won) return advance(qid);
     busy = true; await say("再来！先多学一些字吧。", "Come again! Learn a few more words first."); busy = false;

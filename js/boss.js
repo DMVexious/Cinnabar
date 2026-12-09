@@ -38,8 +38,12 @@ window.Boss = (() => {
   }
 
   const hpTone = (f) => f > .5 ? "hp-g" : f > .2 ? "hp-y" : "hp-r";
-  function fight(cfg) {
-    const { zh = "兽", name = "Boss", en = "", level = 1, rounds = 5, hearts = 3 } = cfg;
+  async function fight(cfg) {
+    if (!Avatar.get().chosen) await Avatar.pick();
+    const { level = 1, rounds = 5, hearts = 3 } = cfg;
+    // the opponent is a village NPC (cfg.npc); without one it falls back to cfg.zh/name/en
+    const f = cfg.npc ? Avatar.foe(cfg.npc) : { glyph: cfg.zh || "兽", name: cfg.name || "Boss", en: cfg.en || "", color: "#ff6a4d" };
+    const zh = f.glyph, name = f.name, en = cfg.title || f.en, me = Avatar.get();
     return new Promise((resolve) => {
       const p = pool(level);
       if (cfg.words) p.picks = [...shuffle(cfg.words.filter(usable)), ...p.picks.filter(w => !cfg.words.includes(w))];   // review fights: the words you missed come first
@@ -68,13 +72,13 @@ window.Boss = (() => {
           <div class="bt-arena">
             <div class="bt-sky"></div><div class="bt-floor"></div>
             <div class="bt-plate bt-foe-plate"><div class="bt-name"><span class="hz">${esc(zh)}</span> ${esc(name)} <em>Lv${esc(level)}</em></div>${bar(1)}<div class="bt-sub">${esc(en)}</div></div>
-            <div class="bt-spot bt-foe-spot"><div class="bt-shadow"></div><div class="bt-seal"></div><div class="bt-sprite bt-foe hz" id="bt-foe" lang="zh-CN">${esc(zh)}</div></div>
-            <div class="bt-spot bt-me-spot"><div class="bt-shadow"></div><div class="bt-sprite bt-me hz" id="bt-me" lang="zh-CN">炉</div></div>
-            <div class="bt-plate bt-me-plate"><div class="bt-name"><span class="hz">炉</span> You</div>${bar(1)}<div class="bt-sub" id="bt-me-hp">${mine}/${hearts}</div></div>
+            <div class="bt-spot bt-foe-spot"><div class="bt-shadow"></div><div class="bt-seal"></div><div class="bt-sprite bt-foe hz" id="bt-foe" style="--fc:${f.color}" lang="zh-CN">${esc(zh)}</div></div>
+            <div class="bt-spot bt-me-spot"><div class="bt-shadow"></div><div class="bt-sprite bt-me hz" id="bt-me" style="--mc:${me.color}" lang="zh-CN">${esc(me.glyph)}</div></div>
+            <div class="bt-plate bt-me-plate"><div class="bt-name"><span class="hz">${esc(me.glyph)}</span> ${esc(me.name)}</div>${bar(1)}<div class="bt-sub" id="bt-me-hp">${mine}/${hearts}</div></div>
           </div>
           <div class="bt-ui"><div class="bt-text in" id="bt-text"></div><div class="bt-moves" id="bt-moves"></div></div></div>`;
         const foe = $("#bt-foe"); foe.classList.add("enter");
-        say(`A wild <b class="hz">${esc(zh)}</b> <b>${esc(name)}</b> appeared!`);
+        say(`<b class="hz">${esc(zh)}</b> <b>${esc(name)}</b> challenges you to a duel!`);
         later(() => { foe.classList.remove("enter"); ask(); }, 1500);
       }
       function ask() {
@@ -91,7 +95,7 @@ window.Boss = (() => {
       function strike(b, ok, q) {
         const w = targets[i], info = `<b class="hz">${esc(w)}</b> ${esc(Lexicon.get(w).py)}: ${esc(gloss(w))}`;
         ov.querySelectorAll(".bt-move").forEach(x => { x.disabled = true; if (x.dataset.k === q.answer) x.classList.add("right"); });
-        say(`炉 used <b>${esc(b.querySelector("span").textContent.trim().slice(0, 40))}</b>!`);
+        say(`${esc(me.name)} used <b>${esc(b.querySelector("span").textContent.trim().slice(0, 40))}</b>!`);
         if (ok) {
           b.classList.add("right"); right++; streak++; best = Math.max(best, streak); hp--;
           later(() => { fx("#bt-foe", "hit"); fx("#bt", "shake", 380); burst("#bt-foe-spot", "#f2c14e"); setBar(".bt-foe-plate .bt-hp-track i", hp / rounds);
@@ -112,7 +116,7 @@ window.Boss = (() => {
       }
       function end(won) {
         locked = true;
-        say(won ? `<b class="hz">${esc(zh)}</b> ${esc(name)} fainted!` : `You have no HP left… <b>${esc(name)}</b> still stands.`);
+        say(won ? `<b class="hz">${esc(zh)}</b> ${esc(name)} yields. You win the duel!` : `You have no HP left… <b>${esc(name)}</b> wins this round.`);
         $("#bt-moves").innerHTML = "";
         fx(won ? "#bt-foe" : "#bt-me", "faint", 1e7);
         try { won ? Sfx.levelUp() : Sfx.fizzle(); } catch {}
