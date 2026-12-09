@@ -194,9 +194,9 @@ const Ollama = (() => {
   // The plugin exists only inside the Android app. Looked up lazily so tests can mock window.Capacitor.
   const plugin = () => (window.Capacitor?.isNativePlatform?.() && window.Capacitor?.Plugins?.LocalLlm) || null;
   // key: your secret, kept only in this browser/app (localStorage). It is never put in a save file.
-  let cfg = { provider: "ollama", urls: {}, models: {}, key: "" };
+  let cfg = { provider: "shared", urls: {}, models: {}, key: "" };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || "{}")); } catch {}
-  if (!PRESETS[cfg.provider] || (cfg.provider === "device" && !plugin())) cfg.provider = "ollama";
+  if (!PRESETS[cfg.provider] || (cfg.provider === "device" && !plugin())) cfg.provider = "shared";
   try { const old = localStorage.getItem("hf.model"); if (old && !cfg.models.ollama) cfg.models.ollama = old; } catch {}   // older saves
   const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch {} };
   const hosted = () => PRESETS[cfg.provider].hosted;
