@@ -263,9 +263,17 @@ const Engine = (() => {
     const k = key(a, b);
     const recipe = (window.RECIPES[k] || []).map(([r, c]) => ({ r, type: TYPE_FROM_CODE[c] }));
     const cached = (S.aiCache[k] || []).filter(x => x.r);
-    const options = [...recipe, ...cached.map(x => ({ r: x.r, type: x.type, why: x.why, ai: true }))];
-    const total = options.length;
+    let options = [...recipe, ...cached.map(x => ({ r: x.r, type: x.type, why: x.why, ai: true }))];
     let pick = options.find(o => !has(o.r));
+    // Locked pairs: if anyone already settled this pair on the website, use that exact answer instead of asking the AI again.
+    if (!pick && !options.length && !(S.aiCache[k] || []).length) {
+      const g = await Ollama.lockGet(k);
+      if (g && Lexicon.has(g.r)) {
+        (S.aiCache[k] = S.aiCache[k] || []).push({ r: g.r, type: g.type, why: g.why });
+        options = [{ r: g.r, type: g.type, why: g.why, ai: true }]; pick = options.find(o => !has(o.r));
+      }
+    }
+    const total = options.length;
     // Every result of this pair is owned, but maybe not via THIS pair: that's a new path.
     if (!pick) { const alt = options.find(o => !routeKnown(o.r, k)); if (alt) return newRoute(a, b, alt, { secrets: total, found: total }); }
 
@@ -278,6 +286,7 @@ const Engine = (() => {
         S.stats.aiAccepted++;
         const entry = { r: res.result, type: res.link, why: res.why };
         (S.aiCache[k] = S.aiCache[k] || []).push(entry);
+        Ollama.lockPut(k, entry);
         pick = { ...entry, ai: true, corrected: res.corrected, claimed: res.claimed };
       } else {
         if (!["timeout", "network", "offline"].includes(res.reason)) (S.aiCache[k] = S.aiCache[k] || []).push({ inert: true, reason: res.reason });
