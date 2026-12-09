@@ -1,8 +1,8 @@
 name: Build Android APK
-# Builds the Android app from the current code and publishes it as the "latest-apk" release.
+# Builds the Android app from the current code and publishes it as the "latest-apk" release (main) or the "commercial-apk" release (commercial/visual-style).
 # Runs on every push to main or commercial/visual-style (the commercial branch publishes to its own "commercial-apk" release, so main's APK is never overwritten)
 # Runs on every push to main (so every website update also gets a new APK) and from the Actions tab.
-# Players download it from: https://github.com/DMVexious/Cinnabar/releases/download/latest-apk/cinnabar-debug.apk
+# Players download it from: .../releases/download/latest-apk/cinnabar-debug.apk (main) or .../commercial-apk/... (commercial); the commercial app talks to cinnabar-2.vercel.app
 # No API key is baked in: players add their own in the app.
 on:
   push:
