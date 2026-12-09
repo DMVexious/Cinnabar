@@ -4,6 +4,7 @@
   "buildCommand": null,
   "outputDirectory": ".",
   "cleanUrls": false,
+  "functions": { "api/shared/recipe.js": { "includeFiles": "api/shared/words.txt" } },
   "headers": [
     {
       "source": "/data/strokes/(.*)",
