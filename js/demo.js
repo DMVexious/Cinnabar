@@ -36,7 +36,10 @@
   };
   const boss = (cfg) => { $("#demo-panel").classList.remove("open"); return Boss.fight(cfg); };
   const ACTIONS = [
-    ["Boss fight (quick)", () => boss({ npc: window.NPCS.find(n => n.id === "merchant"), title: "Demo duel", level: 3, rounds: 5, hearts: 3 })],
+    ["Duel: Iron Bull (fragile ego)", () => boss({ boss: "bull", title: "Demo duel", level: 3, rounds: 4, hearts: 3 })],
+    ["Duel: Madam Liu (seduce her)", () => boss({ boss: "madam", level: 3, rounds: 4, hearts: 3 })],
+    ["Duel: Boss Qian (bribe him)", () => boss({ boss: "merchant", level: 3, rounds: 4, hearts: 3 })],
+    ["Duel: Teacher Wang (timed)", () => boss({ boss: "teacher", level: 3, rounds: 4, hearts: 3 })],
     ["Review boss (your missed words)", () => {
       for (const w of Engine.all().filter(w => window.HSK_LEVEL[w]).slice(0, 8)) if (!(Engine.cardOf(w)?.wrong > 0)) Engine.review(w, 0);
       S.adv.review = null; $("#demo-panel").classList.remove("open"); return Daily.review();

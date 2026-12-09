@@ -10,7 +10,7 @@ window.Daily = (() => {
     if (done()) return UI.toast("✓ You already won today's challenge. Come back tomorrow!", "gold");
     $("#btn-close-menu")?.click();
     const level = Math.min(Math.max(Engine.levelCap(), 1), 3);
-    const won = await Boss.fight({ npc: window.NPCS[new Date().getDate() % window.NPCS.length], title: "Daily challenge", level, rounds: 5, hearts: 3 });
+    const won = await Boss.fight({ boss: Object.keys(Fighters.BOSSES)[new Date().getDate() % 4], title: "Daily challenge", level, rounds: 5, hearts: 3 });
     if (!won) return UI.toast("Not today's win. You can try again!", "gold");
     const day = Engine.touchStreak(), adv = Engine.state.adv;
     adv.daily = dayKey(); adv.incense += 2;
@@ -27,7 +27,7 @@ window.Daily = (() => {
     const words = missed();
     if (words.length < 5) return UI.toast("Miss a few flashcards first. The review boss is built from the words you got wrong.", "gold");
     $("#btn-close-menu")?.click();
-    const won = await Boss.fight({ npc: window.NPCS.find(n => n.id === "teacher"), title: "Review: your tricky words", level: 6, rounds: 5, hearts: 3, words });
+    const won = await Boss.fight({ boss: "teacher", title: "Review: your tricky words", level: 6, rounds: 5, hearts: 3, words });
     if (!won) return UI.toast("Not this time. Those words are still waiting for you.", "gold");
     const adv = Engine.state.adv;
     if (adv.review === dayKey()) return UI.toast("✓ Review boss beaten (today's reward already paid)", "gold");
