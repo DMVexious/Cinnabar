@@ -1026,3 +1026,14 @@ body.hax-answers .lp-ans { display: block; }
 @media (max-width: 760px) { .reveal-card { padding: 24px 22px; } }
 
 #btn-demo { display: inline-block; text-decoration: none; }
+
+/* demo presenter panel (restored) */
+#demo-panel { position: fixed; left: 10px; bottom: 74px; z-index: 85; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+#demo-toggle { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(242,193,78,.4); background: rgba(var(--bg-rgb),.85); color: var(--gold); font-size: 16px; opacity: .6; cursor: pointer; }
+#demo-toggle:hover, #demo-panel.open #demo-toggle { opacity: 1; }
+#demo-list { display: none; flex-direction: column; gap: 4px; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: rgba(var(--bg-rgb),.95); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+#demo-panel.open #demo-list { display: flex; }
+#demo-list button { text-align: left; background: rgba(var(--fg-rgb),.05); border: 1px solid var(--line); color: var(--paper); font-size: 12px; padding: 7px 12px; border-radius: 6px; cursor: pointer; font-family: var(--ui); }
+#demo-list button:hover { border-color: var(--gold); }
+@media (max-width: 760px) { #demo-panel { bottom: 84px; } }
+.book-tabs button.locked { opacity: .45; }
