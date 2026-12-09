@@ -204,9 +204,11 @@ const Ollama = (() => {
   const authHeaders = () => (cfg.key && !keyless() ? { Authorization: `Bearer ${cfg.key}` } : {});
   // the Android app has no web address of its own, so the shared AI is reached on the website
   const SHARED_ORIGIN = "https://cinnabar-snowy.vercel.app";
+  // no /api on the app, on file:// or on a local dev server, so those reach the shared AI on the website
+  const offSite = () => !!window.Capacitor?.isNativePlatform?.() || /^(|localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const baseUrl = () => {
     const u = String(cfg.urls[cfg.provider] || PRESETS[cfg.provider].url).trim().replace(/\/+$/, "");
-    return PRESETS[cfg.provider].shared && window.Capacitor?.isNativePlatform?.() ? SHARED_ORIGIN + u : u;
+    return PRESETS[cfg.provider].shared && offSite() ? SHARED_ORIGIN + u : u;
   };
 
   let online = false, models = [], model = null, lastError = "", lastProbe = 0;
@@ -572,7 +574,7 @@ ${NOTHINK}`;
 
   // ---- shared recipe lock: the first accepted AI answer for a pair is stored on the website, so every player gets the same
   // result and the AI is not asked again. Best effort: if the website has no store (or is unreachable) the game just uses its local cache.
-  const lockUrl = () => (window.Capacitor?.isNativePlatform?.() ? SHARED_ORIGIN : "") + "/api/shared/recipe";
+  const lockUrl = () => (offSite() ? SHARED_ORIGIN : "") + "/api/shared/recipe";
   async function lockGet(k) {
     try {
       const r = await timed(`${lockUrl()}?k=${encodeURIComponent(k)}`, {}, 2500);
