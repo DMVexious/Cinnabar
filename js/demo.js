@@ -36,7 +36,7 @@
   };
   const boss = (cfg) => { $("#demo-panel").classList.remove("open"); return Boss.fight(cfg); };
   const ACTIONS = [
-    ["Boss fight (quick)", () => boss({ zh: "炉", name: "演示 Boss", en: "Demo boss", level: 2, rounds: 3, hearts: 3 })],
+    ["Boss fight (quick)", () => boss({ zh: "龙", name: "Forge Dragon", en: "Demo boss", level: 3, rounds: 5, hearts: 3 })],
     ["Review boss (your missed words)", () => {
       for (const w of Engine.all().filter(w => window.HSK_LEVEL[w]).slice(0, 8)) if (!(Engine.cardOf(w)?.wrong > 0)) Engine.review(w, 0);
       S.adv.review = null; $("#demo-panel").classList.remove("open"); return Daily.review();
