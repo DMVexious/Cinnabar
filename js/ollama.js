@@ -575,8 +575,23 @@ ${NOTHINK}`;
     return { ...last, attempts: 3 };
   }
 
+  // ---- shared recipe lock: the first accepted AI answer for a pair is stored on the website, so every player gets the same
+  // result and the AI is not asked again. Best effort: if the website has no store (or is unreachable) the game just uses its local cache.
+  const lockUrl = () => (window.Capacitor?.isNativePlatform?.() ? SHARED_ORIGIN : "") + "/api/shared/recipe";
+  async function lockGet(k) {
+    try {
+      const r = await timed(`${lockUrl()}?k=${encodeURIComponent(k)}`, {}, 2500);
+      if (!r.ok) return null;
+      const j = await r.json();
+      return j && typeof j.r === "string" ? j : null;
+    } catch { return null; }
+  }
+  function lockPut(k, e) {
+    timed(lockUrl(), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k, r: e.r, type: e.type, why: e.why }) }, 4000).catch(() => {});
+  }
+
   return {
-    probe, warm, fuse, judge, example, npcTalk, persuade, chooseWord, teach, suggestWords,
+    probe, warm, fuse, lockGet, lockPut, judge, example, npcTalk, persuade, chooseWord, teach, suggestWords,
     get online() { return online; }, get models() { return models; },
     get model() { return model; },
     setModel(m) { model = m; cfg.models[cfg.provider] = m; saveCfg(); },
