@@ -1021,3 +1021,6 @@ body.hax-answers .lp-ans { display: block; }
 .av-s { padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(var(--fg-rgb),.2); background: rgba(var(--fg-rgb),.05); color: var(--paper); font: 600 12px var(--ui); text-transform: capitalize; cursor: pointer; }
 .av-c { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(0,0,0,.4); cursor: pointer; }
 .av-s.on, .av-c.on { border-color: #fff; box-shadow: 0 0 12px rgba(255,255,255,.5); }
+
+.reveal-card { padding: 30px 40px 28px; }   /* breathing room between the content and the gold border */
+@media (max-width: 760px) { .reveal-card { padding: 24px 22px; } }
