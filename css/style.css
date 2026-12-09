@@ -1024,3 +1024,5 @@ body.hax-answers .lp-ans { display: block; }
 
 .reveal-card { padding: 30px 40px 28px; }   /* breathing room between the content and the gold border */
 @media (max-width: 760px) { .reveal-card { padding: 24px 22px; } }
+
+#btn-demo { display: inline-block; text-decoration: none; }
