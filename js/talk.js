@@ -247,7 +247,7 @@ const Talk = (() => {
   }
   async function startChapter(n) {
     const c = window.CHAPTERS[n - 1];
-    adv().chapter = n; adv().incense += c.incense; Engine.save();
+    adv().chapter = n; adv().incense += c.incense; Engine.forgeInertReset(); Engine.save();
     Engine.refreshQuest(); // opens this chapter's HSK level on the quest track
     const roots = Engine.grantRoots([...c.roots], (npc && npc.name) || "阿福", n);
     Sfx.levelUp(); Vfx.flash("#f2c14e", 0.3); Vfx.glyphRain(roots.slice(0, 40), 40); UI.shake("m");

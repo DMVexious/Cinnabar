@@ -34,13 +34,17 @@ window.Boss = (() => {
   // Words for the fight: only words you have learned, up to the boss's HSK level. A boss you are not ready for says so.
   // (The demo save tops up from the HSK list so every duel can be shown.)
   const NEED = 6;
+  // Higher bosses ask harder words: words at the boss's own level come up most, easier ones less. Weighted shuffle (Efraimidis-Spirakis).
+  const hskOf = (w) => window.HSK_LEVEL[w] || 9;
+  const weight = (w, level) => { const d = level - hskOf(w); return d <= 0 ? 5 : d === 1 ? 2 : .6; };
+  const weighted = (list, level) => list.map(w => [Math.random() ** (1 / weight(w, level)), w]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
   function pool(level) {
     const all = Object.keys(window.HSK_LEVEL).filter(w => window.HSK_LEVEL[w] <= level && usable(w));
-    const own = shuffle(all.filter(w => Engine.has(w)));
-    const picks = own.length >= NEED || !window.HF_DEMO ? own : [...own, ...shuffle(all.filter(w => !Engine.has(w))).slice(0, 12)];
-    return { own, all, picks };
+    const own = all.filter(w => Engine.has(w));
+    const ready = own.filter(w => hskOf(w) >= Math.max(1, level - 1));   // a level-3 boss needs words from HSK 2-3, not just HSK 1
+    const demoTop = window.HF_DEMO && ready.length < NEED ? shuffle(all.filter(w => !Engine.has(w) && hskOf(w) >= Math.max(1, level - 1))).slice(0, 12) : [];
+    return { level, own, ready, all, picks: weighted([...own, ...demoTop], level) };
   }
-
   // pinyin with tone marks <-> base + tone, so wrong answers can be the same syllables with other tones
   const MARKS = { a: "āáǎà", e: "ēéěè", i: "īíǐì", o: "ōóǒò", u: "ūúǔù", "ü": "ǖǘǚǜ" }, UNMARK = {};
   for (const [b, str] of Object.entries(MARKS)) [...str].forEach((c, i) => { UNMARK[c] = [b, i + 1]; });
@@ -66,9 +70,14 @@ window.Boss = (() => {
     const kinds = ["meaning", "hanzi", "reading"];
     if (tones) kinds.push("tones");
     if (voice) { kinds.push("listen"); if (tones) kinds.push("listenTone"); }
-    const pick = kinds.filter(k => k !== lastKind), kind = lastKind = pick[Math.floor(Math.random() * pick.length)];
+    const L = p.level || 1, W = { meaning: Math.max(.5, 3 - (L - 1) * .6), hanzi: Math.max(.5, 3 - (L - 1) * .6), reading: 2, tones: 1 + (L - 1) * 1.3, listen: 1 + (L - 1) * .6, listenTone: .5 + (L - 1) * 1.3 };
+    const pool2 = kinds.filter(k => k !== lastKind), total = pool2.reduce((t, k) => t + W[k], 0);
+    let r = Math.random() * total, kind = pool2[pool2.length - 1];
+    for (const k of pool2) { r -= W[k]; if (r <= 0) { kind = k; break; } }
+    lastKind = kind;
     const same = p.all.filter(w => w !== target && gloss(w) !== gloss(target));
-    const near = same.filter(w => w.length === target.length);   // look-alike answers: same length first
+    const close = L >= 2 ? same.filter(w => w.length === target.length && Math.abs(hskOf(w) - hskOf(target)) <= 1) : [];   // higher bosses: look-alikes of the same length and level
+    const near = close.length >= 3 ? close : same.filter(w => w.length === target.length);   // otherwise same length first
     const others = shuffle([...shuffle(near).slice(0, 6), ...shuffle(same).slice(0, 6)]).filter((w, i, a) => a.indexOf(w) === i).slice(0, 3);
     const hz = (w) => `<span class="hz" lang="zh-CN">${esc(w)}</span>`, opts = (f) => shuffle([target, ...others]).map(w => ({ key: w, label: f(w) }));
     const hint = `<button class="bq-hint" id="bq-hint">No sound? Show the pinyin</button><span class="bq-py" id="bq-pyhint" hidden>${esc(e.py)}</span>`;
@@ -150,8 +159,9 @@ window.Boss = (() => {
     return new Promise((resolve) => {
       const p = pool(level);
       if (cfg.words) p.picks = [...shuffle(cfg.words.filter(usable)), ...p.picks.filter(w => !cfg.words.includes(w))];   // review fights: the words you missed come first
-      let targets = shuffle(p.picks);
-      if (targets.length < NEED) { UI.toast(`<b>Not ready yet.</b> ${B.en || "This fight"} asks for HSK ${level} words you have learned: you know ${p.own.length}, it needs ${NEED}. Forge and study more first.`, "red"); resolve(false); return; }
+      let targets = [...p.picks];
+      const lo = Math.max(1, level - 1), enough = window.HF_DEMO || cfg.words ? targets.length >= NEED : p.ready.length >= NEED;
+      if (!enough) { UI.toast(`<b>Not ready yet.</b> ${B.en || "This fight"} asks for HSK ${lo === level ? level : lo + "-" + level} words you have learned: you know ${p.ready.length}, it needs ${NEED}. Forge and study more first.`, "red"); resolve(false); return; }
       const max = rounds * 2, dir = B.dir, adv = Engine.state.adv;
       const st = { rage: 0, shield: 0, puffed: 0, taste: "poem" };
       const R = B.rules || null;   // creatures bring their own rules (init, turn, react, wrong, chips, sync, phase, attack)
@@ -308,7 +318,7 @@ window.Boss = (() => {
 
       // ---- one turn ----
       function question() {
-        if (qi >= targets.length) { targets = shuffle(p.picks); qi = 0; }
+        if (qi >= targets.length) { targets = pool(level).picks; qi = 0; }
         return makeQuestion(targets[qi++], p);
       }
       async function answerPhase(q) {
@@ -416,5 +426,5 @@ window.Boss = (() => {
       }
     });
   }
-  return { fight };
+  return { fight, pool, makeQuestion };   // pool and makeQuestion are exposed for tests
 })();

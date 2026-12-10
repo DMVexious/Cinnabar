@@ -232,7 +232,9 @@
       A.el.classList.add("shake"); B.el.classList.add("shake");
       setTimeout(() => { A.el.classList.remove("shake"); B.el.classList.remove("shake"); }, 450);
       A.x = mx - 50; B.x = mx + 50; place(A); place(B);
+      const lv = (n) => (n > 6 ? "7+" : n);
       const why = {
+        highhsk: `<b>High HSK warning:</b> that word is HSK ${lv(res.level)}, and the forge reaches HSK ${lv(res.cap)} at your level. Study more, then try again.`,
         offline: "No recipe for this pair. Connect an AI (☰ Menu → AI) to let it forge freely.",
         inert: `<b>${esc(A.item)}</b> + <b>${esc(B.item)}</b> is inert. Nothing real comes of it.`,
         none: `<b>${esc(A.item)}</b> + <b>${esc(B.item)}</b> make nothing that fits. Try another pair.`,

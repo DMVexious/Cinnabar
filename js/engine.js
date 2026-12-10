@@ -137,6 +137,11 @@ const Engine = (() => {
   let storyWords = null;
   const mustShow = (w) => (storyWords ||= new Set([...Object.values(window.QUESTS || {}).flatMap(q => q.steps.map(s => s.word).filter(Boolean)), ...(window.SENTENCES || []).flatMap(c => c.need || [])])).has(w);
   const allowed = (w) => levelCap() >= 9 || [...w].length === 1 || (!!window.HSK_LEVEL[w] && window.HSK_LEVEL[w] <= levelCap()) || mustShow(w);
+  /** A new chapter raises your level: pairs the AI once gave up on may work now, so let it try them again. */
+  function forgeInertReset() { for (const k of Object.keys(S.aiCache)) S.aiCache[k] = S.aiCache[k].filter(x => !x.inert); save(); }
+  /** The forge reaches one HSK level beyond your own: an HSK 1 player can forge HSK 1 and 2, HSK 2 gets 1-3, and so on. */
+  const forgeCap = () => (levelCap() >= 9 ? 9 : levelCap() + 1);
+  const forgeAllowed = (w) => forgeCap() >= 9 || [...w].length === 1 || (!!window.HSK_LEVEL[w] && window.HSK_LEVEL[w] <= forgeCap()) || mustShow(w);
   /** Pick the next quest at or after `from` (wrapping). Locked levels are waited for, not skipped. */
   function nextQuest(announce = true, from = S.quest.i + 1) {
     const C = curriculum(), cap = levelCap(), n = C.length;
@@ -245,7 +250,7 @@ const Engine = (() => {
       for (const k of keys) {
         const [a, b] = k.split("|");
         if (!avail.has(a) || !avail.has(b)) continue;
-        for (const [r] of window.RECIPES[k]) if (!avail.has(r) && allowed(r)) add.push([r, { op: "fuse", a, b }]);
+        for (const [r] of window.RECIPES[k]) if (!avail.has(r) && forgeAllowed(r)) add.push([r, { op: "fuse", a, b }]);
       }
       if (!add.length) break;
       for (const [r, how] of add) if (!avail.has(r)) avail.set(r, how);
@@ -267,14 +272,14 @@ const Engine = (() => {
   async function fuse(a, b) {
     S.stats.fusions++; countMove();
     const k = key(a, b);
-    const recipe = (window.RECIPES[k] || []).filter(([r]) => allowed(r)).map(([r, c]) => ({ r, type: TYPE_FROM_CODE[c] }));
-    const cached = (S.aiCache[k] || []).filter(x => x.r && allowed(x.r));
+    const recipe = (window.RECIPES[k] || []).filter(([r]) => forgeAllowed(r)).map(([r, c]) => ({ r, type: TYPE_FROM_CODE[c] }));
+    const cached = (S.aiCache[k] || []).filter(x => x.r && forgeAllowed(x.r));
     let options = [...recipe, ...cached.map(x => ({ r: x.r, type: x.type, why: x.why, ai: true }))];
     let pick = options.find(o => !has(o.r));
     // Locked pairs: if anyone already settled this pair on the website, use that exact answer instead of asking the AI again.
     if (!pick && !options.length && !(S.aiCache[k] || []).length) {
       const g = await Ollama.lockGet(k);
-      if (g && Lexicon.has(g.r) && allowed(g.r)) {
+      if (g && Lexicon.has(g.r) && forgeAllowed(g.r)) {
         (S.aiCache[k] = S.aiCache[k] || []).push({ r: g.r, type: g.type, why: g.why });
         options = [{ r: g.r, type: g.type, why: g.why, ai: true }]; pick = options.find(o => !has(o.r));
       }
@@ -287,8 +292,8 @@ const Engine = (() => {
       emit("thinking", { a, b });
       S.stats.aiCalls++;
       const exclude = options.map(o => o.r);
-      let res = await Ollama.fuse(a, b, exclude, (l) => { if (!l.verdict.ok) S.stats.aiRejected++; emit("ailog", { a, b, ...l }); }, levelCap());
-      if (res.ok && !allowed(res.result)) res = { ok: false, reason: "none", detail: "that word is above your level" };   // too hard for now: leave the pair alone
+      let res = await Ollama.fuse(a, b, exclude, (l) => { if (!l.verdict.ok) S.stats.aiRejected++; emit("ailog", { a, b, ...l }); }, forgeCap());
+      if (res.ok && !forgeAllowed(res.result)) res = { ok: false, reason: "highhsk", level: window.HSK_LEVEL[res.result] || 9 };   // too hard for now: warn, and do NOT remember the pair as dead
       if (res.ok) {
         S.stats.aiAccepted++;
         const entry = { r: res.result, type: res.link, why: res.why };
@@ -296,13 +301,15 @@ const Engine = (() => {
         Ollama.lockPut(k, entry);
         pick = { ...entry, ai: true, corrected: res.corrected, claimed: res.claimed };
       } else {
-        if (!["timeout", "network", "offline"].includes(res.reason)) (S.aiCache[k] = S.aiCache[k] || []).push({ inert: true, reason: res.reason });
-        if (!options.length) { S.stats.fizzles++; save(); return { kind: "fizzle", a, b, reason: res.reason, detail: res.detail }; }
+        if (!["timeout", "network", "offline", "highhsk"].includes(res.reason)) (S.aiCache[k] = S.aiCache[k] || []).push({ inert: true, reason: res.reason });
+        if (!options.length) { S.stats.fizzles++; save(); return { kind: "fizzle", a, b, reason: res.reason, detail: res.detail, level: res.level, cap: forgeCap() }; }
       }
     }
 
     if (!pick) {
       if (!options.length) {
+        const tooHigh = (window.RECIPES[k] || []).map(([r]) => window.HSK_LEVEL[r]).filter(h => h && h > forgeCap());
+        if (tooHigh.length) { S.stats.fizzles++; save(); return { kind: "fizzle", a, b, reason: "highhsk", level: Math.min(...tooHigh), cap: forgeCap() }; }
         S.stats.fizzles++; save();
         return { kind: "fizzle", a, b, reason: Ollama.online ? "inert" : "offline" };
       }
@@ -368,13 +375,13 @@ const Engine = (() => {
     },
     /** Everything forgeable from what you own right now (cached until your collection changes). */
     reachable() {
-      const n = Object.keys(S.discovered).length + ":" + levelCap();      // the level gate changes what is reachable
+      const n = Object.keys(S.discovered).length + ":" + forgeCap();      // the level gate changes what is reachable
       if (reachCache && reachCache.n === n) return reachCache.set;
       const have = new Set(all()), keys = Object.keys(window.RECIPES).map(k => [k.split("|"), window.RECIPES[k]]);
       for (let wave = 0; wave < 30; wave++) {
         const before = have.size;
         for (const x of [...have]) { const p = window.SPLITS[x] || (x.length > 1 ? [...x] : null); if (p) p.forEach(c => have.add(c)); }
-        for (const [[a, b], rs] of keys) if (have.has(a) && have.has(b)) for (const [r] of rs) if (allowed(r)) have.add(r);
+        for (const [[a, b], rs] of keys) if (have.has(a) && have.has(b)) for (const [r] of rs) if (forgeAllowed(r)) have.add(r);
         if (have.size === before) break;
       }
       reachCache = { n, set: have };
@@ -389,7 +396,7 @@ const Engine = (() => {
       if (!st || typeof st.discovered !== "object" || !Object.keys(st.discovered).every(w => Lexicon.has(w))) throw new Error("not a Hanzi Forge save");
       localStorage.setItem(SAVE_KEY, JSON.stringify(st)); load();
     },
-    on, load, save, reset, fuse, split, has, info, all, edges, leadsTo, plan, levelCap, allowed, touchStreak,
+    on, load, save, reset, fuse, split, has, info, all, edges, leadsTo, plan, forgeInertReset, levelCap, forgeCap, allowed, forgeAllowed, touchStreak,
     currentQuest, skipQuest, nextQuest, refreshQuest, questState, comboState, xpNeed,
     newBadges, badgeList: () => BADGES.map(b => ({ id: b.id, en: b.en, got: !!S.badges[b.id] })),
     get state() { return S; },
