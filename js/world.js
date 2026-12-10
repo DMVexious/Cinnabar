@@ -521,7 +521,7 @@ const World = (() => {
     smith: { robe: "#4a3a34", trim: "#e8873a", skin: "#d9ad85", hair: "#1a1a1a" },
   };
   // painted people on the map (img/people): the village NPCs and your chosen hero. Falls back to the drawn figure when there is no sprite.
-  const NPC_SPRITE = { guide: "afu", woodcutter: "zhou", smith: "smith", forgemaster: "forgemaster", scholar: "scholar", teacher: "teacher", oldmonk: "oldmonk", merchant: "merchant", vendor: "vendor", boatman: "boatman", taoist: "taoist", bull: "bull", madam: "madam" };
+  const NPC_SPRITE = { guide: "afu", woodcutter: "zhou", smith: "smith", forgemaster: "forgemaster", scholar: "scholar", teacher: "teacher", oldmonk: "oldmonk", merchant: "merchant", vendor: "vendor", boatman: "boatman", taoist: "taoist", bull: "bull", madam: "madam", child: "child", guard: "guard", monk: "monk", farmer: "farmer", grandma: "grandma", keeper: "keeper", hermit: "hermit", pageboy: "pageboy", pilgrim: "pilgrim", tourist: "tourist", traveler: "traveler", shepherd: "shepherd", apprentice: "apprentice" };
   const spriteCache = {};
   const spriteImg = (id) => { if (!id || !window.Fighters?.hasPerson(id)) return null; return spriteCache[id] || (spriteCache[id] = Object.assign(new Image(), { src: `img/people/${id}.webp` })); };
   function drawSprite(g, x, y, im, dir, t, moving, s) {

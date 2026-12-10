@@ -8,7 +8,7 @@ window.Fighters = (() => {
   const STYLES = ["short", "long", "bun", "topknot"];
 
   // painted people: img/people/<id>.webp (cut-out, facing right). Used once loaded; the drawn svg below is the fallback.
-  const PEOPLE = ["hero1", "hero2", "hero3", "hero4", "hero5", "hero6", "afu", "zhou", "smith", "forgemaster", "scholar", "teacher", "oldmonk", "vendor", "boatman", "taoist", "bull", "madam", "merchant"];
+  const PEOPLE = ["hero1", "hero2", "hero3", "hero4", "hero5", "hero6", "afu", "zhou", "smith", "forgemaster", "scholar", "teacher", "oldmonk", "vendor", "boatman", "taoist", "bull", "madam", "merchant", "child", "guard", "monk", "farmer", "grandma", "keeper", "hermit", "pageboy", "pilgrim", "tourist", "traveler", "shepherd", "apprentice"];
   const havePeople = new Set();
   setTimeout(() => PEOPLE.forEach(id => { const im = new Image(); im.onload = () => havePeople.add(id); im.src = `img/people/${id}.webp`; }), 0);
   const person = (s) => (s && s.sprite && havePeople.has(s.sprite)) ? `<div class="fg fg-img" data-mood="n"><img class="fg-sprite" alt="" src="img/people/${s.sprite}.webp"></div>` : svg(s);
