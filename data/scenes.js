@@ -13,7 +13,7 @@ window.CAST = {
 
 window.SCENES = {
   // ---------- prologue: the world is fading (plays before the first blank) ----------
-  prologue_world: { bg: "night", video: "shadow", gloss: "每信近", title: ["字村", "Hanzi Village"], beats: [
+  prologue_world: { bg: "night", video: "fade", gloss: "每信近", title: ["字村", "Hanzi Village"], beats: [
     { zh: "字村，是一个有很多字的村子。", en: "Hanzi Village is a village full of characters." },
     { zh: "村里的人，每天用字说话，用字写信。", en: "Every day the villagers talk and write letters with characters." },
     { zh: "可是，最近，字一个一个不见了。", en: "But lately the characters are vanishing, one by one.", fx: "blank" },
