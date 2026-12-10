@@ -31,50 +31,54 @@ window.Boss = (() => {
 
 
 
-  // words for the fight: the ones the player owns first, topped up from the HSK list so a fresh save still gets a fair fight
-
+  // Words for the fight: only words you have learned, up to the boss's HSK level. A boss you are not ready for says so.
+  // (The demo save tops up from the HSK list so every duel can be shown.)
+  const NEED = 6;
   function pool(level) {
-
     const all = Object.keys(window.HSK_LEVEL).filter(w => window.HSK_LEVEL[w] <= level && usable(w));
-
     const own = shuffle(all.filter(w => Engine.has(w)));
-
-    return { own, all, picks: [...own.slice(0, 12), ...shuffle(all.filter(w => !Engine.has(w))).slice(0, 12)] };
-
+    const picks = own.length >= NEED || !window.HF_DEMO ? own : [...own, ...shuffle(all.filter(w => !Engine.has(w))).slice(0, 12)];
+    return { own, all, picks };
   }
 
+  // pinyin with tone marks <-> base + tone, so wrong answers can be the same syllables with other tones
+  const MARKS = { a: "āáǎà", e: "ēéěè", i: "īíǐì", o: "ōóǒò", u: "ūúǔù", "ü": "ǖǘǚǜ" }, UNMARK = {};
+  for (const [b, str] of Object.entries(MARKS)) [...str].forEach((c, i) => { UNMARK[c] = [b, i + 1]; });
+  const splitTone = (syl) => { let base = "", tone = 5; for (const c of syl) { if (UNMARK[c]) { base += UNMARK[c][0]; tone = UNMARK[c][1]; } else base += c; } return { base, tone }; };
+  const withTone = (base, tone) => {
+    if (tone === 5) return base;
+    const lo = base.toLowerCase(); let i = lo.search(/[ae]/);
+    if (i < 0) i = lo.indexOf("ou");
+    if (i < 0) for (let k = lo.length - 1; k >= 0; k--) if ("aeiouü".includes(lo[k])) { i = k; break; }
+    return i < 0 ? base : base.slice(0, i) + MARKS[lo[i]][tone - 1] + base.slice(i + 1);
+  };
+  const toneOptions = (py) => {   // 4 spellings of one word that differ only in tone, or null if the pinyin is not plain
+    if (/[^a-zA-ZüāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜÜ\s]/.test(py)) return null;
+    const parts = py.trim().split(/\s+/).map(splitTone), spell = (t) => parts.map((p, i) => withTone(p.base.toLowerCase(), t[i])).join(" ");
+    const right = parts.map(p => p.tone), seen = new Set([spell(right)]);
+    for (let n = 0; n < 60 && seen.size < 4; n++) seen.add(spell(right.map(t => Math.random() < (parts.length === 1 ? 1 : .6) ? 1 + Math.floor(Math.random() * 5) : t)));
+    return seen.size < 3 ? null : { answer: spell(right), options: [...seen] };
+  };
 
-
+  let lastKind = "";
   function makeQuestion(target, p) {
-
-    const kinds = window.speechSynthesis ? ["meaning", "hanzi", "listen"] : ["meaning", "hanzi"], kind = kinds[Math.floor(Math.random() * kinds.length)];
-
-    const others = shuffle(p.all.filter(w => w !== target && gloss(w) !== gloss(target))).slice(0, 3);
-
-    if (kind === "hanzi") {   // show the hanzi, pick the meaning
-
-      return { kind, prompt: `<span class="bq-hz hz" lang="zh-CN">${esc(target)}</span><span class="bq-py">${esc(Lexicon.get(target).py)}</span><span class="bq-ask">What does it mean?</span>`,
-
-        options: shuffle([target, ...others]).map(w => ({ key: w, label: esc(gloss(w)) })), answer: target };
-
-    }
-
-    if (kind === "listen") {  // hear it, pick the hanzi
-
-      return { kind, say: target, prompt: `<button class="bq-say" id="bq-say" aria-label="Play the word">🔊</button><span class="bq-ask">Listen. Which word is it?</span><button class="bq-hint" id="bq-hint">No sound? Show the pinyin</button><span class="bq-py" id="bq-pyhint" hidden>${esc(Lexicon.get(target).py)}</span>`,
-
-        options: shuffle([target, ...others]).map(w => ({ key: w, label: `<span class="hz" lang="zh-CN">${esc(w)}</span>` })), answer: target };
-
-    }
-
-    return { kind, prompt: `<span class="bq-mean">${esc(gloss(target))}</span><span class="bq-ask">Which word means this?</span>`,   // meaning -> hanzi
-
-      options: shuffle([target, ...others]).map(w => ({ key: w, label: `<span class="hz" lang="zh-CN">${esc(w)}</span>` })), answer: target };
-
+    const e = Lexicon.get(target), tones = toneOptions(e.py), voice = window.UI?.canSpeak?.();
+    const kinds = ["meaning", "hanzi", "reading"];
+    if (tones) kinds.push("tones");
+    if (voice) { kinds.push("listen"); if (tones) kinds.push("listenTone"); }
+    const pick = kinds.filter(k => k !== lastKind), kind = lastKind = pick[Math.floor(Math.random() * pick.length)];
+    const same = p.all.filter(w => w !== target && gloss(w) !== gloss(target));
+    const near = same.filter(w => w.length === target.length);   // look-alike answers: same length first
+    const others = shuffle([...shuffle(near).slice(0, 6), ...shuffle(same).slice(0, 6)]).filter((w, i, a) => a.indexOf(w) === i).slice(0, 3);
+    const hz = (w) => `<span class="hz" lang="zh-CN">${esc(w)}</span>`, opts = (f) => shuffle([target, ...others]).map(w => ({ key: w, label: f(w) }));
+    const hint = `<button class="bq-hint" id="bq-hint">No sound? Show the pinyin</button><span class="bq-py" id="bq-pyhint" hidden>${esc(e.py)}</span>`;
+    if (kind === "hanzi") return { kind, prompt: `<span class="bq-hz hz" lang="zh-CN">${esc(target)}</span><span class="bq-py">${esc(e.py)}</span><span class="bq-ask">What does it mean?</span>`, options: opts(w => esc(gloss(w))), answer: target };
+    if (kind === "reading") return { kind, prompt: `<span class="bq-hz hz" style="font-size:34px">${esc(e.py)}</span><span class="bq-ask">Which word is read like this?</span>`, options: opts(hz), answer: target };
+    if (kind === "tones") return { kind, prompt: `<span class="bq-hz hz" lang="zh-CN">${esc(target)}</span><span class="bq-ask">Which reading has the right tones?</span>`, options: tones.options.map(o => ({ key: o, label: esc(o) })).sort(() => Math.random() - .5), answer: tones.answer };
+    if (kind === "listen") return { kind, say: target, prompt: `<button class="bq-say" id="bq-say" aria-label="Play the word">🔊</button><span class="bq-ask">Listen. Which word is it?</span>${hint}`, options: opts(hz), answer: target };
+    if (kind === "listenTone") return { kind, say: target, prompt: `<button class="bq-say" id="bq-say" aria-label="Play the word">🔊</button><span class="bq-hz hz" lang="zh-CN">${esc(target)}</span><span class="bq-ask">Listen. Which tones did you hear?</span>${hint}`, options: tones.options.map(o => ({ key: o, label: esc(o) })).sort(() => Math.random() - .5), answer: tones.answer };
+    return { kind, prompt: `<span class="bq-mean">${esc(gloss(target))}</span><span class="bq-ask">Which word means this?</span>`, options: opts(hz), answer: target };
   }
-
-
-
 
   const hpTone = (f) => f > .5 ? "hp-g" : f > .2 ? "hp-y" : "hp-r";
   // ---------- who you fight ----------
@@ -147,7 +151,7 @@ window.Boss = (() => {
       const p = pool(level);
       if (cfg.words) p.picks = [...shuffle(cfg.words.filter(usable)), ...p.picks.filter(w => !cfg.words.includes(w))];   // review fights: the words you missed come first
       let targets = shuffle(p.picks);
-      if (targets.length < 4) { resolve(false); return; }
+      if (targets.length < NEED) { UI.toast(`<b>Not ready yet.</b> ${B.en || "This fight"} asks for HSK ${level} words you have learned: you know ${p.own.length}, it needs ${NEED}. Forge and study more first.`, "red"); resolve(false); return; }
       const max = rounds * 2, dir = B.dir, adv = Engine.state.adv;
       const st = { rage: 0, shield: 0, puffed: 0, taste: "poem" };
       const R = B.rules || null;   // creatures bring their own rules (init, turn, react, wrong, chips, sync, phase, attack)

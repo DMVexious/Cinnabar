@@ -43,12 +43,16 @@
   let zhVoice = null;
   function loadVoice() { zhVoice = speechSynthesis.getVoices().find(v => /zh[-_]CN/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^zh/i.test(v.lang)) || null; }
   if ("speechSynthesis" in window) { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; }
+  // Chrome drops an utterance that is spoken right after cancel(), and ignores a paused engine: wait a beat, resume, keep a reference
   function say(w) {
-    if (!("speechSynthesis" in window)) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(w); u.lang = "zh-CN"; if (zhVoice) u.voice = zhVoice; u.rate = 0.85;
-    speechSynthesis.speak(u);
+    if (!("speechSynthesis" in window)) return false;
+    loadVoice(); speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(w); u.lang = "zh-CN"; if (zhVoice) u.voice = zhVoice; u.rate = 0.85; u.volume = 1;
+    window.__utt = u;
+    setTimeout(() => { try { speechSynthesis.resume(); speechSynthesis.speak(u); } catch {} }, 90);
+    return true;
   }
+  const canSpeak = () => { if (!("speechSynthesis" in window)) return false; loadVoice(); return !!zhVoice; };
   const boardRect = () => board.getBoundingClientRect();
   const toViewport = (x, y) => { const r = boardRect(); return [r.left + x, r.top + y]; };
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -747,7 +751,7 @@
   });
 
   // shared helpers for other screens (sentence loom, flashcards)
-  window.UI = { cancelDrag, reveal: showReveal, toast, say, shake, levelUp, updateHud, openCodex, renderInventory, lenOk, esc, RCOL, LINK, get opts() { return opts; } };
+  window.UI = { cancelDrag, reveal: showReveal, toast, say, canSpeak, shake, levelUp, updateHud, openCodex, renderInventory, lenOk, esc, RCOL, LINK, get opts() { return opts; } };
 
   // ---------------- boot ----------------
   Engine.load();
