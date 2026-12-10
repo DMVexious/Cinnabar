@@ -150,29 +150,45 @@ const World = (() => {
   }
   const keepNpcs = (keep, list) => { for (const n of list) keep(Math.floor(n.x) - 2, Math.floor(n.y) - 2, Math.floor(n.x) + 2, Math.floor(n.y) + 2); };
 
-  // Chapter 2: the forest. A long trail from the gate to a glowing glade with the great tree; a woodcutter's hut and a stone circle off to the sides.
+  // Chapter 2: the forest. An 80x60 wood: a winding trail with a stream and bridge, a fork west to the woodcutter's hut and a pond,
+  // a fork east to a stone circle, then up to the glade of the great tree. Thick and thin patches of trees, glowing mushrooms instead of lamp posts.
   function buildForest() {
     rng = mulberry(20262002);
     const { reserved, keep, path } = zoneKit(G.MOSS), here = window.NPCS.filter(n => zoneOf(n) === "forest");
-    fill(20, 5, 36, 12, G.MOSS); keep(19, 4, 37, 13);
-    for (let y = 5; y <= 12; y++) for (let x = 20; x <= 36; x++) if (rng() < 0.16) set(x, y, G.FLOWER);
-    path(27, 10, 28, 39); path(7, 26, 27, 27); path(28, 20, 40, 21);
-    keep(39, 15, 49, 26); keepNpcs(keep, here);
-    const hut = { id: "hut", x: 6, y: 23, w: 6, h: 3, roof: "#2b3b2a", trim: "#a8c98a", wall: "#a58c66", sign: "家" };
+    const trail = (pts) => { for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let k = 0; k <= n; k++) { const x = Math.round(x0 + (x1 - x0) * k / n), y = Math.round(y0 + (y1 - y0) * k / n); path(x, y, x + 1, y + 1); } } };
+    // open meadows (flowers) and a stream across the middle
+    fill(30, 3, 50, 14, G.MOSS); keep(30, 3, 50, 14);
+    for (let y = 3; y <= 14; y++) for (let x = 30; x <= 50; x++) if (rng() < 0.16) set(x, y, G.FLOWER);
+    for (let x = 0; x < W; x++) { const y0 = 47 + Math.round(1.8 * Math.sin(x / 6.5)); fill(x, y0, x, y0 + 1, G.WATER); }
+    fill(2, 30, 11, 33, G.WATER); fill(3, 29, 10, 29, G.WATER); fill(3, 34, 10, 34, G.WATER);                     // the pond by the hut
+    trail([[40, 58], [40, 52], [37, 47], [33, 42], [28, 38], [26, 33], [30, 28], [38, 25], [46, 22], [47, 16], [43, 11], [40, 10]]);
+    trail([[28, 38], [18, 38], [11, 38]]);                                                                      // west: the woodcutter
+    trail([[46, 22], [56, 21], [64, 20]]);                                                                      // east: the stone circle
+    keep(60, 15, 72, 26); keepNpcs(keep, here);
+    const hut = { id: "hut", x: 4, y: 36, w: 6, h: 3, roof: "#2b3b2a", trim: "#a8c98a", wall: "#a58c66", sign: "家" };
     keep(hut.x - 1, hut.y - 1, hut.x + hut.w, hut.y + hut.h + 1);
+    // trees: thin near the trail and in the meadows, thick in patches in between
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const edge = x < 2 || y < 2 || x >= W - 2 || y >= H - 2;
-      if ((edge && at(x, y) !== G.PATH) || (!reserved[y * W + x] && at(x, y) === G.MOSS && rng() < 0.4)) set(x, y, G.TREE);
+      const edge = x < 3 || y < 3 || x >= W - 3 || y >= H - 3;
+      const density = 0.22 + 0.4 * (0.5 + 0.5 * Math.sin(x / 5.3 + Math.cos(y / 4.1) * 2.2) * Math.cos(y / 6.7 - x / 9));
+      if ((edge && at(x, y) !== G.PATH) || (!reserved[y * W + x] && at(x, y) === G.MOSS && rng() < density)) set(x, y, G.TREE);
     }
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; set(Math.round(44 + Math.cos(a) * 3), Math.round(20.5 + Math.sin(a) * 3), G.ROCK); }   // stone circle
-    set(44, 21, G.WALL);
-    fill(26, 7, 30, 8, G.WALL);                                    // the great tree
-    lanternsAt([[26, 34], [29, 34], [26, 29], [29, 29], [26, 24], [29, 24], [26, 18], [29, 18], [26, 13], [29, 13]], "190,255,170");
-    connect([28, 35], here);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; set(Math.round(66 + Math.cos(a) * 3), Math.round(20.5 + Math.sin(a) * 3), G.ROCK); }   // stone circle
+    set(66, 21, G.WALL);
+    fill(38, 7, 42, 8, G.WALL);                                    // the great tree
+    lanternsAt([[41, 55], [27, 36], [47, 20]], "190,255,170");
+    connect([40, 55], here);
     solidsToObjects("pine");
     addBuilding(hut);
-    objects.push({ kind: "bigtree", x: 28 * T, y: 9 * T }, { kind: "lantern", x: 44.5 * T, y: 22 * T - 2 });
-    lights.push({ x: 28 * T, y: 6 * T, r: 320, c: "120,255,180", f: 1 }, { x: 28 * T, y: 12 * T, r: 200, c: "180,255,200", f: 3 }, { x: 44.5 * T, y: 21 * T, r: 180, c: "150,255,210", f: 2 });
+    objects.push({ kind: "bigtree", x: 40 * T, y: 9 * T }, { kind: "lantern", x: 66.5 * T, y: 22 * T - 2 });
+    // glowing mushrooms along the trail and in the glade
+    const caps = ["#7dffd0", "#ff9ec8", "#b9a8ff", "#ffd36b"];
+    for (let y = 4; y < H - 4; y++) for (let x = 4; x < W - 4; x++) {
+      if (at(x, y) !== G.MOSS && at(x, y) !== G.FLOWER) continue;
+      const nearPath = [at(x + 1, y), at(x - 1, y), at(x, y + 1), at(x, y - 1)].includes(G.PATH);
+      if (rng() < (nearPath ? 0.07 : 0.004)) { const c = caps[Math.floor(rng() * caps.length)]; objects.push({ kind: "mushroom", x: (x + 0.5) * T, y: (y + 1) * T, c, v: Math.floor(rng() * 3) }); lights.push({ x: (x + 0.5) * T, y: (y + 0.6) * T, r: 80, c: c === "#ff9ec8" ? "255,150,200" : c === "#b9a8ff" ? "185,168,255" : c === "#ffd36b" ? "255,211,107" : "125,255,208", f: x }); }
+    }
+    lights.push({ x: 40 * T, y: 6 * T, r: 320, c: "120,255,180", f: 1 }, { x: 40 * T, y: 12 * T, r: 200, c: "180,255,200", f: 3 }, { x: 66.5 * T, y: 21 * T, r: 180, c: "150,255,210", f: 2 });
     renderGround();
   }
 
@@ -587,6 +603,13 @@ const World = (() => {
       case "rock": g.drawImage(rockSprite(o.v), o.x - 20, o.y - 34); break;
       case "bamboo": g.drawImage(bambooSprite(o.v), o.x - 20, o.y - 94); break;
       case "lantern": g.drawImage(lanternSprite(), o.x - 12, o.y - 62); break;
+      case "mushroom": {
+        const pulse = 0.6 + Math.sin(t * 2 + o.x) * 0.25, sets = [[[-7, 0, 7], [4, 2, 5], [10, -1, 4]], [[0, 0, 8], [-9, 3, 4]], [[-5, 1, 5], [5, 0, 6], [12, 3, 3]]][o.v % 3];
+        g.save(); g.translate(o.x, o.y - 2);
+        const hg = g.createRadialGradient(0, -8, 1, 0, -8, 26); hg.addColorStop(0, o.c + "55"); hg.addColorStop(1, o.c + "00"); g.fillStyle = hg; g.globalAlpha = pulse; g.beginPath(); g.arc(0, -8, 26, 0, 7); g.fill(); g.globalAlpha = 1;
+        for (const [dx, dy, r] of sets) { g.fillStyle = "#d9d3c0"; g.fillRect(dx - 1.5, dy - r * 0.9, 3, r * 0.9); g.fillStyle = o.c; g.globalAlpha = 0.75 + pulse * 0.25; g.beginPath(); g.ellipse(dx, dy - r * 0.9, r, r * 0.62, 0, Math.PI, 0); g.fill(); g.globalAlpha = 1; g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(dx - r * 0.35, dy - r * 1.25, 2, 2); }
+        g.restore(); break;
+      }
       case "building": {
         const b = o.b, s = buildingSprite(b), roofH = b.id === "temple" ? 74 : 48;
         g.drawImage(s, b.x * T - 20, b.y * T - roofH - 10);
@@ -987,13 +1010,13 @@ const World = (() => {
 
   const ZONES = {
     village: { zh: "字村", en: "Hanzi Village", icon: "🏮", W: 72, H: 50, build: buildVillage, spawn: SPAWN, water: [30, 44], dark: "rgba(6,8,22,0.5)",
-      portals: [{ x0: 19, x1: 20, y0: 14, y1: 14, gate: "forest", to: "forest", at: [28, 35], dir: "up" }, { x0: 55, x1: 56, y0: 15, y1: 15, gate: "mountain", to: "volcano", at: [28, 35], dir: "up" },
+      portals: [{ x0: 19, x1: 20, y0: 14, y1: 14, gate: "forest", to: "forest", at: [40, 55], dir: "up" }, { x0: 55, x1: 56, y0: 15, y1: 15, gate: "mountain", to: "volcano", at: [28, 35], dir: "up" },
         { x0: 0, x1: 1, y0: 23, y1: 24, chapter: 4, label: "学堂", to: "academy", at: [28, 35], dir: "up" }, { x0: 43, x1: 44, y0: 0, y1: 1, chapter: 5, label: "云台", to: "temple", at: [28, 35], dir: "up" },
         { x0: 70, x1: 71, y0: 23, y1: 24, chapter: 6, label: "夜市", to: "market", at: [28, 35], dir: "up" }, { x0: 35, x1: 36, y0: 48, y1: 49, chapter: 7, label: "河城", to: "city", at: [28, 35], dir: "up" },
         { x0: 0, x1: 1, y0: 41, y1: 42, chapter: 8, label: "山庙", to: "shrine", at: [28, 35], dir: "up" }],
       ambient: (tx, ty) => ((ty > 31 && ty < 43) || Math.random() < 0.15 ? "firefly" : null) },
-    forest: { zh: "森林", en: "The Forest", icon: "🌲", W: 56, H: 40, build: buildForest, spawn: { x: 28 * T, y: 35 * T }, dark: "rgba(2,14,12,0.58)",
-      portals: [{ x0: 27, x1: 28, y0: 38, y1: 39, to: "village", at: [20, 16.5], dir: "down", label: "字村" }], ambient: () => (Math.random() < 0.7 ? "firefly" : null) },
+    forest: { zh: "森林", en: "The Forest", icon: "🌲", W: 80, H: 60, build: buildForest, spawn: { x: 40 * T, y: 55 * T }, dark: "rgba(2,14,12,0.58)",
+      portals: [{ x0: 39, x1: 40, y0: 58, y1: 59, to: "village", at: [20, 16.5], dir: "down", label: "字村" }], ambient: () => (Math.random() < 0.7 ? "firefly" : null) },
     volcano: { zh: "火山", en: "The Volcano", icon: "🌋", W: 56, H: 40, build: buildVolcano, spawn: { x: 28 * T, y: 35 * T }, dark: "rgba(24,6,4,0.4)", lava: true,
       portals: [{ x0: 27, x1: 28, y0: 38, y1: 39, to: "village", at: [56, 17], dir: "down", label: "字村" },
         { x0: 54, x1: 55, y0: 22, y1: 23, chapter: 9, label: "炉殿", to: "forgehall", at: [28, 35], dir: "up" }], ambient: () => (Math.random() < 0.8 ? "ember" : null) },
