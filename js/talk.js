@@ -125,12 +125,12 @@ const Talk = (() => {
     return advance(qid);
   }
   // ---------- boss battles ----------
+  // fade the talk box while something else (a duel, a scene, a mini-game) is on screen; always bring it back, even on an error
+  async function dimWhile(fn) { box.classList.add("dim"); try { return await fn(); } finally { box.classList.remove("dim"); } }
   // optional sparring: a friendly rematch against one of the four people. The first win pays a little; the move drops come from winning at all.
   async function spar() {
     const id = npc.spar, lvl = Math.min(Math.max(Engine.levelCap(), 1), 3);
-    box.classList.add("dim");
-    const won = await Boss.fight({ boss: id, title: "Sparring", level: lvl, rounds: 4, hearts: 3 });
-    box.classList.remove("dim");
+    const won = await dimWhile(() => Boss.fight({ boss: id, title: "Sparring", level: lvl, rounds: 4, hearts: 3 }));
     if (!won) { busy = true; await say("再来！", "Come again!"); busy = false; return menu(); }
     const sp = (adv().spar = adv().spar || {});
     if (!sp[id]) { sp[id] = 1; adv().incense += 1; const up = Engine.awardXp(40); Engine.save(); UI.toast("⚔ First sparring win · +1 香 · +40 XP", "gold"); if (up) UI.levelUp(); } else { sp[id]++; Engine.save(); }
@@ -139,19 +139,18 @@ const Talk = (() => {
   // a chapter mini-game (js/steps.js): pass it to move the quest on, close it to come back later
   async function playStep(qid) {
     const st = QUESTS[qid].steps[qs(qid).step];
-    box.classList.add("dim");
-    const ok = await Steps.run(st);
-    box.classList.remove("dim");
+    const ok = await dimWhile(() => Steps.run(st));
     if (ok) return advance(qid);
     busy = true; await say("没关系。准备好了，再来。", "No problem. Come back when you're ready."); busy = false; menu();
   }
   async function bossFight(qid) {
     const st = QUESTS[qid].steps[qs(qid).step];
-    box.classList.add("dim");
-    for (const sc of [].concat(st.scene || [])) await Scene.play(sc);
-    const won = await Boss.fight({ npc, boss: st.boss, title: `Duel: ${st.en}`, level: st.level, rounds: st.rounds, hearts: st.hearts });
-    if (won && st.winScene) await Scene.play(st.winScene.replace("{ending}", adv().story?.ending || "erase"));
-    box.classList.remove("dim");
+    const won = await dimWhile(async () => {
+      for (const sc of [].concat(st.scene || [])) await Scene.play(sc);
+      const w = await Boss.fight({ npc, boss: st.boss, title: `Duel: ${st.en}`, level: st.level, rounds: st.rounds, hearts: st.hearts });
+      if (w && st.winScene) await Scene.play(st.winScene.replace("{ending}", adv().story?.ending || "erase"));
+      return w;
+    });
     if (won) return advance(qid);
     busy = true; await say("再来！先多学一些字吧。", "Come again! Learn a few more words first."); busy = false;
     return menu();
@@ -236,7 +235,7 @@ const Talk = (() => {
   const waitNext = (last) => new Promise(r => { nextResolve = r; $("#talk-opts").innerHTML = opt("next", last ? "✓ 好的 Got it" : "▸ Next", "quest"); });
   async function readStep(qid) {
     const cur = QUESTS[qid].steps[qs(qid).step];
-    if (cur.type === "scene") { busy = true; box.classList.add("dim"); await Scene.play(cur.scene); box.classList.remove("dim"); busy = false; return advance(qid); }
+    if (cur.type === "scene") { busy = true; await dimWhile(() => Scene.play(cur.scene)); busy = false; return advance(qid); }
     const pages = cur.pages;
     busy = true;
     for (let i = 0; i < pages.length; i++) { await say(...pages[i]); busy = false; await waitNext(i === pages.length - 1); busy = true; }
@@ -254,9 +253,7 @@ const Talk = (() => {
     Sfx.levelUp(); Vfx.flash("#f2c14e", 0.3); Vfx.glyphRain(roots.slice(0, 40), 40); UI.shake("m");
     UI.toast(`📖 <b>${esc(c.zh)} · ${esc(c.title)}</b> · ${roots.length} new roots (字根) and +${c.incense} 香`, "gold");
     UI.renderInventory(); UI.updateHud(); renderHud();
-    box.classList.add("dim");
-    if (c.introScene && window.Scene?.has(c.introScene)) await Scene.play(c.introScene); else await readPages(c.intro);
-    box.classList.remove("dim");
+    if (c.introScene && window.Scene?.has(c.introScene)) await dimWhile(() => Scene.play(c.introScene)); else await readPages(c.intro);   // the pages are read in the talk box itself: keep it solid
   }
   async function finishChapter() {
     const c = CH(); if (!c || !chapterReady()) return menu();
@@ -264,7 +261,7 @@ const Talk = (() => {
     const up = Engine.awardXp(100 * c.n);
     const p = World.npcScreen(npc.id); Sfx.quest(); Vfx.rays(p.x, p.y, "#f2c14e", 2000); Vfx.burst(p.x, p.y, "#f2c14e", 90, 9, 4);
     await say(...c.outro);
-    if (c.outroScene && window.Scene?.has(c.outroScene)) { box.classList.add("dim"); await Scene.play(c.outroScene); box.classList.remove("dim"); }
+    if (c.outroScene && window.Scene?.has(c.outroScene)) await dimWhile(() => Scene.play(c.outroScene));
     if (up) UI.levelUp();
     if (c.n < window.CHAPTERS.length) await startChapter(c.n + 1);
     else { adv().chapter = window.CHAPTERS.length + 1; Engine.save(); Engine.refreshQuest(); Vfx.glyphRain(Engine.all().slice(-60), 80); UI.toast("🏆 You finished the story! Keep forging: there are thousands of words left to find.", "gold"); renderHud(); }
@@ -435,7 +432,7 @@ const Talk = (() => {
     Sfx.wish(); Vfx.flash("#ffc94d", 0.35); Vfx.rays(p.x, p.y, "#ffc94d", 1800); Vfx.ring(p.x, p.y, "#ffc94d", 260, 9); Vfx.glyphRain([word], 30);
     if (line) await say(...line);
     UI.toast(`🙏 ${esc(meritTxt)}`, "ai");
-    if (res.kind === "new") { box.classList.add("dim"); await UI.reveal({ ...res, combo: 1 }); box.classList.remove("dim"); if (res.levelUp) UI.levelUp(); }
+    if (res.kind === "new") { await dimWhile(() => UI.reveal({ ...res, combo: 1 })); if (res.levelUp) UI.levelUp(); }
     busy = false;
     UI.renderInventory(); UI.updateHud(); renderHud();
     await say(`“${word}”赐给你。好好用。`, `“${word}” (${Lexicon.get(word)?.py}) is yours. Use it well.`);
@@ -517,7 +514,7 @@ const Talk = (() => {
     const shared = [...w].filter(c => word.includes(c)).join("");
     const why = t.explanation || `${word} (${e?.py}) means “${e?.g.split("/")[0]}”${shared ? `, and it shares ${shared} with ${w}` : ""}.`;
     const res = Engine.grant(word, "王老师", why);
-    if (res.kind === "new") { box.classList.add("dim"); await UI.reveal({ ...res, combo: 1 }); box.classList.remove("dim"); if (res.levelUp) UI.levelUp(); }
+    if (res.kind === "new") { await dimWhile(() => UI.reveal({ ...res, combo: 1 })); if (res.levelUp) UI.levelUp(); }
     busy = false;
     UI.renderInventory(); UI.updateHud(); renderHud();
     await say(`今天学“${word}”。`, why);
@@ -588,7 +585,7 @@ const Talk = (() => {
     $("#talk-name").innerHTML = `${esc(npc.name)} <small>${esc(pinyinOf(npc.name))} · ${esc(npc.en)}</small>${hearts ? `<span class="hearts" title="friendship">${hearts}</span>` : ""}`;
   }
   async function openTalk(n) {
-    npc = n; open = true; history = []; busy = false; query = ""; $("#talk-search").value = "";
+    npc = n; open = true; history = []; busy = false; query = ""; box.classList.remove("dim"); $("#talk-search").value = "";
     box.classList.add("show"); $("#talk-you").textContent = ""; $("#talk-you").classList.remove("in");
     drawPortrait(); renderName(); menu();
     Sfx.ui();
@@ -598,7 +595,7 @@ const Talk = (() => {
   }
   function close() {
     if (typing) typing.skip();
-    open = false; npc = null; box.classList.remove("show"); Sfx.drop(); renderHud(); Engine.save();
+    open = false; npc = null; box.classList.remove("show", "dim"); Sfx.drop(); renderHud(); Engine.save();
   }
   function back() { if (mode === "menu") close(); else menu(); }
 
