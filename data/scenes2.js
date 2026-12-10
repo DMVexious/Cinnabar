@@ -29,7 +29,7 @@ Object.assign(window.SCENES, {
     { who: "teacher", zh: "我很严，但是我喜欢认真的学生。", en: "I am strict, but I like serious students." },
     { who: "teacher", zh: "考试以后，我们来比一比。", en: "After the exam, we will have a contest.", fx: "shake" },
   ] },
-  ch4_exam_win: { bg: "academy", beats: [
+  ch4_exam_win: { bg: "academy", title: ["毕业", "Graduation"], beats: [
     { show: { teacher: "right", you: "left" } },
     { who: "teacher", zh: "很好！你毕业了。", en: "Very good! You have graduated.", fx: "flash" },
     { who: "teacher", zh: "墨无也是我的学生。他很认真……太认真了。", en: "Mo Wu was my student too. He was serious... too serious." },
@@ -51,7 +51,7 @@ Object.assign(window.SCENES, {
     { who: "you", zh: "我的心很静。", en: "My heart is still." },
     { who: "cloudlion", zh: "你的话很大声。不要打我。和我说话。", en: "Your words are loud. Do not hit me. Talk with me.", fx: "rumble" },
   ] },
-  ch5_lion_win: { bg: "night", beats: [
+  ch5_lion_win: { bg: "night", title: ["云台上", "At the top"], beats: [
     { show: { oldmonk: "right", you: "left" } },
     { who: "oldmonk", zh: "你上来了。很好。", en: "You made it up. Very good.", fx: "flash" },
     { who: "oldmonk", zh: "墨无来过这里。他想要一个最好的字。", en: "Mo Wu came here. He wanted the best character." },
@@ -74,7 +74,7 @@ Object.assign(window.SCENES, {
     { who: "fox", zh: "不行。有人给了我很多钱。", en: "No. Someone paid me a lot." },
     { who: "fox", zh: "他说：把大家的字，都拿来。", en: "He said: bring me everyone's characters.", fx: "shake" },
   ] },
-  ch6_fox_win: { bg: "market", beats: [
+  ch6_fox_win: { bg: "market", title: ["狐狸说话", "The fox talks"], beats: [
     { show: { fox: "right", you: "left" }, fx: "flash" },
     { who: "fox", zh: "哎呀，我的袋子！", en: "Ow, my sack!" },
     { who: "fox", zh: "我说，我说！给我钱的人，在河城。", en: "I'll talk, I'll talk! The one who paid me is in the River City." },
@@ -102,7 +102,7 @@ Object.assign(window.SCENES, {
     { who: "you", zh: "是墨无做的吗？", en: "Did Mo Wu do this?" },
     { who: "riverdragon", zh: "他把一个字放进河里。河先不动，后来又太快。", en: "He put a character into the river. The river stopped, and then raced.", fx: "rumble" },
   ] },
-  ch7_river_win: { bg: "city", beats: [
+  ch7_river_win: { bg: "city", title: ["河静了", "The river calms"], beats: [
     { show: { riverdragon: "right", you: "left" }, fx: "flash" },
     { who: "riverdragon", zh: "水，又静了。谢谢你。", en: "The water is calm again. Thank you." },
     { who: "riverdragon", zh: "墨无在炉殿。他在等他的老师。", en: "Mo Wu is in the Great Forge. He is waiting for his teacher." },
@@ -122,7 +122,7 @@ Object.assign(window.SCENES, {
     { who: "you", zh: "我有火。", en: "I have fire." },
     { who: "frostbeast", zh: "火？那我就把你冻住。", en: "Fire? Then I will freeze you.", fx: "shake" },
   ] },
-  ch8_frost_win: { bg: "shrine", beats: [
+  ch8_frost_win: { bg: "shrine", title: ["冰化了", "The ice melts"], beats: [
     { show: { taoist: "right", you: "left" }, fx: "flash" },
     { who: "taoist", zh: "冰化了。春天要来了。", en: "The ice has melted. Spring is coming." },
     { who: "taoist", zh: "去炉殿吧。炉师在等你。", en: "Go to the Great Forge. The Forge Master is waiting for you." },

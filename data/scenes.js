@@ -22,7 +22,7 @@ window.SCENES = {
     { who: "afu", zh: "字炉可以做出新的字。你能帮我吗？", en: "The Forge can make new characters. Can you help me?" },
     { who: "afu", zh: "把“女”和“子”放在一起，就是“好”。去字炉试一试。", en: "Put 女 and 子 together and you get 好. Go and try it in the Forge." },
   ] },
-  prologue_fill: { bg: "village", beats: [
+  prologue_fill: { bg: "village", title: ["好回来了", "The character is back"], beats: [
     { show: { afu: "left", you: "right" } },
     { who: "afu", zh: "你{好}！我是阿福。", fx: "flash", en: "Hello! I'm A-Fu. (The character is back!)" },
     { who: "afu", zh: "太好了！“好”回来了！谢谢你！", en: "Wonderful! 好 is back! Thank you!" },
@@ -57,7 +57,7 @@ window.SCENES = {
     { who: "stonebeast", zh: "不行。有人对我说：不要让别人过去。", en: "No. Someone told me: let no one pass." },
     { who: "stonebeast", zh: "来吧。", en: "Come, then.", fx: "shake" },
   ] },
-  ch2_beast_win: { bg: "forest", beats: [
+  ch2_beast_win: { bg: "forest", title: ["石兽之后", "After the Stone Beast"], beats: [
     { zh: "石兽碎了。树根发出绿色的光。", en: "The stone beast breaks. The root glows green.", show: { you: "center" }, fx: "flash" },
     { who: "you", zh: "石头上有墨……是谁做的？", en: "There is ink on the stone... Who did this?" },
     { zh: "远处，一个声音说：“空白，才是最好的。”", en: "From far away a voice says: 'Blank is best.'", fx: "blank" },
@@ -79,7 +79,7 @@ window.SCENES = {
     { who: "firedragon", zh: "帮我？没有人能帮我。墨关着我。", en: "Help me? No one can. The ink holds me." },
     { who: "firedragon", zh: "我的火越来越大。我不想伤你。", en: "My fire grows bigger and bigger. I do not want to hurt you.", fx: "rumble" },
   ] },
-  ch3_dragon_win: { bg: "volcano", beats: [
+  ch3_dragon_win: { bg: "volcano", title: ["火龙之后", "After the Fire Dragon"], beats: [
     { zh: "火慢慢地凉了。墨从龙的身上掉下来。", en: "The fire slowly cools. The ink falls from the dragon.", show: { firedragon: "right", you: "left" }, fx: "flash" },
     { who: "firedragon", zh: "谢谢你，小朋友。", en: "Thank you, little one." },
     { who: "firedragon", zh: "他叫墨无。他要去炉殿。", en: "His name is Mo Wu. He is going to the Great Forge." },
