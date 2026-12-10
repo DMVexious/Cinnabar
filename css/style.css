@@ -1156,3 +1156,6 @@ body.hax-answers .lp-ans { display: block; }
 .av-h.on { border-color: #f2c14e; box-shadow: 0 0 12px rgba(242,193,78,.5); }
 .av-h img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; }
 .av-preview .fg-img { width: 120px; height: 190px; margin: 0 auto; }
+
+.sc-bgvid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; animation: scvid .8s .4s forwards; }
+@keyframes scvid { to { opacity: 1; } }

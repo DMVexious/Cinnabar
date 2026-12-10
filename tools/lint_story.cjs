@@ -46,6 +46,8 @@ for (const [w, l] of Object.entries(HSK_LEVEL)) for (const ch of w) if (/[ã€-é¿
 
 for (const [id, S] of Object.entries(SCENES)) {
   if (!S.beats?.length) err(`scene ${id}: no beats`);
+  if (S.video && !fs.existsSync(path.join(root, "img/video", S.video + ".mp4"))) err(`scene ${id}: video "${S.video}" is missing in img/video`);
+  if (!fs.existsSync(path.join(root, "img/scenes", (S.bg || "village") + ".webp"))) warns.push(`scene ${id}: no painted background img/scenes/${S.bg}.webp (the drawn one is used)`);
   const L = levelOf(id), gloss = new Set([...(S.gloss || "")]), stretch = new Set();
   const cast = new Set();
   S.beats.forEach((b, i) => {

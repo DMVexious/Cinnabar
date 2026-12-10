@@ -34,7 +34,7 @@ window.Scene = (() => {
   };
 
   // generated painting img/scenes/<id>.webp over the drawn background; the drawing is the fallback if the file is missing
-  const bgMarkup = (id) => `${BG[id] || BG.village}<img class="sc-bgimg" alt="" src="img/scenes/${id}.webp" onerror="this.remove()">`;
+  const bgMarkup = (id, vid) => `${BG[id] || BG.village}<img class="sc-bgimg" alt="" src="img/scenes/${id}.webp" onerror="this.remove()">${vid ? `<video class="sc-bgvid" src="img/video/${vid}.mp4" autoplay muted loop playsinline preload="auto" onerror="this.remove()"></video>` : ""}`;
 
   // ---- casting: person (drawn like the duel fighters) or creature (js/creatures.js) ----
   function figure(id) {
@@ -64,7 +64,7 @@ window.Scene = (() => {
     const root = ensure(), choices = {};
     const cast = new Map();   // id -> slot ("left" | "center" | "right")
     let skipping = false, step = null, typing = false, finishTyping = null, pinyin = pyOn();
-    root.innerHTML = `<div class="sc-bg">${bgMarkup(S.bg)}</div><div class="sc-stage" id="sc-stage"><div class="sc-cast" id="sc-cast"></div></div>
+    root.innerHTML = `<div class="sc-bg">${bgMarkup(S.bg, S.video)}</div><div class="sc-stage" id="sc-stage"><div class="sc-cast" id="sc-cast"></div></div>
       <div class="sc-bar top"></div><div class="sc-bar bot"></div><div class="sc-flash" id="sc-flash"></div>
       <div class="sc-box" id="sc-box" hidden><div class="sc-who" id="sc-who"></div><p class="sc-zh hz" id="sc-zh" lang="zh-CN"></p><p class="sc-py" id="sc-py"></p><p class="sc-en" id="sc-en"></p>
         <div class="sc-opts" id="sc-opts"></div><div class="sc-hint" id="sc-hint">Click or press Space</div></div>
@@ -118,7 +118,7 @@ window.Scene = (() => {
     for (const b of S.beats) {
       if (b.off) b.off.forEach(remove);
       if (b.show) for (const [cid, slot] of Object.entries(b.show)) place(cid, slot);
-      if (b.bg && BG[b.bg]) $(".sc-bg").innerHTML = bgMarkup(b.bg);
+      if (b.bg && BG[b.bg]) $(".sc-bg").innerHTML = bgMarkup(b.bg, b.video);
       if (b.fx && !skipping) fx(b.fx);
       if (b.pause && !skipping) await wait(b.pause);
       if (!b.zh && !b.choice) continue;

@@ -30,7 +30,7 @@ window.SCENES = {
   ] },
 
   // ---------- chapter 1 ends: the shadow ----------
-  ch1_shadow: { bg: "night", title: ["暗影", "A shadow on the hill"], beats: [
+  ch1_shadow: { bg: "night", video: "shadow", title: ["暗影", "A shadow on the hill"], beats: [
     { zh: "晚上，村里的灯很亮。", en: "At night the lanterns of the village are bright." },
     { show: { afu: "left", you: "center" } },
     { who: "afu", zh: "你今天学了很多字。", en: "You learned a lot of characters today." },
@@ -98,7 +98,7 @@ window.SCENES = {
     ] } },
     { who: "forgemaster", zh: "好。去吧。", en: "Good. Go." },
   ] },
-  ch9_scribe: { bg: "ink", title: ["墨无", "The Blank Scribe"], beats: [
+  ch9_scribe: { bg: "ink", video: "ink", title: ["墨无", "The Blank Scribe"], beats: [
     { zh: "炉殿的后面，什么字也没有。", en: "Behind the Great Forge there is not a single character.", show: { scribe: "right", you: "left" }, fx: "blank" },
     { who: "scribe", zh: "你来了。你的字，也不好。", en: "You came. Your characters are not good either." },
     { who: "you", zh: "字不用最好。字是用来说话的。", en: "Characters do not have to be the best. They are for talking." },
@@ -110,7 +110,7 @@ window.SCENES = {
     { off: ["scribe"] },
     { zh: "字村又有字了。可是，炉里很安静。", en: "The village has its characters again. But it is quiet in the forge.", bg: "village" },
   ] },
-  ending_restore: { bg: "forge", title: ["结局", "Ending: Have"], beats: [
+  ending_restore: { bg: "forge", video: "forge", title: ["结局", "Ending: Have"], beats: [
     { zh: "墨无坐在地上。他的墨很少了。", en: "Mo Wu sits on the ground. He has little ink left.", show: { scribe: "right", you: "left", forgemaster: "center" } },
     { who: "scribe", zh: "我的名字，是什么字？", en: "What character is my name?" },
     { who: "you", zh: "“无”不是空的。我给你一个新的字：“有”。", en: "无 is not empty. I give you a new character: 有 (to have)." },
