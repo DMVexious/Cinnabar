@@ -481,7 +481,20 @@ const World = (() => {
     woodcutter: { robe: "#4f6b3a", trim: "#c9a45a", skin: "#d8b08a", hair: "#6a4a2a" },
     smith: { robe: "#4a3a34", trim: "#e8873a", skin: "#d9ad85", hair: "#1a1a1a" },
   };
-  function drawChar(g, x, y, look, dir, t, moving, s = 1) {
+  // painted people on the map (img/people): the village NPCs and your chosen hero. Falls back to the drawn figure when there is no sprite.
+  const NPC_SPRITE = { guide: "afu", woodcutter: "zhou", smith: "smith", forgemaster: "forgemaster", scholar: "scholar", teacher: "teacher", oldmonk: "oldmonk", merchant: "merchant", vendor: "vendor", boatman: "boatman", taoist: "taoist", bull: "bull", madam: "madam" };
+  const spriteCache = {};
+  const spriteImg = (id) => { if (!id || !window.Fighters?.hasPerson(id)) return null; return spriteCache[id] || (spriteCache[id] = Object.assign(new Image(), { src: `img/people/${id}.webp` })); };
+  function drawSprite(g, x, y, im, dir, t, moving, s) {
+    if (!im.complete || !im.naturalWidth) return false;
+    const h = 66 * s, w = h * im.naturalWidth / im.naturalHeight, bob = moving ? Math.abs(Math.sin(t * 11)) * 2.4 : Math.sin(t * 2.2) * 0.7;
+    g.save(); g.translate(x, y);
+    g.fillStyle = "rgba(0,0,0,.38)"; g.beginPath(); g.ellipse(0, 0, 13 * s, 4.5 * s, 0, 0, 7); g.fill();
+    g.translate(0, -bob); if (dir === "left") g.scale(-1, 1);
+    g.drawImage(im, -w / 2, -h, w, h); g.restore(); return true;
+  }
+  function drawChar(g, x, y, look, dir, t, moving, s = 1, sid = null) {
+    const sp = spriteImg(sid); if (sp && drawSprite(g, x, y, sp, dir, t, moving, s)) return;
     const L = LOOKS[look] || LOOKS.player;
     const float = look === "spirit" ? Math.sin(t * 2) * 4 - 6 : 0;
     const bob = moving ? Math.abs(Math.sin(t * 11)) * 2.2 : Math.sin(t * 2.2) * 0.6;
@@ -809,8 +822,8 @@ const World = (() => {
     list.push({ kind: "player", y: player.y });
     list.sort((a, b) => a.y - b.y);
     for (const o of list) {
-      if (o.kind === "npc") drawChar(g, o.n.px, o.n.py, o.n.look, o.n.dir, t + o.n.px, false);
-      else if (o.kind === "player") drawChar(g, player.x, player.y, "player", player.dir, t, player.moving);
+      if (o.kind === "npc") drawChar(g, o.n.px, o.n.py, o.n.look, o.n.dir, t + o.n.px, false, 1, NPC_SPRITE[o.n.id]);
+      else if (o.kind === "player") drawChar(g, player.x, player.y, "player", player.dir, t, player.moving, 1, window.Avatar?.get().sprite);
       else drawObject(o, t);
     }
     // particles
