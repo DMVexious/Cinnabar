@@ -64,11 +64,14 @@
   const panel = document.createElement("div"); panel.id = "demo-panel";
   panel.innerHTML = '<button id="demo-toggle" aria-label="Presenter panel">🎬</button><div id="demo-list" role="menu"></div>';
   document.body.appendChild(panel);
+  $("#demo-list").innerHTML = '<div class="demo-head"><span>Presenter panel</span><button id="demo-close" aria-label="Close the presenter panel">Close (Esc)</button></div>';
   ACTIONS.forEach(([label, fn]) => {
-    const b = document.createElement("button"); b.textContent = label; b.onclick = async () => { try { await fn(); } catch (e) { UI.toast("Demo action failed: " + e.message, "red"); } };
+    const b = document.createElement("button"); b.textContent = label; if (/^(Admin|Backup|Reset)/.test(label)) b.className = "demo-admin";
+    b.onclick = async () => { panel.classList.remove("open"); try { await fn(); } catch (e) { UI.toast("Demo action failed: " + e.message, "red"); } };
     $("#demo-list").appendChild(b);
   });
   const toggle = () => panel.classList.toggle("open");
-  $("#demo-toggle").onclick = toggle;
+  $("#demo-toggle").onclick = toggle; $("#demo-close").onclick = () => panel.classList.remove("open");
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && panel.classList.contains("open")) { e.stopPropagation(); panel.classList.remove("open"); } }, true);
   document.addEventListener("keydown", (e) => { if (e.key === "`" && !/input|textarea/i.test(e.target.tagName)) toggle(); });
 })();

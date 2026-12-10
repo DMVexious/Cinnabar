@@ -265,7 +265,7 @@ const World = (() => {
   function buildMarket() {
     rng = mulberry(20266006);
     const { reserved, keep, path } = zoneKit(G.STONE), here = zoneNpcs("market");
-    path(2, 20, 77, 23); path(18, 4, 19, 39); path(62, 4, 63, 39);
+    path(0, 20, 77, 23); path(18, 4, 19, 39); path(62, 4, 63, 39);
     fill(33, 14, 47, 29, G.STONE); keep(32, 13, 48, 30); keepNpcs(keep, here);
     const shops = []; [[5, 7], [24, 7], [34, 5], [50, 7], [38, 33], [6, 32], [26, 32], [52, 32], [66, 32], [66, 7]].forEach(([x, y], i) => shops.push({ id: "shop" + i, x, y, w: 6 + (i % 2), h: 3, roof: ["#3a2630", "#2f3a4f", "#3b2f22"][i % 3], trim: ["#e8412f", "#f2c14e", "#8fd0ff"][i % 3], wall: "#c4ad88", sign: ["店", "茶", "饭", "货"][i % 4] }));
     const stage = { id: "stage", x: 69, y: 15, w: 8, h: 4, roof: "#7a2a22", trim: "#f2c14e", wall: "#3a1a14", sign: "戏", glow: true };
@@ -1083,7 +1083,16 @@ const World = (() => {
   function fade() { const a = trans.p < 0.5 ? trans.p * 2 : (1 - trans.p) * 2; cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = `rgba(6,8,12,${Math.min(1, a)})`; cx.fillRect(0, 0, cv.width, cv.height); }
   enter("village");
 
+  // Test helper: can you walk from the spawn point to every person and every portal of the zone you are in?
+  function reachReport() {
+    const sx = Math.floor(Z.def.spawn.x / T), sy = Math.floor(Z.def.spawn.y / T), seen = new Uint8Array(W * H), q = [[sx, sy]]; seen[sy * W + sx] = 1;
+    while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[ny * W + nx]) continue; if (SOLID.has(at(nx, ny)) && at(nx, ny) !== G.GATE) continue; seen[ny * W + nx] = 1; q.push([nx, ny]); } }
+    const near = (x, y) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => { const a = Math.floor(x) + dx, b = Math.floor(y) + dy; return a >= 0 && b >= 0 && a < W && b < H && seen[b * W + a]; });
+    return { zone: Z.id, size: [W, H], spawnOk: !!seen[sy * W + sx], npcs: Object.fromEntries(npcs.filter(n => n.id !== "buddha").map(n => [n.id, near(n.px / T, n.py / T)])),
+      portals: (Z.def.portals || []).map(p => ({ to: p.to, ok: near((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2) })) };
+  }
   return {
+    reachReport,
     show() {
       const zid = ZONES[adv().zone] ? adv().zone : "village";
       if (Z.id !== zid) enter(zid);
