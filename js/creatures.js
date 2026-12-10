@@ -10,8 +10,8 @@ window.Creatures = (() => {
        <g class="br br-h" stroke="${INK}" stroke-width="3" stroke-linecap="round"><path d="M${cx - 10} ${cy - 8}l16 -6"/></g>` : "";
 
   // ---- Stone Beast 石兽: a carved guardian lion. Armour plates chip off (data-armor), a glowing glyph shows on the chest when its weak point is exposed ----
-  function stonebeast() {
-    const stone = "#8b909a", dark = "#5b606c", light = "#adb3be", moss = "#5f8a5c";
+  function stonebeast(p = {}) {
+    const stone = p.stone || "#8b909a", dark = p.dark || "#5b606c", light = p.light || "#adb3be", moss = p.moss || "#5f8a5c", eye = p.eye || "#7dffc4", glow = p.glow || "#7dffc4";
     const plate = (x, y, p) => `<g class="cr-plate" data-p="${p}" transform="translate(${x} ${y})"><path d="M-22 0 L-11 -17 H11 L22 0 L11 17 H-11Z" fill="${light}" ${st}/><path d="M-9 -4 H9 M-5 5 H5" stroke="${dark}" stroke-width="2" fill="none"/></g>`;
     const mane = Array.from({ length: 9 }, (_, k) => { const a = k * .7 - 1.2; return `<circle cx="${236 + Math.cos(a) * 38}" cy="${102 + Math.sin(a) * 40}" r="17" fill="${dark}" ${st}/>`; }).join("");
     return `<svg class="fg cr" viewBox="0 0 300 210" data-mood="n" data-armor="3" aria-hidden="true">
@@ -22,20 +22,20 @@ window.Creatures = (() => {
       <path d="M60 150 q14 -6 22 4 M170 90 q-10 14 4 26 M96 100 q8 8 2 18" fill="none" stroke="${dark}" stroke-width="2.4"/>
       <path d="M58 138 q8 -10 18 -2 q-4 10 -18 2Z M196 146 q8 -8 16 0 q-8 8 -16 0Z" fill="${moss}" opacity=".8"/>
       ${plate(98, 80, 1)}${plate(140, 72, 2)}${plate(184, 82, 3)}
-      <text class="cr-weak" x="186" y="140" font-size="30" text-anchor="middle" fill="#7dffc4" style="font-family:var(--hz),serif;font-weight:900;filter:drop-shadow(0 0 6px #7dffc4)">石</text>
+      <text class="cr-weak" x="186" y="140" font-size="30" text-anchor="middle" fill="${glow}" style="font-family:var(--hz),serif;font-weight:900;filter:drop-shadow(0 0 6px ${glow})">${p.glyph || "石"}</text>
       <g class="cr-head" style="transform-origin:240px 110px">${mane}
         <ellipse cx="244" cy="108" rx="34" ry="30" fill="${stone}" ${st}/>
         <path d="M252 120 C268 112 296 114 298 128 C298 142 276 146 256 140Z" fill="${light}" ${st}/>
         <path d="M268 140 l5 12 l5 -12 M284 138 l4 11 l4 -11" fill="#f4f1e8" ${st} stroke-width="2.4"/>
         <ellipse cx="294" cy="124" rx="5" ry="4" fill="${INK}"/>
         <path d="M226 78 l-4 -20 l14 12 M254 74 l6 -20 l8 16" fill="${dark}" ${st}/>
-        <circle cx="258" cy="100" r="6" fill="#7dffc4"/><circle cx="259" cy="100" r="2.4" fill="${INK}"/>${moods(258, 100, "eye")}
+        <circle cx="258" cy="100" r="6" fill="${eye}"/><circle cx="259" cy="100" r="2.4" fill="${INK}"/>${moods(258, 100, "eye")}
       </g></svg>`;
   }
 
   // ---- Fire Dragon 火龙: a long eastern dragon, coiled; the jaw opens for the breath ----
-  function firedragon() {
-    const red = "#e2452a", dark = "#7a1d12", gold = "#f2c14e", flame = "#ff8a2b";
+  function firedragon(p = {}) {
+    const red = p.red || "#e2452a", dark = p.dark || "#7a1d12", gold = p.gold || "#f2c14e", flame = p.flame || "#ff8a2b";
     const spine = "M24 178 C66 212 114 150 152 164 C198 180 178 116 214 110 C226 108 232 100 236 90";
     const scales = Array.from({ length: 12 }, (_, k) => { const t = k / 11; return `<circle cx="${30 + t * 190 + (k % 2) * 3}" cy="${174 - Math.sin(t * 5) * 20 - t * 62}" r="4" fill="${dark}" opacity=".55"/>`; }).join("");
     const mane = `<path d="M206 74 C190 58 196 40 210 36 C206 50 214 56 222 56 C216 44 226 30 238 30 C232 44 238 52 246 54 C246 44 258 38 266 40 C258 52 262 60 268 64 C250 64 226 70 206 74Z" fill="${flame}" ${st}/>`;
@@ -85,6 +85,36 @@ window.Creatures = (() => {
       </g></svg>`;
   }
 
-  const ART = { stonebeast, firedragon, scribe };
-  return { svg: (id) => (ART[id] || ART.stonebeast)(), ids: Object.keys(ART) };
+  // palette variants: same bodies, new creatures (each has its own rules in Fighters.BOSSES)
+  const cloudlion = () => stonebeast({ stone: "#d9cfae", dark: "#a39466", light: "#f1e9cc", moss: "#e0c36a", eye: "#ffd35a", glow: "#ffd35a", glyph: "云" });
+  const frostbeast = () => stonebeast({ stone: "#a9d4ec", dark: "#5b8fb8", light: "#e4f4ff", moss: "#cfeaff", eye: "#9ad8ff", glow: "#bfe8ff", glyph: "霜" });
+  const riverdragon = () => firedragon({ red: "#2f7fc0", dark: "#173f6b", gold: "#bfe8ff", flame: "#58b8e8" });
+  // ---- Night Fox Thief 夜狐: a masked fox spirit with a loot sack; person-sized so it fits the same stage spot ----
+  function fox() {
+    const fur = "#e8802a", dark = "#8a3d12", cream = "#fbeed2", mask = "#1a1a24";
+    return `<svg class="fg cr" viewBox="0 0 140 220" data-mood="n" aria-hidden="true">
+      <ellipse cx="70" cy="212" rx="38" ry="6" fill="rgba(0,0,0,.3)"/>
+      <path class="cr-tail" d="M40 150 C6 150 -6 110 14 92 C24 108 36 112 50 112Z" fill="${fur}" ${st}/><path d="M14 92 C4 104 6 118 16 128 C20 114 18 102 14 92Z" fill="${cream}" ${st}/>
+      <g class="cr-body"><rect x="44" y="84" width="52" height="70" rx="16" fill="${fur}" ${st}/><path d="M56 96 q14 22 28 0 v40 q-14 10 -28 0Z" fill="${cream}" ${st}/>
+        <rect x="96" y="92" width="26" height="40" rx="10" fill="#6b4a2a" ${st} transform="rotate(14 108 112)"/><path d="M100 96 l16 -6" stroke="${INK}" stroke-width="3"/></g>
+      <rect x="48" y="146" width="18" height="58" rx="8" fill="${dark}" ${st}/><rect x="74" y="146" width="18" height="58" rx="8" fill="${dark}" ${st}/>
+      <path d="M44 100 C30 112 30 140 40 146 L48 130Z" fill="${fur}" ${st} class="fg-arm b"/><path d="M96 100 C110 112 110 140 100 146 L92 130Z" fill="${fur}" ${st} class="fg-arm f"/>
+      <g class="cr-head" style="transform-origin:70px 80px"><path d="M40 52 L44 18 L62 40Z M100 52 L96 18 L78 40Z" fill="${fur}" ${st}/><path d="M46 44 L47 28 L56 40Z M94 44 L93 28 L84 40Z" fill="${mask}"/>
+        <path d="M40 54 C40 30 100 30 100 54 C102 72 86 84 70 84 C54 84 38 72 40 54Z" fill="${fur}" ${st}/>
+        <path d="M44 56 C54 74 86 74 96 56 C86 84 54 84 44 56Z" fill="${cream}"/>
+        <path d="M44 52 H96 V62 H44Z" fill="${mask}" ${st}/><circle cx="58" cy="57" r="4" fill="#ffe16a"/><circle cx="82" cy="57" r="4" fill="#ffe16a"/><circle cx="59" cy="57" r="1.8" fill="${INK}"/><circle cx="83" cy="57" r="1.8" fill="${INK}"/>
+        <ellipse cx="70" cy="70" rx="5" ry="3.6" fill="${INK}"/>
+        <path class="mo mo-n" d="M62 76q8 4 16 0" stroke="${INK}" stroke-width="2.6" fill="none" stroke-linecap="round"/><path class="mo mo-s" d="M60 74q10 10 20 0" fill="#fff" stroke="${INK}" stroke-width="2.6"/><path class="mo mo-a" d="M62 79q8 -6 16 0" stroke="${INK}" stroke-width="2.8" fill="none"/><ellipse class="mo mo-h" cx="70" cy="77" rx="4" ry="5" fill="${INK}"/>
+        <g class="br br-n" stroke="${INK}" stroke-width="2.6"><path d="M52 48h12M76 48h12"/></g><g class="br br-a" stroke="${INK}" stroke-width="3"><path d="M52 46l12 4M88 46l-12 4"/></g><g class="br br-h" stroke="${INK}" stroke-width="2.6"><path d="M52 50l12 -3M88 50l-12 -3"/></g>
+      </g></svg>`;
+  }
+
+  // generated art: img/boss/<id>.webp (a cut-out sprite facing right). It is used once it has loaded; the SVG above is the fallback.
+  const have = new Set();
+  const ART0 = () => Object.keys(ART);
+  const html = (id) => have.has(id) ? `<div class="cr cr-img-wrap" data-armor="3" data-weak="0"><img class="cr-img" alt="" src="img/boss/${id}.webp"><i class="cr-weak-img">!</i></div>` : (ART[id] || ART.stonebeast)();
+  setTimeout(() => ART0().forEach(id => { const im = new Image(); im.onload = () => have.add(id); im.src = `img/boss/${id}.webp`; }), 0);
+
+  const ART = { stonebeast, firedragon, scribe, cloudlion, frostbeast, riverdragon, fox };
+  return { svg: (id) => (ART[id] || ART.stonebeast)(), html, ids: Object.keys(ART), has: (id) => have.has(id) };
 })();

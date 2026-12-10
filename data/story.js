@@ -89,6 +89,7 @@ window.CHAPTERS = [
  },
  {
   "n": 4,
+  "introScene": "ch4_intro",
   "zh": "第四章",
   "title": "The scholar's road",
   "hsk": 2,
@@ -116,6 +117,7 @@ window.CHAPTERS = [
  },
  {
   "n": 5,
+  "introScene": "ch5_intro",
   "zh": "第五章",
   "title": "The Buddha's riddles",
   "hsk": 2,
@@ -143,6 +145,7 @@ window.CHAPTERS = [
  },
  {
   "n": 6,
+  "introScene": "ch6_intro",
   "zh": "第六章",
   "title": "The night market",
   "hsk": 2,
@@ -170,6 +173,7 @@ window.CHAPTERS = [
  },
  {
   "n": 7,
+  "introScene": "ch7_intro",
   "zh": "第七章",
   "title": "The river city",
   "hsk": 3,
@@ -197,6 +201,7 @@ window.CHAPTERS = [
  },
  {
   "n": 8,
+  "introScene": "ch8_intro",
   "zh": "第八章",
   "title": "The mountain temple",
   "hsk": 3,

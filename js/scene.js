@@ -27,14 +27,21 @@ window.Scene = (() => {
     forge: bg({ sky: ["#140806", "#5a1a0a"], extra: `<rect x="0" y="0" width="1000" height="600" fill="#000" opacity=".15"/><path d="M0 120 H1000 M0 220 H1000" stroke="#3a1a10" stroke-width="10"/><g fill="#ff7a2e" opacity=".55"><circle cx="500" cy="360" r="90"/></g>`, ground: "#1c0b07" }),
     ink: bg({ sky: ["#f2efe6", "#d8d4c6"], extra: `<g fill="#14161c" opacity=".92"><circle cx="260" cy="260" r="150"/><circle cx="470" cy="340" r="210"/><circle cx="760" cy="250" r="170"/><circle cx="640" cy="420" r="130"/></g>`, ground: "#14161c" }),
     academy: bg({ sky: ["#cfe3ee", "#f3ead0"], layers: [{ y: 400, amp: 40, c: "#a5b9a2", seed: 2 }], ground: "#7f8f78" }),
+    market: bg({ sky: ["#2a1020", "#6a2a48"], extra: `<g>${Array.from({ length: 9 }, (_, k) => `<circle cx="${60 + k * 112}" cy="${90 + (k % 3) * 34}" r="16" fill="#ffb347" opacity=".85"/><path d="M${60 + k * 112} 0 V${74 + (k % 3) * 34}" stroke="#4a2a1a" stroke-width="2"/>`).join("")}</g>`, layers: [{ y: 430, amp: 30, c: "#3a1830", seed: 4 }], ground: "#1c0c18" }),
+    city: bg({ sky: ["#9ec4e0", "#efe4cc"], extra: `<path d="M0 360 H1000" stroke="#7f6a50" stroke-width="3"/><g fill="#c9b99a"><rect x="80" y="260" width="90" height="140"/><rect x="200" y="220" width="70" height="180"/><rect x="620" y="250" width="110" height="150"/><rect x="780" y="210" width="80" height="190"/></g>`, layers: [{ y: 450, amp: 20, c: "#6f9bb8", seed: 3 }], ground: "#3f7a9c" }),
+    temple: bg({ sky: ["#1a2040", "#5a6a98"], extra: stars(34, 6) + `<path d="M300 480 L500 160 L700 480Z" fill="#26304f"/><rect x="470" y="150" width="60" height="30" fill="#a8261a"/>`, layers: [{ y: 470, amp: 36, c: "#161c38", seed: 2 }], ground: "#0e1226" }),
+    shrine: bg({ sky: ["#8fb4d8", "#e8f1f8"], extra: `<path d="M180 470 L430 190 L700 470Z" fill="#dfeaf4"/><path d="M430 190 L520 300 L330 300Z" fill="#fff"/>`, layers: [{ y: 450, amp: 40, c: "#cddcec", seed: 1 }], ground: "#eef4fa" }),
   };
+
+  // generated painting img/scenes/<id>.webp over the drawn background; the drawing is the fallback if the file is missing
+  const bgMarkup = (id) => `${BG[id] || BG.village}<img class="sc-bgimg" alt="" src="img/scenes/${id}.webp" onerror="this.remove()">`;
 
   // ---- casting: person (drawn like the duel fighters) or creature (js/creatures.js) ----
   function figure(id) {
     if (id === "you") return window.Fighters.svg(Avatar.look(Avatar.get()));
     const c = (window.CAST || {})[id];
     if (!c) return "";
-    if (c.creature && window.Creatures) return window.Creatures.svg(c.creature);
+    if (c.creature && window.Creatures) return window.Creatures.html(c.creature);
     return window.Fighters.svg(c.look || {});
   }
   const nameOf = (id) => id === "you" ? { zh: Avatar.get().name, en: "you" } : ((window.CAST || {})[id] || { zh: "", en: "" });
@@ -57,7 +64,7 @@ window.Scene = (() => {
     const root = ensure(), choices = {};
     const cast = new Map();   // id -> slot ("left" | "center" | "right")
     let skipping = false, step = null, typing = false, finishTyping = null, pinyin = pyOn();
-    root.innerHTML = `<div class="sc-bg">${BG[S.bg] || BG.village}</div><div class="sc-stage" id="sc-stage"><div class="sc-cast" id="sc-cast"></div></div>
+    root.innerHTML = `<div class="sc-bg">${bgMarkup(S.bg)}</div><div class="sc-stage" id="sc-stage"><div class="sc-cast" id="sc-cast"></div></div>
       <div class="sc-bar top"></div><div class="sc-bar bot"></div><div class="sc-flash" id="sc-flash"></div>
       <div class="sc-box" id="sc-box" hidden><div class="sc-who" id="sc-who"></div><p class="sc-zh hz" id="sc-zh" lang="zh-CN"></p><p class="sc-py" id="sc-py"></p><p class="sc-en" id="sc-en"></p>
         <div class="sc-opts" id="sc-opts"></div><div class="sc-hint" id="sc-hint">Click or press Space</div></div>
@@ -111,7 +118,7 @@ window.Scene = (() => {
     for (const b of S.beats) {
       if (b.off) b.off.forEach(remove);
       if (b.show) for (const [cid, slot] of Object.entries(b.show)) place(cid, slot);
-      if (b.bg && BG[b.bg]) $(".sc-bg").innerHTML = BG[b.bg];
+      if (b.bg && BG[b.bg]) $(".sc-bg").innerHTML = bgMarkup(b.bg);
       if (b.fx && !skipping) fx(b.fx);
       if (b.pause && !skipping) await wait(b.pause);
       if (!b.zh && !b.choice) continue;

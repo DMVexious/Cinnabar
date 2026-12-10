@@ -43,6 +43,10 @@
     ["Duel: Stone Beast (armour, weak point)", () => boss({ boss: "stonebeast", level: 1, rounds: 5, hearts: 3 })],
     ["Duel: Fire Dragon (heat, breath)", () => boss({ boss: "firedragon", level: 1, rounds: 7, hearts: 3 })],
     ["Duel: The Blank Scribe (2 phases)", () => boss({ boss: "scribe", level: 3, rounds: 9, hearts: 4 })],
+    ["Duel: Cloud Lion (calm it)", () => boss({ boss: "cloudlion", level: 3, rounds: 5, hearts: 3 })],
+    ["Duel: Night Fox (lure, strike)", () => boss({ boss: "fox", level: 3, rounds: 6, hearts: 3 })],
+    ["Duel: River Dragon (tide)", () => boss({ boss: "riverdragon", level: 3, rounds: 6, hearts: 3 })],
+    ["Duel: Frost Beast (fire melts)", () => boss({ boss: "frostbeast", level: 3, rounds: 7, hearts: 3 })],
     ["Scenes: replay list", () => { $("#demo-panel").classList.remove("open"); Scene.gallery(); }],
     ["Review boss (your missed words)", () => {
       for (const w of Engine.all().filter(w => window.HSK_LEVEL[w]).slice(0, 8)) if (!(Engine.cardOf(w)?.wrong > 0)) Engine.review(w, 0);

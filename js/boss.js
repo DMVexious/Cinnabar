@@ -130,8 +130,13 @@ window.Boss = (() => {
     forest: `<div class="st-glyph">林</div>`,
     volcano: `<div class="st-glyph">火</div>`,
     void: `<div class="st-glyph">无</div>`,
+    temple: `<div class="st-glyph">云</div>`,
+    river: `<div class="st-glyph">河</div>`,
+    snow: `<div class="st-glyph">霜</div>`,
     class: `<div class="st-board"><span>学</span><small>你好 · 谢谢</small></div>`,
   };
+  // painted backdrop behind each arena (img/scenes); the CSS gradient of the stage shows through if a file is missing
+  const STAGE_IMG = { ring: "village", pavilion: "night", market: "market", class: "academy", forest: "forest", volcano: "volcano", void: "ink", temple: "temple", river: "city", snow: "shrine" };
   const FOE_ZOOM = { bull: 1.18, madam: .98, merchant: 1.04, teacher: 1 };
 
   async function fight(cfg) {
@@ -202,10 +207,10 @@ window.Boss = (() => {
       const foeLook = { ...B.look }, meLook = Avatar.look(me);
       ov.innerHTML = `<div class="bt" id="bt">
         <button class="bt-run" id="boss-flee" aria-label="Run away">Run ✕</button>
-        <div class="bt-arena"><div class="bt-stage ${B.stage}">${STAGES[B.stage]}</div><div class="bt-floor"></div>
+        <div class="bt-arena"><div class="bt-stage ${B.stage}" style="--stage-img:url(img/scenes/${STAGE_IMG[B.stage] || "village"}.webp)">${STAGES[B.stage]}</div><div class="bt-floor"></div>
           <div class="bt-plate bt-foe-plate"><div class="bt-name">${esc(B.name)} <span class="bt-en">${esc(B.en)}</span></div>
             <div class="bt-hp"><b>${B.bar}</b><div class="bt-hp-track"><i class="tone-${B.tone}" style="width:${fillOf() * 100}%"></i></div></div><div class="bt-chips" id="bt-chips"></div></div>
-          <div class="bt-spot bt-foe-spot${B.wide ? " wide" : ""}"><div class="bt-shadow"></div><div class="bt-bubble" id="bt-bubble"></div><div class="bt-fig bt-foe" id="bt-foe" style="--z:${FOE_ZOOM[B.id] || 1}">${B.art ? window.Creatures.svg(B.art) : F.svg(foeLook)}</div></div>
+          <div class="bt-spot bt-foe-spot${B.wide ? " wide" : ""}"><div class="bt-shadow"></div><div class="bt-bubble" id="bt-bubble"></div><div class="bt-fig bt-foe" id="bt-foe" style="--z:${FOE_ZOOM[B.id] || 1}">${B.art ? window.Creatures.html(B.art) : F.svg(foeLook)}</div></div>
           <div class="bt-spot bt-me-spot"><div class="bt-shadow"></div><div class="bt-fig bt-me" id="bt-me">${F.svg(meLook)}</div></div>
           <div class="bt-plate bt-me-plate"><div class="bt-name">${esc(me.name)} <span class="bt-en">you</span></div>
             <div class="bt-hp"><b>HP</b><div class="bt-hp-track"><i class="hp-g" style="width:100%"></i></div></div><div class="bt-sub" id="bt-me-hp">${mine}/${hearts}</div></div>

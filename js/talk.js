@@ -35,6 +35,7 @@ const Talk = (() => {
     if (step.type === "give") return Engine.all().some(w => giveOk(step, w));
     if (step.type === "say") return (step.need || []).every(w => Engine.has(w));
     if (step.type === "read" || step.type === "scene") return true;
+    if (window.Steps?.has(step.type)) return true;   // mini-games are always playable
     if (step.type === "boss") return true;      // always ready to fight
     return false;                                 // deliver: the other villager acts
   }
@@ -135,6 +136,15 @@ const Talk = (() => {
     if (!sp[id]) { sp[id] = 1; adv().incense += 1; const up = Engine.awardXp(40); Engine.save(); UI.toast("⚔ First sparring win · +1 香 · +40 XP", "gold"); if (up) UI.levelUp(); } else { sp[id]++; Engine.save(); }
     UI.updateHud(); renderHud(); menu();
   }
+  // a chapter mini-game (js/steps.js): pass it to move the quest on, close it to come back later
+  async function playStep(qid) {
+    const st = QUESTS[qid].steps[qs(qid).step];
+    box.classList.add("dim");
+    const ok = await Steps.run(st);
+    box.classList.remove("dim");
+    if (ok) return advance(qid);
+    busy = true; await say("没关系。准备好了，再来。", "No problem. Come back when you're ready."); busy = false; menu();
+  }
   async function bossFight(qid) {
     const st = QUESTS[qid].steps[qs(qid).step];
     box.classList.add("dim");
@@ -164,6 +174,7 @@ const Talk = (() => {
       const step = q.steps[s.step];
       if (step.type === "give") html += opt(`give:${qid}`, "🎁 给 Give a word", "quest");
       if (step.type === "say") html += opt(`say:${qid}`, "💬 说 Say it", "quest");
+      if (window.Steps?.has(step.type)) html += opt(`play:${qid}`, Steps.label(step.type), "quest");
       if (step.type === "boss") html += opt(`boss:${qid}`, `⚔ 挑战 Challenge ${esc(step.name)}`, "quest");
       if (step.type === "own") html += Engine.has(step.word) ? opt(`own:${qid}`, `✅ 我认识“${esc(step.word)}”`, "quest") : "";
       if (step.type === "read" || step.type === "scene") { html += opt(`read:${qid}`, "▸ 继续 Continue", "quest"); continue; }
@@ -186,6 +197,7 @@ const Talk = (() => {
     const [kind, qid, extra] = a.split(":");
     Sfx.ui();
     if (kind === "boss") return bossFight(qid);
+    if (kind === "play") return playStep(qid);
     if (kind === "spar") return spar();
     if (kind === "deliver") return deliverAsk(qid);
     if (kind === "dpick") return deliverPick(qid, extra);

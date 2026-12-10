@@ -135,7 +135,7 @@ window.Fighters = (() => {
           }
         },
       } },
-    scribe: { id: "scribe", kind: "creature", art: "scribe", name: "墨无", en: "The Blank Scribe", title: "He erases what he cannot make perfect", bar: "INK", tone: "ink", stage: "void", dir: -1,
+    scribe: { id: "scribe", kind: "creature", art: "scribe", wide: true, name: "墨无", en: "The Blank Scribe", title: "He erases what he cannot make perfect", bar: "INK", tone: "ink", stage: "void", dir: -1,
       hint: "Ink heals him (he is made of it) and fire burns him. A Love Poem moves him most. Below half ink he starts erasing your moves; win two answers in a row to get them back.",
       intro: ["不完美的字，都该擦掉。", "Every imperfect character should be erased."], win: ["……我写不出完美的字。", "...I cannot write the perfect character."], lose: ["空白才是最好的。", "Blank is best."], atk: ["擦掉！", "Erase!"],
       rules: {
@@ -161,6 +161,87 @@ window.Fighters = (() => {
           const brush = c.foeEl.querySelector(".cr-brush"), o = c.rel(c.meEl), f = c.rel(c.foeEl); c.mood(c.foeEl, "a"); try { Sfx.whoosh(); } catch {}
           c.anim(brush, [{ transform: "rotate(0)" }, { transform: "rotate(-60deg)", offset: .35 }, { transform: "rotate(40deg)", offset: .6 }, { transform: "rotate(0)" }], { duration: 800 });
           await Promise.all(Array.from({ length: 5 }, (_, k) => c.fly({ x: f.x - 30, y: f.y - 10 + k * 8 }, { x: o.x, y: o.y - 30 + k * 12 }, { html: `<i class="bt-ink"></i>`, ms: 480, arc: 30, delay: 200 + k * 60 })));
+          await c.hurtMe(cost);
+        },
+      } },
+    cloudlion: { id: "cloudlion", kind: "creature", art: "cloudlion", wide: true, name: "云狮", en: "Cloud Lion", title: "A temple guardian who cannot be forced", bar: "PRIDE", tone: "gold", stage: "temple", dir: -1,
+      hint: "Force makes it stiller: every strike raises its anger, and at anger 2 its hits cost 2. Praise, poetry, dance and gifts calm it and wear its pride down.",
+      intro: ["你要上台阶？先让我看看你的心。", "You would climb the steps? First show me your heart."], win: ["你的心，是静的。请上去吧。", "Your heart is still. Please go up."], lose: ["心不静，就不能上去。", "Without a still heart you cannot climb."], atk: ["静！", "Hush!"],
+      rules: {
+        init(st) { st.anger = 0; },
+        react(m, st) {
+          if (m.tag === "strike" || m.tag === "jab") { st.anger = Math.min(3, st.anger + 1); return { delta: 0, line: ["你越用力，我越不动。", "The harder you push, the stiller I stand."], mood: "a", sfx: "clink" }; }
+          st.anger = Math.max(0, st.anger - 1);
+          return m.kind === "poem" ? { delta: 2, crit: true, line: ["这首诗……很静。", "This poem... is very still."], mood: "s", sfx: "crit" } : { delta: 1, line: ["嗯，好。", "Mm. Good."], mood: "s" };
+        },
+        wrong(st) { return st.anger >= 2 ? 2 : 1; },
+        chips(st) { return `<span class="chip ${st.anger >= 2 ? "bad" : st.anger ? "warn" : "good"}">😤 Anger ${"■".repeat(st.anger)}${"□".repeat(3 - st.anger)}</span>`; },
+        async attack(c, cost) {
+          c.mood(c.foeEl, "a"); try { Sfx.roar(); } catch {}
+          const dx = c.rel(c.meEl).x - c.rel(c.foeEl).x + 150;
+          await Promise.all([c.anim(c.foeEl, [{ translate: "0 0" }, { translate: "-8px -22px", offset: .3 }, { translate: `${dx}px 0`, offset: .58 }, { translate: `${dx}px 0`, offset: .72 }, { translate: "0 0" }], { duration: 1000 }), c.wait(600).then(async () => { try { Sfx.hit(true); } catch {} await c.hurtMe(cost); })]);
+        },
+      } },
+    fox: { id: "fox", kind: "creature", art: "fox", wide: true, name: "夜狐", en: "Night Fox Thief", title: "He steals what you cannot hold on to", bar: "LOOT", tone: "gold", stage: "market", dir: -1,
+      hint: "He hides every other turn: a strike on a hidden fox misses. A Gift or a Taunt lures him out, and he is exposed next turn: strike him then for a big hit. Each wrong answer costs you 1 incense.",
+      intro: ["嘿嘿，你的东西，现在是我的。", "Hehe. Your things are mine now."], win: ["哎呀，我的袋子！", "Ow, my sack!"], lose: ["谢谢你的香！", "Thanks for the incense!"], atk: ["抓住了！", "Got you!"],
+      rules: {
+        init(st) { st.hidden = 0; st.lure = 0; },
+        turn(st) { st.hidden = st.lure ? 0 : (Math.random() < .5 ? 1 : 0); st.lure = 0; return 0; },
+        react(m, st) {
+          if (st.hidden) {
+            if (m.kind === "gift" || m.tag === "jab") { st.lure = 1; return { delta: 0, line: ["咦？那是什么？", "Oh? What's that?"], mood: "s" }; }
+            return { delta: 0, line: ["哈！打不到！", "Ha! You can't touch me!"], mood: "s" };
+          }
+          if (m.tag === "strike") return { delta: 3, crit: true, line: ["哎呀！", "Yow!"], mood: "h", sfx: "crit" };
+          return { delta: m.kind === "gift" || m.tag === "jab" ? 1 : 0, line: ["嗯？", "Hm?"], mood: "n" };
+        },
+        wrong(st) { const a = Engine.state.adv; a.incense = Math.max(0, (a.incense || 0) - 1); Engine.save(); try { Talk.renderHud(); } catch {} return 1; },
+        chips(st) { return `<span class="chip ${st.hidden ? "warn" : "good"}">🦊 ${st.hidden ? "Hidden: lure him (Gift / Taunt)" : "Exposed: strike now!"}</span><span class="chip good">🪔 ${Engine.state.adv.incense || 0}</span>`; },
+        async attack(c, cost) {
+          c.mood(c.foeEl, "a"); try { Sfx.whoosh(); } catch {}
+          const dx = c.rel(c.meEl).x - c.rel(c.foeEl).x + 110;
+          await Promise.all([c.anim(c.foeEl, [{ translate: "0 0" }, { translate: `${dx}px 0`, offset: .35 }, { translate: `${dx}px -26px`, offset: .5 }, { translate: "0 0" }], { duration: 760 }), c.wait(280).then(() => c.hurtMe(cost))]);
+        },
+      } },
+    riverdragon: { id: "riverdragon", kind: "creature", art: "riverdragon", wide: true, name: "河龙", en: "River Dragon", title: "The river city's tide, held by ink", bar: "TIDE", tone: "blue", stage: "river", dir: -1,
+      hint: "The tide rises every turn. At full tide your wrong answers cost 2 until you land a heavy hit (3 or more) to dam it. Light hits are swallowed by the water; fire only makes steam.",
+      intro: ["河水……不听我的了。", "The river... no longer listens to me."], win: ["水，又静了。", "The water is calm again."], lose: ["小心，水很深。", "Careful. The water is deep."], atk: ["哗！", "Splash!"],
+      rules: {
+        init(st) { st.tide = 0; },
+        turn(st) { st.tide = Math.min(3, st.tide + 1); return 0; },
+        react(m, st) {
+          if (m.tag === "strike" && (m.dmg || 0) >= 3 && m.anim !== "bolt") { st.tide = 0; return { delta: 3, crit: true, line: ["水坝！我的水！", "A dam! My water!"], mood: "h", sfx: "crit" }; }
+          if (m.anim === "bolt") return { delta: 2, line: ["水汽……", "Only steam..."], mood: "a" };
+          if (m.tag === "strike") return { delta: 1, line: ["水吞掉了你的力气。", "The water swallows your strength."], mood: "a" };
+          if (m.anim === "ink") return { delta: 0, line: ["墨在水里散开了。", "The ink spreads in the water."], mood: "n" };
+          return { delta: 1, line: ["嗯。", "Hm."], mood: "n" };
+        },
+        wrong(st) { return st.tide >= 3 ? 2 : 1; },
+        chips(st) { return `<span class="chip ${st.tide >= 3 ? "bad" : "warn"}">🌊 Tide ${"■".repeat(st.tide)}${"□".repeat(3 - st.tide)}${st.tide >= 3 ? " FLOOD" : ""}</span>`; },
+        async attack(c, cost) {
+          const o = c.rel(c.meEl), f = c.rel(c.foeEl); c.mood(c.foeEl, "a"); try { Sfx.roar(); } catch {}
+          await Promise.all(Array.from({ length: cost >= 2 ? 6 : 3 }, (_, k) => c.fly({ x: f.x - f.w * .34, y: f.y - f.h * .2 }, { x: o.x, y: o.y - 20 + (k - 2) * 14 }, { html: `<i class="bt-orb" style="--c:#58b8e8"></i>`, ms: 520, arc: 20, delay: k * 70 })));
+          await c.hurtMe(cost);
+        },
+      } },
+    frostbeast: { id: "frostbeast", kind: "creature", art: "frostbeast", wide: true, name: "霜兽", en: "Frost Beast", title: "Ice that the mountain temple could not melt", bar: "ICE", tone: "blue", stage: "snow", dir: -1,
+      hint: "Its ice shell turns every blow aside. Only fire melts it (Fireball or Dragon Flame, a big one takes two layers). Once the shell is gone, strikes work. A wrong answer freezes a layer back.",
+      intro: ["山上……好冷。你不冷吗？", "It is so cold on the mountain. Aren't you cold?"], win: ["冰……化了。", "The ice... has melted."], lose: ["冷，就睡吧。", "Cold. Go to sleep."], atk: ["冻！", "Freeze!"],
+      rules: {
+        init(st) { st.armor = 3; },
+        react(m, st) {
+          if (m.anim === "bolt") { st.armor = Math.max(0, st.armor - ((m.dmg || 0) >= 3 ? 2 : 1)); return { delta: st.armor === 0 ? 1 : 0, line: ["冰在化……", "The ice is melting..."], mood: "a", sfx: "clink" }; }
+          if (m.tag === "strike") return st.armor > 0 ? { delta: 0, line: ["冰壳挡住了。", "The ice shell turns it aside."], mood: "n", sfx: "clink" } : { delta: (m.dmg || 0) >= 3 ? 3 : 2, line: ["啊！", "Aah!"], mood: "h", sfx: "hit" };
+          return { delta: st.armor === 0 ? 1 : 0, line: ["嗯。", "Hm."], mood: "n" };
+        },
+        wrong(st) { st.armor = Math.min(3, st.armor + 1); return 1; },
+        chips(st) { return `<span class="chip warn">❄ Ice shell ×${st.armor}</span>`; },
+        sync(st, el) { const s = el.querySelector(".cr"); if (s) { s.setAttribute("data-armor", st.armor); } },
+        async attack(c, cost) {
+          c.mood(c.foeEl, "a"); try { Sfx.roar(); } catch {}
+          const o = c.rel(c.meEl), f = c.rel(c.foeEl);
+          await Promise.all(Array.from({ length: 4 }, (_, k) => c.fly({ x: f.x - f.w * .3, y: f.y - f.h * .1 }, { x: o.x, y: o.y - 20 + (k - 2) * 12 }, { html: `<span class="bt-item sm">❄️</span>`, ms: 500, arc: 30, spin: 360, delay: k * 80 })));
           await c.hurtMe(cost);
         },
       } },

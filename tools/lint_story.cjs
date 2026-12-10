@@ -6,18 +6,23 @@
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const root = path.join(__dirname, "..");
 const win = {}; const ctx = vm.createContext({ window: win });
-for (const f of ["data/world.js", "data/story.js", "data/scenes.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
+for (const f of ["data/world.js", "data/quests2.js", "data/story.js", "data/scenes.js", "data/scenes2.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
 // HSK levels come from the lexicon file: only the HSK_LEVEL line is needed
 const lex = fs.readFileSync(path.join(root, "data/lexicon.js"), "utf8").split("\n").find(l => l.startsWith("window.HSK_LEVEL"));
 vm.runInContext(lex, ctx);
 const { QUESTS, CHAPTERS, NPCS, SCENES, CAST, HSK_LEVEL } = win;
 const fighters = fs.readFileSync(path.join(root, "js/fighters.js"), "utf8");
 // names and words that are part of the world itself (title, places, characters, creatures) are not reading-level problems
-const CORE = new Set([..."阿福村炉殿墨无龙石兽森林周铁匠人口木日月水火土女子心山"]);
-const KNOWN_STEPS = new Set(["read", "own", "give", "say", "deliver", "boss", "scene"]);
+const CORE = new Set([..."阿福村炉殿墨无龙石兽森林周铁匠人口木日月水火土女子心山狐狮霜河云冰"]);
+const KNOWN_STEPS = new Set(["read", "own", "give", "say", "deliver", "boss", "scene", "cloze", "exam", "listen", "haggle", "navigate", "track", "ritual"]);
 const errors = [], warns = [];
 const err = (m) => errors.push(m);
 
+const SHAPE = { cloze: "items", exam: "items", listen: "items", ritual: "items", haggle: "rounds", navigate: "routes", track: "routes" };
+for (const [qid, q] of Object.entries(QUESTS)) q.steps.forEach((st, i) => { const k = SHAPE[st.type]; if (k && !(st[k] || []).length) err(`quest ${qid} step ${i}: ${st.type} needs ${k}`); });
+// grid routes start bottom-left (0,4) on a 5x5 board and must stay on it
+const DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+for (const [qid, q] of Object.entries(QUESTS)) q.steps.forEach((st, i) => (st.routes || []).forEach((r, ri) => { let x = 0, y = 4; for (const [d, n] of r) for (let k = 0; k < n; k++) { x += DIR[d][0]; y += DIR[d][1]; if (x < 0 || y < 0 || x > 4 || y > 4) { err(`quest ${qid} step ${i} route ${ri}: leaves the 5x5 grid at ${d}`); return; } } }));
 // scene ids referenced by quests and chapters (a {ending} placeholder expands to both endings)
 const refs = [];
 for (const [qid, q] of Object.entries(QUESTS)) q.steps.forEach((s, i) => {
