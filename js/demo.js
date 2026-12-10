@@ -26,4 +26,40 @@
   pill.id = "demo-pill"; pill.textContent = "DEMO SAVE";
   pill.title = "You're playing on a separate demo save. Your real progress is untouched.";
   document.body.appendChild(pill);
+  // ---------- presenter panel (demo save only): jump to the parts of the game worth showing, one click each ----------
+  // Toggle it with the 🎬 button (bottom left) or the ` key. It never fakes AI output: the AI step still needs Ollama.
+  const $ = (s) => document.querySelector(s);
+  const tab = (v) => document.querySelector(`.view-btn[data-view="${v}"]`)?.click();
+  const go = (zone) => {   // leave Journey first (it saves its own position on the way out), then set the zone and come back
+    tab("forge");
+    setTimeout(() => { const a = S.adv; a.zone = zone; a.x = null; a.y = null; a.gates.forest = a.gates.mountain = true; Engine.save(); tab("adv"); }, 120);
+  };
+  const boss = (cfg) => { $("#demo-panel").classList.remove("open"); return Boss.fight(cfg); };
+  const ACTIONS = [
+    ["Duel: Iron Bull (fragile ego)", () => boss({ boss: "bull", title: "Demo duel", level: 3, rounds: 4, hearts: 3 })],
+    ["Duel: Madam Liu (seduce her)", () => boss({ boss: "madam", level: 3, rounds: 4, hearts: 3 })],
+    ["Duel: Boss Qian (bribe him)", () => boss({ boss: "merchant", level: 3, rounds: 4, hearts: 3 })],
+    ["Duel: Teacher Wang (timed)", () => boss({ boss: "teacher", level: 3, rounds: 4, hearts: 3 })],
+    ["Review boss (your missed words)", () => {
+      for (const w of Engine.all().filter(w => window.HSK_LEVEL[w]).slice(0, 8)) if (!(Engine.cardOf(w)?.wrong > 0)) Engine.review(w, 0);
+      S.adv.review = null; $("#demo-panel").classList.remove("open"); return Daily.review();
+    }],
+    ["Daily challenge (again)", () => { S.adv.daily = null; return Daily.start(); }],
+    ["Forge: make 明 new again (日 + 月)", () => { delete S.discovered["明"]; Engine.save(); UI.renderInventory(); UI.updateHud(); tab("forge"); UI.toast("明 reset. Drag 日 onto 月.", "gold"); }],
+    ["Journey: village", () => go("village")],
+    ["Journey: forest", () => go("forest")],
+    ["Journey: night market", () => go("market")],
+    ["Open the guardrail tests", () => window.open("tests/guardrail.html", "_blank")],
+    ["Reset the demo save", () => { location.search = "?demo=1&fresh=1"; }],
+  ];
+  const panel = document.createElement("div"); panel.id = "demo-panel";
+  panel.innerHTML = '<button id="demo-toggle" aria-label="Presenter panel">🎬</button><div id="demo-list" role="menu"></div>';
+  document.body.appendChild(panel);
+  ACTIONS.forEach(([label, fn]) => {
+    const b = document.createElement("button"); b.textContent = label; b.onclick = async () => { try { await fn(); } catch (e) { UI.toast("Demo action failed: " + e.message, "red"); } };
+    $("#demo-list").appendChild(b);
+  });
+  const toggle = () => panel.classList.toggle("open");
+  $("#demo-toggle").onclick = toggle;
+  document.addEventListener("keydown", (e) => { if (e.key === "`" && !/input|textarea/i.test(e.target.tagName)) toggle(); });
 })();

@@ -34,6 +34,7 @@ const Guardrail = (() => {
     }
     if (!obj || typeof obj !== "object") return { ok: false, reason: "malformed", detail: "response was not JSON" };
     let r = typeof obj.result === "string" ? obj.result : "";
+    if (/^\s*(none|null|no|无|没有)\s*$/i.test(r) || obj.result === null) return { ok: false, reason: "none", detail: "the AI found no word that fits this pair" };
     r = r.normalize("NFKC").replace(/[\s"'“”‘’「」『』《》()（）。，、！？!?.,:;：；\-·]/g, "");
     if (!r) return { ok: false, reason: "empty", detail: "no result given" };
     if (!Lexicon.isHan(r)) return { ok: false, reason: "non_cjk", detail: `"${r}" is not Chinese characters` };
@@ -203,7 +204,7 @@ const Ollama = (() => {
   const isDevice = () => !!PRESETS[cfg.provider].device;
   const authHeaders = () => (cfg.key && !keyless() ? { Authorization: `Bearer ${cfg.key}` } : {});
   // the Android app has no web address of its own, so the shared AI is reached on the website
-  const SHARED_ORIGIN = "https://cinnabar-snowy.vercel.app";
+  const SHARED_ORIGIN = "https://cinnabar-2.vercel.app";
   // no /api on the app, on file:// or on a local dev server, so those reach the shared AI on the website
   const offSite = () => !!window.Capacitor?.isNativePlatform?.() || /^(|localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const baseUrl = () => {
@@ -234,6 +235,7 @@ Rules:
 - The result MUST be a real word found in a standard Chinese dictionary. Never invent words.
 - Do NOT just glue A and B together unless that exact compound is a common word.
 - Prefer a candidate from the provided dictionary shortlist when one fits; otherwise choose another real common word linked by meaning.
+- If no real word fits both items well, do NOT force one: reply {"result":"none"}. A pair with no good result should simply do nothing.
 - explanation: one short English sentence (max 20 words).
 Reply with the JSON object only. Do not explain or reason step by step.`;
 
@@ -291,7 +293,9 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
       return { online, models, model };
     }
     try {
-      const r = await timed(`${baseUrl()}/api/tags`, {}, 2500);
+      let r;
+      try { r = await timed(`${baseUrl()}/api/tags`, {}, 2500); }
+      catch { r = await timed(`${baseUrl()}/api/tags`, {}, 6000); }   // a busy page can miss the first, short limit
       const j = await r.json();
       models = (j.models || []).map(m => m.name);
       if (!model || !models.includes(model)) model = chooseModel(models.filter(m => !/embed/i.test(m)), PREFERRED);
@@ -456,6 +460,7 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
       const v = Guardrail.example(raw, word);
       if (v.ok) return { ...v, attempts: attempt + 1 };
       last = v;
+      if (v.reason === "none") break;   // it declined: leave the pair alone
       messages.push({ role: "assistant", content: String(raw).slice(0, 300) }, { role: "user", content: `Rejected: ${v.detail}. Try again with a simple sentence that contains ${word}.` });
     }
     return last;
@@ -475,7 +480,7 @@ Reply with the JSON object only. Do not explain or reason step by step.`;
   async function npcTalk(npc, history, sentence, context = "") {
     if (!online) return { ok: false, reason: "offline" };
     const system = `You are ${npc.name} (${npc.en}), ${npc.persona}. You live in a small Chinese village in a language-learning game. The player is a beginner who can only speak using a few word tiles, so be patient, warm and in character.
-Reply in VERY simple Simplified Chinese (HSK 1-3 words), at most 20 characters, no pinyin, plus an English translation.
+Reply in VERY simple Simplified Chinese (${Engine.levelCap() >= 9 ? "HSK 1-3" : `HSK ${Engine.levelCap()} words or easier`}), at most ${Engine.levelCap() <= 1 ? 12 : 20} characters, no pinyin, plus an English translation.
 understood: whether the player's sentence made sense. mood: -2 (annoyed) to 2 (delighted) about what the player said.
 ${context}
 ${NOTHINK}`;
@@ -551,11 +556,11 @@ ${NOTHINK}`;
   }
 
   /** Ask the model to fuse a + b. Returns validated result or {ok:false}. */
-  async function fuse(a, b, exclude = [], log = () => {}) {
+  async function fuse(a, b, exclude = [], log = () => {}, level = 0) {
     if (!online) return { ok: false, reason: "offline", detail: "no AI is connected" };
     const messages = [
       { role: "system", content: SYSTEM },
-      { role: "user", content: `A: ${describe(a)}\nB: ${describe(b)}\nDictionary shortlist: ${[...Lexicon.containing(a), ...Lexicon.containing(b)].filter(w => !exclude.includes(w)).join(" ")}${exclude.length ? `\nAlready discovered from this pair (give something different): ${exclude.join(", ")}` : ""}` },
+      { role: "user", content: `A: ${describe(a)}\nB: ${describe(b)}\n${level && level < 9 ? `Vocabulary level: the answer must be an HSK ${level} word or an easier one. If none fits, reply {"result":"none"}.\n` : ""}Dictionary shortlist: ${[...Lexicon.containing(a), ...Lexicon.containing(b)].filter(w => !exclude.includes(w) && (!level || level >= 9 || [...w].length === 1 || (window.HSK_LEVEL[w] && window.HSK_LEVEL[w] <= level))).join(" ")}${exclude.length ? `\nAlready discovered from this pair (give something different): ${exclude.join(", ")}` : ""}` },
     ];
     let last = null;
     for (let attempt = 0; attempt < 3; attempt++) {

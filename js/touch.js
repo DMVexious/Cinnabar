@@ -18,7 +18,7 @@
   let lp = null;
   addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" || !e.isPrimary) return;
-    const el = e.target.closest?.(".tile, .inv-tile, .lw");
+    const el = e.target.closest?.(".tile, .inv-tile, .lw, .lt");
     if (!el) return;
     const w = wordOf(el);
     if (!w || typeof Lexicon === "undefined" || !Lexicon.has(w)) return;
@@ -42,7 +42,10 @@
     window.UI.openCodex(w);
   }
   // iOS long-press selects text / shows a callout; the game never needs either
-  addEventListener("contextmenu", (e) => { if (document.body.classList.contains("touch") && e.target.closest?.(".tile, .inv-tile, .lw, #world, #graph")) e.preventDefault(); });
+  addEventListener("contextmenu", (e) => { if (document.body.classList.contains("touch") && e.target.closest?.(".tile, .inv-tile, .lw, .lt, #world, #graph")) e.preventDefault(); });
+
+  // ---------- compact quest box (phones): tap to open the full list ----------
+  document.addEventListener("click", (e) => { const log = e.target.closest?.("#adv-log"); if (log && matchMedia("(max-width: 760px)").matches) log.classList.toggle("open"); });
 
   // ---------- Android Back button (app only) ----------
   // Back should close the open panel, then leave a side screen for the Forge, and only then put the app away.

@@ -21,6 +21,8 @@ const Talk = (() => {
   const available = (id) => { const q = QUESTS[id]; return !qs(id).started && (q.chapter || 0) <= adv().chapter && (q.requires || []).every(r => qs(r).done); };
   // ---------- story chapters ----------
   const CH = () => window.CHAPTERS[adv().chapter - 1] || null;
+  /** The HSK level taught and quizzed right now: the current chapter's level (6 once the story is over). */
+  const lessonLevel = () => (CH() ? CH().hsk : adv().chapter > window.CHAPTERS.length ? 6 : 1);
   const chapterReady = () => { const c = CH(); return !!c && Engine.hskOwned(c.hsk) >= c.goal; };
   function giveOk(step, w) {
     if (step.accept?.includes(w)) return true;
@@ -33,10 +35,12 @@ const Talk = (() => {
     if (step.type === "give") return Engine.all().some(w => giveOk(step, w));
     if (step.type === "say") return (step.need || []).every(w => Engine.has(w));
     if (step.type === "read") return true;
-    return false;
+    if (step.type === "boss") return true;      // always ready to fight
+    return false;                                 // deliver: the other villager acts
   }
   function marker(id) {
     const n = window.NPCS.find(x => x.id === id); if (!n) return null;
+    if (deliveriesFor(id).length) return { ch: "📦", ready: true };
     for (const qid of n.quests) {
       const s = qs(qid); if (s.done) continue;
       if (s.started) return { ch: "？", ready: stepReady(QUESTS[qid].steps[s.step]) };
@@ -56,7 +60,7 @@ const Talk = (() => {
         let w = null;
         for (let n = Math.min(6, run.length - i); n >= 1; n--) if (Lexicon.has(run.substr(i, n))) { w = run.substr(i, n); break; }
         if (!w) w = run[i];
-        out.push(" " + (Lexicon.get(w)?.py || w)); i += w.length;
+        out.push(" " + (w.length === 1 ? (Lexicon.pyAt(run, i) || w) : (Lexicon.get(w)?.py || w))); i += w.length;
       }
     }
     return out.join("").replace(/\s+([,.!?”"])/g, "$1").replace(/([“"])\s+/g, "$1").trim();
@@ -97,18 +101,57 @@ const Talk = (() => {
   const thinking = (on) => { $("#talk-zh").classList.toggle("thinking", on); if (on) { $("#talk-zh").textContent = "……"; $("#talk-py").textContent = ""; $("#talk-en").textContent = ""; $("#talk-py").classList.remove("in"); $("#talk-en").classList.remove("in"); } };
 
   // ---------- menu ----------
+  // ---------- delivery quests ----------
+  /** quest ids that are waiting to hand something to the villager `id` */
+  function deliveriesFor(id) {
+    return Object.keys(QUESTS).filter(qid => { const s = qs(qid); if (!s.started || s.done) return false; const st = QUESTS[qid].steps[s.step]; return st.type === "deliver" && st.to === id; });
+  }
+  async function deliverAsk(qid) {
+    const st = QUESTS[qid].steps[qs(qid).step];
+    busy = true; await say(st.ask[0], ""); busy = false;     // Chinese only: working out what they want is the exercise
+    const bag = [...st.bag];
+    for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }   // Fisher-Yates: every order is equally likely
+    $("#talk-opts").innerHTML = bag.map(([w, en, e]) => opt(`dpick:${qid}:${w}`, `${e} <span class="hz" lang="zh-CN">${esc(w)}</span> ${esc(en)}`, "quest")).join("") + opt("back", "↩ Back");
+  }
+  async function deliverPick(qid, w) {
+    const st = QUESTS[qid].steps[qs(qid).step];
+    if (w !== st.item) { UI.toast("Not that one. Read what they said again.", "red"); busy = true; await say("不是这个。再听一听。", ""); busy = false; return deliverAsk(qid); }   // the English goes in a toast: deliverAsk() blanks the speech bubble's English
+    const e = Lexicon.get(st.item);
+    const res = Engine.grant(st.item, npc.name, `Delivered to ${npc.name}.`);       // learning it: the delivered noun joins your collection
+    UI.toast(`📦 Delivered <b>${esc(st.item)}</b> ${esc(e?.py || "")}: ${esc(st.bag.find(b => b[0] === st.item)[1])}${res.kind === "new" ? " · new word!" : ""}`, "gold");
+    UI.renderInventory(); UI.updateHud();
+    busy = true; await say("谢谢你！" + st.ask[0], "Thank you! (" + st.ask[1] + ")"); busy = false;
+    return advance(qid);
+  }
+  // ---------- boss battles ----------
+  async function bossFight(qid) {
+    const st = QUESTS[qid].steps[qs(qid).step];
+    box.classList.add("dim");
+    const won = await Boss.fight({ npc, title: `Duel: ${st.en}`, level: st.level, rounds: st.rounds, hearts: st.hearts });
+    box.classList.remove("dim");
+    if (won) return advance(qid);
+    busy = true; await say("再来！先多学一些字吧。", "Come again! Learn a few more words first."); busy = false;
+    return menu();
+  }
+
   function opt(act, label, cls = "") { return `<button class="t-opt ${cls}" data-act="${act}">${label}</button>`; }
   function menu() {
     mode = "menu"; ctx = null;
     $("#talk-compose").classList.remove("show");
     let html = "";
+    for (const qid of deliveriesFor(npc.id)) html += opt(`deliver:${qid}`, "📦 交货 Hand over an item", "quest");
     for (const qid of npc.quests) {
       const q = QUESTS[qid], s = qs(qid);
       if (s.done) continue;
-      if (!s.started) { if (available(qid)) html += opt(`start:${qid}`, `📜 ${esc(q.zh)} · ${esc(q.title)}`, "quest"); continue; }
+      if (!s.started) {
+        if (available(qid)) html += opt(`start:${qid}`, `📜 ${esc(q.zh)} · ${esc(q.title)}`, "quest");
+        else if ((q.chapter || 0) > adv().chapter) html += opt(`locked:${qid}`, `🔒 ${esc(q.zh)} · ${esc(q.title)}`, "quest");   // not open yet: say why instead of showing nothing
+        continue;
+      }
       const step = q.steps[s.step];
       if (step.type === "give") html += opt(`give:${qid}`, "🎁 给 Give a word", "quest");
       if (step.type === "say") html += opt(`say:${qid}`, "💬 说 Say it", "quest");
+      if (step.type === "boss") html += opt(`boss:${qid}`, `⚔ 挑战 Challenge ${esc(step.name)}`, "quest");
       if (step.type === "own") html += Engine.has(step.word) ? opt(`own:${qid}`, `✅ 我认识“${esc(step.word)}”`, "quest") : "";
       if (step.type === "read") { html += opt(`read:${qid}`, "▸ 继续 Continue", "quest"); continue; }
       html += opt(`hint:${qid}`, "💡 Hint");
@@ -118,7 +161,7 @@ const Talk = (() => {
       html += chapterReady() ? opt("chapter-done", `🎉 完成${esc(c.zh)} Finish chapter ${c.n}`, "quest") : opt("chapter", `📖 ${esc(c.zh)} · HSK ${c.hsk} <small>${have}/${c.goal}</small>`, "special");
     }
     if (npc.special === "wish") html += opt("wish", `🙏 求字 Ask for a word <small>1 香</small>`, "special");
-    if (npc.special === "teach") html += opt("lesson", "📖 上课 Lesson", "special") + opt("teach", `🎓 教我 Teach me a word <small>1 课</small>`, "special") + opt("hsk", `📚 HSK ${Math.min(Math.max(adv().chapter, 1), 6)} word <small>1 课</small>`, "special");
+    if (npc.special === "teach") html += opt("lesson", "📖 上课 Lesson", "special") + opt("teach", `🎓 教我 Teach me a word <small>1 课</small>`, "special") + opt("hsk", `📚 HSK ${lessonLevel()} word <small>1 课</small>`, "special");
     if (npc.special === "trade") html += opt("sell", "💰 卖字 Sell a word", "special");
     html += opt("chat", "💬 聊天 Chat") + opt("bye", "👋 再见 Bye");
     $("#talk-opts").innerHTML = html;
@@ -126,8 +169,11 @@ const Talk = (() => {
 
   async function act(a) {
     if (busy) return;
-    const [kind, qid] = a.split(":");
+    const [kind, qid, extra] = a.split(":");
     Sfx.ui();
+    if (kind === "boss") return bossFight(qid);
+    if (kind === "deliver") return deliverAsk(qid);
+    if (kind === "dpick") return deliverPick(qid, extra);
     if (kind === "bye") { await say(...pick(["再见！", "Goodbye!"], ["慢走！", "Take care!"])); return close(); }
     if (kind === "start") {
       qs(qid).started = true; Engine.save(); renderHud();
@@ -135,6 +181,7 @@ const Talk = (() => {
       if (st.type === "read") return readStep(qid);
       await say(...st.prompt); return menu();
     }
+    if (kind === "locked") { const q = QUESTS[qid], c = window.CHAPTERS[q.chapter - 1]; await say("时候还没到。", `Not yet. This opens in chapter ${q.chapter}${c ? ` (${c.title})` : ""}: finish the earlier chapter with ${(window.NPCS.find(n => n.special === "story") || {}).name || "the guide"} first.`); return menu(); }
     if (kind === "read") return readStep(qid);
     if (kind === "chapter") { const c = CH(); await say(`${c.zh}：认识${c.goal}个HSK${c.hsk}级的词。`, `${c.title}: learn ${c.goal} new HSK ${c.hsk} words by forging, splitting, lessons or wishes (starters and given roots don't count). You have ${Engine.hskOwned(c.hsk)}. Press B for the 书 Book to see which ones you can forge.`); return menu(); }
     if (kind === "chapter-done") return finishChapter();
@@ -182,6 +229,7 @@ const Talk = (() => {
   }
   async function finishChapter() {
     const c = CH(); if (!c || !chapterReady()) return menu();
+    if (window.Pro?.blocked(c.n + 1)) { await say("下一章要用专业版。", "The next chapter is part of Pro."); Pro.show("The next chapter is part of Cinnabar Pro."); return menu(); }
     const up = Engine.awardXp(100 * c.n);
     const p = World.npcScreen(npc.id); Sfx.quest(); Vfx.rays(p.x, p.y, "#f2c14e", 2000); Vfx.burst(p.x, p.y, "#f2c14e", 90, 9, 4);
     await say(...c.outro);
@@ -197,7 +245,8 @@ const Talk = (() => {
     if (s.step < q.steps.length) {
       Engine.save(); renderHud();
       if (q.steps[s.step].type === "read") return readStep(qid);
-      await say(...q.steps[s.step].prompt); return menu();
+      if (npc.id !== q.npc) UI.toast(`📜 <b>${esc(q.zh)}</b> ${esc(q.steps[s.step].prompt[0])} <small>${esc(q.steps[s.step].prompt[1])}</small>`, "gold"); else await say(...q.steps[s.step].prompt);
+      return menu();
     }
     s.done = true;
     const r = q.reward || {};
@@ -208,7 +257,7 @@ const Talk = (() => {
     Sfx.quest(); Vfx.rays(p.x, p.y, "#f2c14e", 1400); Vfx.burst(p.x, p.y, "#f2c14e", 60, 7, 3); UI.shake("m");
     UI.toast(`📜 Quest complete: <b>${esc(q.zh)}</b> ${esc(q.title)} · ${r.xp ? `+${r.xp} XP ` : ""}${r.incense ? `+${r.incense} 香` : ""}`, "gold");
     if (q.gate) setTimeout(() => World.openGate(q.gate), 600);
-    await say(...q.done);
+    if (npc.id !== q.npc) UI.toast(`🗣 ${esc(q.done[0])} <small>${esc(q.done[1])}</small>`, "gold"); else await say(...q.done);
     if (q.startsChapter && adv().chapter < q.startsChapter) await startChapter(q.startsChapter);
     if (up) UI.levelUp();
     UI.updateHud(); renderHud(); menu();
@@ -292,17 +341,17 @@ const Talk = (() => {
     const wish = ($("#wish-en")?.value || "").trim().toLowerCase();
     if (!/^[a-z][a-z' -]{1,29}$/.test(wish)) { Sfx.error(); return UI.toast("Type an English meaning, like “dragon” or “friend”."); }
     // 1) whole meaning, 2) each keyword, 3) ask the AI (its words are still checked against the dictionary)
-    let all = Lexicon.byMeaning(wish, 12);
+    let all = Lexicon.byMeaning(wish, 12).filter(Engine.allowed);
     if (!all.length) {
       const STOP = new Set(["the", "a", "an", "to", "of", "and", "very", "big", "small", "little", "cute", "good", "bad", "my", "some", "for", "with", "word", "that", "means"]);
       const keys = wish.split(/\s+/).filter(k => k.length > 2 && !STOP.has(k));
-      all = [...new Set(keys.flatMap(k => Lexicon.byMeaning(k, 6)))];
+      all = [...new Set(keys.flatMap(k => Lexicon.byMeaning(k, 6)))].filter(Engine.allowed);
     }
     if (!all.length && Ollama.online) {
       busy = true; thinking(true);
       // AI ideas only count if their dictionary meaning shares a keyword with the wish (no gibberish → random word)
       const stems = wish.split(/[\s-]+/).filter(k => k.length > 2).map(k => k.slice(0, 5));
-      all = (await Ollama.suggestWords(wish)).filter(w => stems.some(st => (Lexicon.get(w)?.g || "").toLowerCase().includes(st)));
+      all = (await Ollama.suggestWords(wish)).filter(w => Engine.allowed(w) && stems.some(st => (Lexicon.get(w)?.g || "").toLowerCase().includes(st)));
       thinking(false); busy = false;
     }
     const fresh = all.filter(w => !Engine.has(w)).slice(0, 8);
@@ -411,7 +460,7 @@ const Talk = (() => {
     UI.updateHud(); renderHud(); menu();
   }
   async function hskLesson() {
-    const level = Math.min(Math.max(adv().chapter, 1), 6), reach = Engine.reachable();
+    const level = lessonLevel(), reach = Engine.reachable();
     const missing = Object.keys(window.HSK_LEVEL).filter(w => window.HSK_LEVEL[w] === level && !Engine.has(w) && Lexicon.clean(w));
     if (!missing.length) { await say(`HSK${level}级的词你都认识了！`, `You already know every HSK ${level} word!`); return menu(); }
     // prefer words you can't forge yet: lessons fill the gaps the forge can't reach

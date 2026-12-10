@@ -3,7 +3,7 @@ const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), out = path.join(__dirname, "www");
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
-for (const name of ["index.html", "css", "js", "data"]) fs.cpSync(path.join(root, name), path.join(out, name), { recursive: true });
+for (const name of ["index.html", "licenses.html", "css", "js", "data", "fonts"]) if (fs.existsSync(path.join(root, name))) fs.cpSync(path.join(root, name), path.join(out, name), { recursive: true });   // fonts/ appears after tools/fetch-fonts.py
 // the in-app link to the self-test page points outside the APK
 const idx = path.join(out, "index.html");
 fs.writeFileSync(idx, fs.readFileSync(idx, "utf8").replace(/<a class="btn-ghost" href="tests\/guardrail\.html"[^>]*>[^<]*<\/a>\s*/, ""));

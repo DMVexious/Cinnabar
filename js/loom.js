@@ -40,7 +40,7 @@ const Loom = (() => {
     box.innerHTML = `<button class="lp-nav" data-d="-1">‹</button>
       <div class="lp-body">
         <div class="lp-label">CHALLENGE ${ci + 1} / ${S.length} <span class="lp-stars">${"★".repeat(st)}${"☆".repeat(3 - st)}</span></div>
-        <div class="lp-en">“${esc(ch.en)}”</div>
+        <div class="lp-en">“${esc(ch.en)}”</div>${window.Hax?.answers ? `<div class="lp-ans">answer: ${esc(ch.refs[0] || "")}</div>` : ""}
         <div class="lp-need"><span>needs</span>${need}${ok ? "" : `<em>Forge the missing words in 合 Forge to unlock.</em>`}</div>
       </div>
       <div class="lp-side"><button class="btn-ghost small" id="loom-hint">💡 Hint</button></div>
@@ -65,7 +65,7 @@ const Loom = (() => {
   function renderStrip(popIndex = -1) {
     strip.innerHTML = tokens.length ? tokens.map((w, i) => {
       const r = GLUE.has(w) ? "glue" : Lexicon.rarity(w), e = IS_PUNCT(w) ? null : Lexicon.get(w);
-      return `<div class="lt${i === popIndex ? " pop" : ""}" data-i="${i}" data-r="${r}"><span class="hz" lang="zh-CN">${esc(w)}</span><span class="py">${esc(e?.py || "")}</span></div>`;
+      return `<div class="lt${i === popIndex ? " pop" : ""}" data-i="${i}" data-w="${esc(w)}" data-r="${r}"><span class="hz" lang="zh-CN">${esc(w)}</span><span class="py">${esc(e?.py || "")}</span></div>`;
     }).join("") : `<div class="loom-empty">Click words on the right to weave them here · drag to reorder · click a word to remove it</div>`;
     $(".loom-thread").style.width = "0";
   }
@@ -300,7 +300,7 @@ const Loom = (() => {
     const use = t.closest("[data-use]"); if (use) { tokens = use.dataset.use.split("|"); renderStrip(); clearResult(); Sfx.note(5); return; }
     const ll = t.closest(".ll"); if (ll) return UI.say(ll.dataset.say);
   });
-  $("#loom-view").addEventListener("contextmenu", (e) => { const lw = e.target.closest(".lw"); if (lw && Lexicon.has(lw.dataset.w)) { e.preventDefault(); UI.openCodex(lw.dataset.w); } });
+  $("#loom-view").addEventListener("contextmenu", (e) => { const lw = e.target.closest(".lw, .lt"); if (lw && Lexicon.has(lw.dataset.w)) { e.preventDefault(); UI.openCodex(lw.dataset.w); } });
   $$(".loom-modes button").forEach(b => b.onclick = () => {
     $$(".loom-modes button").forEach(x => x.classList.toggle("active", x === b));
     mode = b.dataset.mode; tokens = []; Sfx.ui(); refresh();

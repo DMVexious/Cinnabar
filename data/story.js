@@ -8,7 +8,7 @@ window.CHAPTERS = [
   "zh": "第一章",
   "title": "First words",
   "hsk": 1,
-  "goal": 20,
+  "goal": 40,
   "incense": 2,
   "roots": "力囗刀门家学七兀不又丁夕那乂亠寸有艮己电方白至牛戈老年友马夂足包冰廾病草去亥娄井",
   "intro": [
@@ -21,8 +21,8 @@ window.CHAPTERS = [
     "I'm giving you some new roots (字根). Go try them in the 合 Forge!"
    ],
    [
-    "目标：认识二十个新的HSK一级的词。",
-    "Goal: learn 20 new HSK 1 words (forge them, or get them from lessons and wishes)."
+    "目标：认识40个新的HSK 1级的词。",
+    "Goal: learn 40 new HSK 1 words (forge them, or get them from lessons and wishes)."
    ]
   ],
   "outro": [
@@ -34,8 +34,8 @@ window.CHAPTERS = [
   "n": 2,
   "zh": "第二章",
   "title": "The river and the forest",
-  "hsk": 2,
-  "goal": 30,
+  "hsk": 1,
+  "goal": 160,
   "incense": 3,
   "roots": "立癶疋行自入屮面勿求竹长公羊禾工为头以用隹尚合勺么乍巴页院甬餐壴肉句节北乇衣部发",
   "intro": [
@@ -48,8 +48,8 @@ window.CHAPTERS = [
     "These are the roots for Chapter Two."
    ],
    [
-    "目标：认识三十个新的HSK二级的词。",
-    "Goal: learn 30 new HSK 2 words (forge them, or get them from lessons and wishes)."
+    "目标：认识160个新的HSK 1级的词。",
+    "Goal: learn 160 new HSK 1 words (forge them, or get them from lessons and wishes)."
    ]
   ],
   "outro": [
@@ -61,8 +61,8 @@ window.CHAPTERS = [
   "n": 3,
   "zh": "第三章",
   "title": "Fire mountain",
-  "hsk": 3,
-  "goal": 40,
+  "hsk": 1,
+  "goal": 400,
   "incense": 3,
   "roots": "弋耳才专业其士敕夬及彡巳皮事寅肰亲弗直前具弓京尢买虫介壬殳后番㝵酉佥丬报步今乌先卯歹官能㔾",
   "intro": [
@@ -75,8 +75,8 @@ window.CHAPTERS = [
     "Take these roots."
    ],
    [
-    "目标：认识四十个新的HSK三级的词。",
-    "Goal: learn 40 new HSK 3 words (forge them, or get them from lessons and wishes)."
+    "目标：认识400个新的HSK 1级的词。",
+    "Goal: learn 400 new HSK 1 words (forge them, or get them from lessons and wishes)."
    ]
   ],
   "outro": [
@@ -88,22 +88,22 @@ window.CHAPTERS = [
   "n": 4,
   "zh": "第四章",
   "title": "The scholar's road",
-  "hsk": 4,
-  "goal": 50,
+  "hsk": 2,
+  "goal": 80,
   "incense": 4,
   "roots": "网丂斗仑允台之争宓片尺咸乎氐高勾余聿豆降奖由莫单假而身匸予皿获收刍乃兟匚禺温冉舟朝牙敫度每",
   "intro": [
    [
-    "现在你要学更难的词。",
-    "Now you will learn harder words."
+    "现在的字有一点难。",
+    "The words get a little harder now."
    ],
    [
     "王老师可以教你HSK的词。",
     "Teacher Wang can teach you HSK words."
    ],
    [
-    "目标：认识五十个新的HSK四级的词。",
-    "Goal: learn 50 new HSK 4 words (forge them, or get them from lessons and wishes)."
+    "目标：认识80个新的HSK 2级的词。",
+    "Goal: learn 80 new HSK 2 words (forge them, or get them from lessons and wishes)."
    ]
   ],
   "outro": [
@@ -115,9 +115,9 @@ window.CHAPTERS = [
   "n": 5,
   "zh": "第五章",
   "title": "The Buddha's riddles",
-  "hsk": 5,
-  "goal": 60,
-  "incense": 5,
+  "hsk": 2,
+  "goal": 300,
+  "incense": 4,
   "roots": "品更曾象戋产向冬书毒制兆非除免俞带解流廴五总质亦册巨呙辰南害深尧声升攸夜款画冖甲展旨尃览罚弟应离随鬼",
   "intro": [
    [
@@ -129,8 +129,8 @@ window.CHAPTERS = [
     "These roots are rare."
    ],
    [
-    "目标：认识六十个新的HSK五级的词。",
-    "Goal: learn 60 new HSK 5 words (forge them, or get them from lessons and wishes)."
+    "目标：认识300个新的HSK 2级的词。",
+    "Goal: learn 300 new HSK 2 words (forge them, or get them from lessons and wishes)."
    ]
   ],
   "outro": [
@@ -141,9 +141,90 @@ window.CHAPTERS = [
  {
   "n": 6,
   "zh": "第六章",
+  "title": "The night market",
+  "hsk": 2,
+  "goal": 550,
+  "incense": 5,
+  "roots": "",
+  "intro": [
+   [
+    "夜市开了！灯很多。",
+    "The night market is open! So many lanterns."
+   ],
+   [
+    "去看看新东西吧。",
+    "Go and see what's new."
+   ],
+   [
+    "目标：认识550个新的HSK 2级的词。",
+    "Goal: learn 550 new HSK 2 words (forge them, or get them from lessons and wishes)."
+   ]
+  ],
+  "outro": [
+   "你认识很多字了！",
+   "You know so many characters now!"
+  ]
+ },
+ {
+  "n": 7,
+  "zh": "第七章",
+  "title": "The river city",
+  "hsk": 3,
+  "goal": 120,
+  "incense": 5,
+  "roots": "",
+  "intro": [
+   [
+    "河边有一座大城市。",
+    "There is a big city by the river."
+   ],
+   [
+    "那里的人说话很快。",
+    "People there talk fast."
+   ],
+   [
+    "目标：认识120个新的HSK 3级的词。",
+    "Goal: learn 120 new HSK 3 words (forge them, or get them from lessons and wishes)."
+   ]
+  ],
+  "outro": [
+   "你说得越来越好！",
+   "You speak better and better!"
+  ]
+ },
+ {
+  "n": 8,
+  "zh": "第八章",
+  "title": "The mountain temple",
+  "hsk": 3,
+  "goal": 450,
+  "incense": 6,
+  "roots": "",
+  "intro": [
+   [
+    "山上有一座老庙。",
+    "There is an old temple on the mountain."
+   ],
+   [
+    "我们去看看吧。",
+    "Let's go and see."
+   ],
+   [
+    "目标：认识450个新的HSK 3级的词。",
+    "Goal: learn 450 new HSK 3 words (forge them, or get them from lessons and wishes)."
+   ]
+  ],
+  "outro": [
+   "你真努力！",
+   "You work so hard!"
+  ]
+ },
+ {
+  "n": 9,
+  "zh": "第九章",
   "title": "Master of the forge",
-  "hsk": 6,
-  "goal": 70,
+  "hsk": 3,
+  "goal": 780,
   "incense": 6,
   "roots": "谷暴扁夭师亏与亢夆曲往录素卬商亡监爰喿朿斿吕器鬲限望伤兴贵甫船廿氏兼压母矣奉障参万氿搭司鸟端共革巩酱",
   "intro": [
@@ -156,8 +237,8 @@ window.CHAPTERS = [
     "Use all your words to finish your journey."
    ],
    [
-    "目标：认识七十个新的HSK六级的词。",
-    "Goal: learn 70 new HSK 6 words (forge them, or get them from lessons and wishes)."
+    "目标：认识780个新的HSK 3级的词。",
+    "Goal: learn 780 new HSK 3 words (forge them, or get them from lessons and wishes)."
    ]
   ],
   "outro": [

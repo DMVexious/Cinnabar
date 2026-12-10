@@ -7,6 +7,8 @@ const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const PAIR = /^[㐀-鿿]{1,4}\|[㐀-鿿]{1,4}$/;
 const WORD = /^[㐀-鿿]{1,4}$/;
 const TYPES = new Set(["FORM", "WORD", "MEANING", "SOUND"]);
+// every 1-4 hanzi CC-CEDICT word (tools/build_words.py): the same dictionary the game checks AI answers against
+const WORDS = new Set(require("fs").readFileSync(require("path").join(__dirname, "words.txt"), "utf8").split(/\r?\n/));
 const rest = (path, init = {}) => fetch(`${BASE}/rest/v1/recipes${path}`, { ...init, headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", ...init.headers } });
 
 module.exports = async (req, res) => {
@@ -29,7 +31,7 @@ module.exports = async (req, res) => {
     if (req.method !== "POST") return res.status(405).json({ error: "Use GET or POST." });
     let b = req.body;
     if (typeof b === "string") { try { b = JSON.parse(b); } catch { b = null; } }
-    if (!b || !PAIR.test(String(b.k)) || !WORD.test(String(b.r)) || !TYPES.has(b.type)) return res.status(400).json({ error: "Bad recipe." });
+    if (!b || !PAIR.test(String(b.k)) || !WORD.test(String(b.r)) || !TYPES.has(b.type) || !WORDS.has(b.r)) return res.status(400).json({ error: "Bad recipe." });
     // ignore-duplicates: the first answer wins and is never overwritten, which is what makes the pair deterministic
     const r = await rest("", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify({ pair: b.k, result: b.r, type: b.type, why: String(b.why || "").slice(0, 160) }) });
     if (!r.ok) throw new Error("store " + r.status);

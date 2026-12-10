@@ -29,6 +29,8 @@
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   function toast(msg, cls = "") {
     const t = document.createElement("div"); t.className = `toast ${cls}`; t.innerHTML = msg;
+    const hb = $("#hud")?.getBoundingClientRect().bottom || 0;   // sit below the HUD, which gets taller when it wraps on a phone
+    $("#toasts").style.top = Math.max(70, Math.round(hb) + 8) + "px";
     $("#toasts").appendChild(t); setTimeout(() => t.remove(), 3100);
     while ($("#toasts").children.length > 4) $("#toasts").firstChild.remove();
   }
@@ -182,10 +184,12 @@
   }
   function spawnStarters() {
     const r = boardRect(), cx = r.width / 2, cy = r.height / 2, R = Math.min(r.width, r.height) * 0.32;
+    // a narrow board (a phone) gets a wide, flat ring so the tiles don't pile on top of each other
+    const narrow = r.width < 600, Rx = narrow ? r.width * 0.37 : R, Ry = narrow ? r.height * 0.38 : R;
     window.STARTERS.forEach((s, i) => {
       setTimeout(() => {
         const a = -Math.PI / 2 + (i / window.STARTERS.length) * Math.PI * 2;
-        const t = makeTile(s, cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+        const t = makeTile(s, cx + Math.cos(a) * Rx, cy + Math.sin(a) * Ry);
         const [vx, vy] = toViewport(t.x, t.y);
         Vfx.burst(vx, vy, "#e8412f", 10, 3, 2.5);
         Sfx.pickup(i);
@@ -227,6 +231,7 @@
       const why = {
         offline: "No recipe for this pair. Connect an AI (☰ Menu → AI) to let it forge freely.",
         inert: `<b>${esc(A.item)}</b> + <b>${esc(B.item)}</b> is inert. Nothing real comes of it.`,
+        none: `<b>${esc(A.item)}</b> + <b>${esc(B.item)}</b> make nothing that fits. Try another pair.`,
         not_a_word: "The AI invented a fake word, and the guardrail rejected it.",
         timeout: "The AI took too long. Try again.",
         network: "Lost contact with the AI.",
@@ -336,6 +341,8 @@
     $("#rv-rarity").textContent = (res.ai ? "AI · " : "") + Lexicon.RARITY_LABEL[rar];
     $("#rv-py").textContent = e?.py || "";
     $("#rv-mean").textContent = e?.g || "";
+    const exs = (window.EXAMPLES || []).filter(x => x[0].includes(res.item)).sort((a, b) => a[0].length - b[0].length)[0];
+    $("#rv-ex").innerHTML = exs ? `<span class="hz">${esc(exs[0])}</span> ${esc(exs[1])}` : "";
     const L = LINK[res.type];
     $("#rv-link").innerHTML = `${L.zh} ${L.en} · ${esc(res.a)} + ${esc(res.b)}`;
     $("#rv-link").style.color = L.c;
@@ -346,7 +353,7 @@
     const glyph = $("#rv-glyph");
     const drawing = Strokes.drawWord(glyph, res.item, { speed: 2.6, color: RCOL[rar] === "#d9d2c0" ? "#efe6d2" : RCOL[rar] });
     setTimeout(() => { seal.classList.add("stamp"); Sfx.stamp(); const r = seal.getBoundingClientRect(); Vfx.burst(r.left + 36, r.top + 36, "#e8412f", 16, 4, 2.5); }, 700);
-    await Promise.race([Promise.all([drawing, sleep(1500)]), new Promise(r => (revealResolve = r))]);
+    await Promise.race([Promise.all([drawing, sleep(exs ? 2600 : 1500)]), new Promise(r => (revealResolve = r))]);
     await Promise.race([sleep(900), new Promise(r => (revealResolve = r))]);
     revealResolve = null;
     ov.classList.remove("show");
@@ -488,12 +495,47 @@
     const e = Lexicon.get(w), known = Engine.has(w);
     return `<span class="chip${known ? "" : " locked"}" data-open="${known ? esc(w) : ""}">${known ? esc(w) : "？"}${sub && known && e ? `<small>${esc(e.py)}</small>` : ""}</span>`;
   }
+
+  // Longest-match split for the gloss row, skipping jocular/slang dictionary entries (e.g. the pun entry for 明天见).
+  const ODD_GLOSS = /jocular|vulgar|slang|digestive/i;
+  function glossSegments(zh) {
+    const s = zh.replace(/[^㐀-鿿]/g, ""), out = [];
+    for (let i = 0; i < s.length;) {
+      let hit = "";
+      for (let n = Math.min(6, s.length - i); n >= 1; n--) { const c = s.substr(i, n), e = Lexicon.get(c); if (e && (n === 1 || !ODD_GLOSS.test(e.g))) { hit = c; break; } }
+      if (!hit) hit = s[i];
+      out.push(hit); i += hit.length;
+    }
+    return out;
+  }
+  // first meaning of a CC-CEDICT gloss, without bracketed notes like "(coll.)" or "(completed action mark)"
+  function shortGloss(g) {
+    let out = "", depth = 0;
+    for (const ch of String(g || "")) { if (ch === "(") depth++; else if (ch === ")") depth = Math.max(0, depth - 1); else if (!depth) out += ch; }
+    const first = out.split(/[;,]/).map(x => x.trim()).find(Boolean);
+    return (first || String(g || "").replace(/[()]/g, "")).slice(0, 30);
+  }
+  // "How to use it": an example sentence with a word-by-word gloss, plus a grammar tip when there is one.
+  function useIt(w) {
+    const ex = (window.EXAMPLES || []).filter(x => x[0].includes(w)).sort((a, b) => a[0].length - b[0].length)[0];
+    const tip = window.GRAMMAR?.[w] || (w.length > 1 ? window.GRAMMAR?.[w[0]] : "");
+    let html = "";
+    if (ex) {
+      const seg = glossSegments(ex[0]);
+      const han = ex[0].replace(/[^㐀-鿿]/g, ""); let pos = 0;
+      const gloss = seg.map(s => { const e = Lexicon.get(s), at = pos; pos += s.length; const py = s.length === 1 ? (Lexicon.pyAt(han, at) || e?.py) : e?.py; return e ? `<span class="gl${s === w ? " me" : ""}"><b class="hz">${esc(s)}</b><i>${esc(py)}</i><small>${esc(shortGloss(e.g))}</small></span>` : ""; }).join("");
+      html += `<div class="cx-sent hz" lang="zh-CN" data-say="${esc(ex[0])}">${esc(ex[0])}</div><div class="cx-tr">${esc(ex[1])}</div><div class="cx-gloss">${gloss}</div>`;
+    }
+    if (tip) html += `<p class="cx-tip">💡 ${esc(tip)}</p>`;
+    return html || `<span style="color:var(--muted);font-size:13px">No example yet. Add this word to a sentence in the Sentences tab.</span>`;
+  }
   function openCodex(w) {
     const e = Lexicon.get(w), d = Engine.info(w) || {}, rar = Lexicon.rarity(w);
     Sfx.ui();
     $("#cx-word").textContent = w;
     $("#cx-py").textContent = e?.py || "";
     $("#cx-mean").textContent = e?.g || "(not in dictionary)";
+    $("#cx-alt").innerHTML = (e?.alts || []).map(([py, m]) => `<span class="alt-py"><b>${esc(py)}</b> ${esc(m)}</span>`).join("");
     const rr = $("#cx-rarity"); rr.textContent = Lexicon.RARITY_LABEL[rar]; rr.style.color = RCOL[rar];
     const h = Lexicon.hsk(w); $("#cx-hsk").textContent = h ? `HSK ${h > 6 ? "7-9" : h}` : "beyond HSK";
     const L = LINK[d.type] || LINK.START;
@@ -504,6 +546,7 @@
     else $("#cx-from").innerHTML = `<span class="tag START" style="color:#e8412f">源 Starting element</span>`;
     const alts = Engine.routesOf(w);
     if (alts.length) $("#cx-from").innerHTML += `<div class="cx-alts"><small>also made from</small>` + alts.map(([a, b, t]) => `<span class="alt">${chip(a, false)}<span class="plus">+</span>${chip(b, false)}<span class="tag ${t}">${(LINK[t] || LINK.START).zh}</span></span>`).join("") + `</div>`;
+    $("#cx-use").innerHTML = useIt(w);
     $("#cx-why").textContent = d.why || window.ETYMOLOGY[w] || (d.type === "START" ? "One of the primal characters of the forge." : "—");
     const parts = window.SPLITS[w] || (w.length > 1 ? [...w] : null);
     $("#cx-parts").innerHTML = parts ? parts.map(p => chip(p)).join(`<span class="plus">+</span>`) + `<span class="tag SPLIT">拆 double-click to split</span>` : `<span style="color:var(--muted);font-size:13px">Root form (独体字). Cannot be split.</span>`;
@@ -519,6 +562,30 @@
   });
   $("#cx-replay").onclick = () => Strokes.drawWord($("#cx-glyph"), $("#cx-word").textContent, { speed: 1.2 });
   $("#cx-say").onclick = () => say($("#cx-word").textContent);
+  // A picture of the character you are looking at: the hanzi, how it was built, what it means. Meant to be posted.
+  $("#cx-share").onclick = async () => {
+    const w = $("#cx-word").textContent, e = Lexicon.get(w), d = Engine.info(w) || {};
+    try { await document.fonts.load('200px "Ma Shan Zheng"', w); } catch {}
+    const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const g = c.getContext("2d");
+    const bg = g.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, "#1a1210"); bg.addColorStop(1, "#0b0a10"); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+    const glow = g.createRadialGradient(540, 520, 40, 540, 520, 560); glow.addColorStop(0, "rgba(232,65,47,.28)"); glow.addColorStop(1, "rgba(232,65,47,0)"); g.fillStyle = glow; g.fillRect(0, 0, 1080, 1350);
+    g.strokeStyle = "rgba(242,193,78,.6)"; g.lineWidth = 4; g.strokeRect(36, 36, 1008, 1278);
+    g.textAlign = "center"; g.textBaseline = "alphabetic";
+    const size = w.length <= 1 ? 520 : w.length === 2 ? 400 : 280;
+    g.fillStyle = "#f6e7c8"; g.font = `${size}px "Ma Shan Zheng", KaiTi, serif`; g.fillText(w, 540, 160 + size);
+    g.fillStyle = "#f2c14e"; g.font = '64px "Space Grotesk", sans-serif'; g.fillText(e?.py || "", 540, 250 + size);
+    const gloss = (e?.g || "").replace(/\([^)]*\)/g, "").split(/[\/;,]/).map(x => x.trim()).filter(Boolean).slice(0, 2).join(" · ").slice(0, 46);
+    g.fillStyle = "#efe6d2"; g.font = '54px "Space Grotesk", sans-serif'; g.fillText(gloss, 540, 340 + size);
+    const parts = d.from && d.from.length ? d.from : null;
+    if (parts && d.type !== "SPLIT") { g.fillStyle = "rgba(246,231,200,.75)"; g.font = '90px "Ma Shan Zheng", KaiTi, serif'; g.fillText(parts.join("  +  ") + "  =  " + w, 540, 1130); }
+    g.fillStyle = "#e8412f"; g.font = '44px "Ma Shan Zheng", KaiTi, serif'; g.fillText("字炉  Cinnabar", 540, 1240);
+    g.fillStyle = "rgba(246,231,200,.6)"; g.font = '30px "Space Grotesk", sans-serif'; g.fillText("Learn Chinese by building characters", 540, 1286);
+    const blob = await new Promise(r => c.toBlob(r, "image/png"));
+    const file = new File([blob], `cinnabar-${w}.png`, { type: "image/png" });
+    try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: `${w} ${e?.py || ""}: forged in Cinnabar` }); return; } } catch (err) { if (err?.name === "AbortError") return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast("📤 Saved the card. Post it with #Cinnabar", "gold");
+  };
   Graph.onOpen(openCodex);
 
   // ---------------- HUD ----------------

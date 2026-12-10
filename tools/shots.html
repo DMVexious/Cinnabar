@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>shots</title>
+<style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:360px;height:640px;display:block}</style>
+<iframe id="g" src="../index.html"></iframe>
+<script>
+// Store-screenshot helper: tools/shots.html?s=forge|forest|volcano|market|city|forgehall, run in headless Chrome (see notes/store).
+try { localStorage.setItem("hf.tutorial.v1", "1"); } catch {}
+const s = new URLSearchParams(location.search).get("s") || "forge", f = document.getElementById("g");
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+f.onload = async () => {
+  const w = f.contentWindow, d = w.document; await wait(1200);
+  [...d.querySelectorAll("button")].find(b => /Ignite/.test(b.textContent))?.click(); await wait(800);
+  for (let i = 0; i < 3; i++) { [...d.querySelectorAll("button")].find(b => /Skip/.test(b.textContent) && b.offsetParent)?.click(); await wait(300); }
+  if (s !== "forge") {
+    d.querySelector('[data-view="adv"]').click(); await wait(800);
+    w.World._test.enter(s); for (let i = 0; i < 90; i++) w.World._test.step(1 / 30);
+    await wait(600);
+  } else {
+    // a fused character on the board looks better than 12 starter tiles
+  }
+  document.title = "ready-" + s;
+};
+</script>

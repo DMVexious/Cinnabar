@@ -1,0 +1,39 @@
+// Your fighter: a drawn person you customise (skin, hair, outfit, name). Saved in your own save (Engine.state.adv.avatar);
+// opened from ☰ Menu → 🎭 Avatar, and offered before your first duel.
+window.Avatar = (() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const F = () => window.Fighters;
+  const adv = () => Engine.state.adv;
+  const get = () => ({ skin: F().SKINS[1], hair: F().HAIRS[0], hairStyle: "short", outfit: F().OUTFITS[0], name: "You", chosen: false, ...(adv().avatar || {}) });
+  const look = (a = get()) => ({ skin: a.skin, hair: a.hair, hairStyle: a.hairStyle, outfit: a.outfit, trim: "#f2c14e", pants: "#2b2f3a" });
+
+  function pick() {
+    return new Promise((resolve) => {
+      const a = get();
+      let ov = $("#avatar");
+      if (!ov) { ov = document.createElement("div"); ov.id = "avatar"; ov.className = "overlay"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Choose your avatar"); document.body.appendChild(ov); }
+      const nm = () => ($("#av-name")?.value.trim() || "").slice(0, 12) || "You";
+      const sw = (key, list) => `<div class="av-row">${list.map(c => `<button class="av-c${c === a[key] ? " on" : ""}" data-k="${key}" data-v="${c}" style="background:${c}" aria-label="${key}"></button>`).join("")}</div>`;
+      const draw = () => {
+        ov.innerHTML = `<div class="av-card"><h3>Create your fighter</h3>
+          <div class="av-preview">${F().svg(look(a))}</div>
+          <input id="av-name" maxlength="12" placeholder="Your name" value="${a.name === "You" ? "" : esc(a.name)}" aria-label="Your name">
+          <div class="av-row">${F().STYLES.map(s => `<button class="av-s${s === a.hairStyle ? " on" : ""}" data-k="hairStyle" data-v="${s}">${s}</button>`).join("")}</div>
+          ${sw("skin", F().SKINS)}${sw("hair", F().HAIRS)}${sw("outfit", F().OUTFITS)}
+          <button class="btn-primary" id="av-ok">Done</button></div>`;
+      };
+      ov.onclick = (e) => {
+        const b = e.target.closest("[data-k]");
+        if (b) { a.name = nm(); a[b.dataset.k] = b.dataset.v; draw(); }
+        else if (e.target.id === "av-ok") {
+          a.name = nm(); a.chosen = true;
+          adv().avatar = { ...a }; Engine.save(); ov.classList.remove("show"); ov.onclick = null; resolve({ ...a });
+        }
+      };
+      draw(); ov.classList.add("show");
+    });
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest("#btn-avatar")) { document.querySelector("#btn-close-menu")?.click(); pick(); } });
+  return { get, look, pick };
+})();

@@ -1,15 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>try{var t=new URLSearchParams(location.search).get("theme")||"dark";if(t!=="dark")document.documentElement.dataset.theme=t;if(t==="paper")addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#f1e9d6"})}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07080c">
 <title>字炉 Cinnabar</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap"></noscript>
-<link rel="stylesheet" href="css/style.css?v=22">
-<link rel="stylesheet" href="css/mobile.css?v=3">
+<link rel="stylesheet" href="css/fonts.css?v=1">
+<link rel="stylesheet" href="css/style.css?v=39">
+<link rel="stylesheet" href="css/mobile.css?v=9">
 </head>
 <body>
 <canvas id="bg"></canvas>
@@ -23,9 +22,10 @@
     <p class="title-tag">Fuse characters. Split them apart. Watch the language grow.</p>
     <button id="btn-start" class="btn-primary">点火 · Ignite the Forge</button>
     <button id="btn-tutorial" class="btn-ghost" type="button" title="Play the tutorial from the start">📖 Tutorial · 教程</button>
+    <a id="btn-demo" class="btn-ghost" href="?demo=1" title="A separate pre-filled save with the duels, quests and presenter panel. Your own progress is not touched.">🎬 Demo · 演示</a>
     <div id="title-ai" class="title-ai">checking local AI…</div>
     <div class="apk-get" lang="en">
-      <a class="apk-btn" href="https://github.com/DMVexious/Cinnabar/releases/download/latest-apk/cinnabar-debug.apk" rel="noopener">Get the Android app (APK)</a>
+      <a class="apk-btn" href="https://github.com/DMVexious/Cinnabar/releases/download/commercial-apk/cinnabar-debug.apk" rel="noopener">Get the Android app (APK)</a>
       <details class="apk-steps">
         <summary>How to install on your phone</summary>
         <ol>
@@ -110,7 +110,7 @@
         </div>
         <div class="adv-log" id="adv-log"></div>
       </div>
-      <div class="adv-help">WASD / arrows to walk · Shift to run · E / Space to talk · Esc to leave a conversation</div>
+      <div class="adv-help">WASD / arrows to walk · Shift to run · E / Space to talk · M map · Esc to leave a conversation</div>
       <div id="joy" aria-hidden="true"><div id="joy-knob"></div></div>
       <button id="joy-talk" aria-label="Talk">对话<small>talk</small></button>
       <button id="joy-run" aria-label="Run" aria-pressed="false">跑<small>run</small></button>
@@ -244,6 +244,7 @@
     <div class="reveal-glyph" id="rv-glyph"></div>
     <div class="reveal-py" id="rv-py"></div>
     <div class="reveal-mean" id="rv-mean"></div>
+    <div class="reveal-ex" id="rv-ex"></div>
     <div class="reveal-link" id="rv-link"></div>
     <div class="reveal-seal" id="rv-seal">新</div>
   </div>
@@ -256,12 +257,15 @@
     <div class="cx-left">
       <div class="cx-glyph" id="cx-glyph"></div>
       <button class="btn-ghost" id="cx-replay">↻ strokes</button>
+      <button class="btn-ghost" id="cx-share" title="Save or share a picture of this character">📤 share card</button>
     </div>
     <div class="cx-right">
       <div class="cx-top"><span class="cx-rarity" id="cx-rarity"></span><span class="cx-hsk" id="cx-hsk"></span></div>
       <h2 id="cx-word"></h2>
       <div class="cx-py"><span id="cx-py"></span><button class="icon-btn small" id="cx-say" title="Pronounce">🔊</button></div>
       <p class="cx-mean" id="cx-mean"></p>
+      <div class="cx-altpy" id="cx-alt"></div>
+      <div class="cx-section" id="cx-use-sec"><h4>How to use it</h4><div id="cx-use"></div></div>
       <div class="cx-section"><h4>Forged from</h4><div id="cx-from"></div></div>
       <div class="cx-section"><h4>Why it connects</h4><p id="cx-why"></p></div>
       <div class="cx-section"><h4>Built from</h4><div id="cx-parts"></div></div>
@@ -325,10 +329,13 @@
       <summary>About · 关于 · Credits</summary>
       <p>Cinnabar is a Chinese-learning game: fuse and split character parts to discover words, with HSK-ordered quests, flashcards (including stroke tracing), a village to explore and an AI that can only add real dictionary words.</p>
       <p>Made through natural-language collaboration with an AI coding assistant (Claude Code). See the project README on GitHub for what the AI did and what the participant decided.</p>
-      <p>Data: CC-CEDICT (CC BY-SA 4.0), Make Me a Hanzi (LGPL / Arphic Public License), SUBTLEX-CH, complete-hsk-vocabulary (MIT); fonts: Google Fonts (Ma Shan Zheng, Noto Serif SC, Space Grotesk, JetBrains Mono; open licences). No personal data is collected; your progress stays on this device.</p>
+      <p><b>Licences.</b> Dictionary: <a href="https://cc-cedict.org" target="_blank" rel="noopener">CC-CEDICT</a>, licensed CC BY-SA 4.0; the word list built from it is shared under the same licence. Characters: <a href="https://github.com/skishore/makemeahanzi" target="_blank" rel="noopener">Make Me a Hanzi</a> (LGPL; stroke graphics under the Arphic Public License). Word frequencies: SUBTLEX-CH, Cai &amp; Brysbaert (2010), PLoS ONE 5(6): e10729, free data. HSK word lists: complete-hsk-vocabulary (MIT). Cinnabar is a learning aid and is not official HSK material. <a href="licenses.html" target="_blank" rel="noopener">Full licences and credits (works offline)</a>.</p>
+      <p>Data and fonts: CC-CEDICT, Make Me a Hanzi, SUBTLEX-CH, complete-hsk-vocabulary; fonts: Google Fonts (Ma Shan Zheng, Noto Serif SC, Space Grotesk, JetBrains Mono; open licences). No personal data is collected; your progress stays on this device.</p>
     </details>
     <div class="menu-actions">
       <a class="btn-ghost" href="tests/guardrail.html" target="_blank">Run guardrail tests</a>
+      <a class="btn-ghost" href="?demo=1" title="Open the demo save (pre-filled, separate from yours)">🎬 Demo</a>
+      <button class="btn-ghost" id="btn-avatar" title="Pick your fighter for duels">🎭 Avatar</button>
       <button class="btn-ghost" id="btn-replay-tut" title="Watch the opening tutorial again">📖 Replay tutorial</button>
       <button class="btn-ghost" id="btn-export" title="Download your progress as a file">💾 Export save</button>
       <button class="btn-ghost" id="btn-import" title="Load a save file">📂 Import save</button>
@@ -362,31 +369,46 @@
 
 <script>if (/[?&]demo=1/.test(location.search)) { window.HF_DEMO = true; window.HF_SAVE_KEY = "hf.save.demo"; }</script>
 <script src="data/lexicon.js?v=6"></script>
+<script src="data/pinyin.js?v=1"></script>
 <script src="data/recipes.js?v=6"></script>
 <script src="data/recipes-extra.js?v=1"></script>
 <script src="data/recipes-ai.js?v=1"></script>
 <script src="data/sentences.js?v=6"></script>
 <script src="data/examples.js?v=1"></script>
-<script src="data/world.js?v=7"></script>
+<script src="data/examples-more.js?v=1"></script>
+<script src="data/examples-more2.js?v=1"></script>
+<script src="data/examples-more3.js?v=1"></script>
+<script src="data/examples-more4.js?v=1"></script>
+<script src="data/examples-more5.js?v=1"></script>
+<script src="data/examples-more6.js?v=1"></script>
+<script src="data/grammar.js?v=1"></script>
+<script src="js/pro.js?v=1"></script>
+<script src="data/world.js?v=9"></script>
 <script src="data/story.js?v=6"></script>
 <script src="js/lexicon.js?v=6"></script>
 <script src="js/audio.js?v=6"></script>
 <script src="js/vfx.js?v=6"></script>
 <script src="js/strokes.js?v=6"></script>
-<script src="js/ollama.js?v=8"></script>
-<script src="js/engine.js?v=6"></script>
+<script src="js/ollama.js?v=10"></script>
+<script src="js/engine.js?v=8"></script>
 <script src="js/graph.js?v=6"></script>
-<script src="js/ui.js?v=6"></script>
+<script src="js/ui.js?v=9"></script>
 <script src="js/loom.js?v=6"></script>
 <script src="js/cards.js?v=6"></script>
-<script src="js/world.js?v=8"></script>
-<script src="js/talk.js?v=6"></script>
+<script src="js/world.js?v=12"></script>
+<script src="js/talk.js?v=8"></script>
 <script src="js/book.js?v=6"></script>
 <script src="js/touch.js?v=2"></script>
 <script src="js/modelfit.js?v=2"></script>
 <script src="js/models.js?v=2"></script>
-<script src="js/demo.js?v=1"></script>
-<script src="js/tutorial.js?v=1"></script>
-<script src="js/update.js?v=1"></script>
+<script src="js/demo.js?v=2"></script>
+<script src="js/tutorial.js?v=3"></script>
+<script src="js/fighters.js?v=1"></script>
+<script src="js/avatar.js?v=2"></script>
+<script src="js/boss.js?v=7"></script>
+<script src="js/hax.js?v=3"></script>
+<script src="js/pro.js?v=1"></script>
+<script src="js/daily.js?v=2"></script>
+<script src="js/update.js?v=2"></script>
 </body>
 </html>

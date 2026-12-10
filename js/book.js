@@ -18,7 +18,9 @@ const Book = (() => {
     $$(".book-tabs button").forEach(b => {
       const l = +b.dataset.l, ws = byLevel.get(l), o = ws.filter(w => Engine.has(w)).length;
       b.classList.toggle("active", l === level);
-      b.querySelector("i").textContent = `${Math.round(100 * o / ws.length)}%`;
+      const locked = l > Engine.levelCap();
+      b.classList.toggle("locked", locked);
+      b.querySelector("i").textContent = locked ? "🔒" : `${Math.round(100 * o / ws.length)}%`;
     });
     let list = words.filter(w => (filter === "all" || status(w, reach) === filter) && (!query || Lexicon.matches(w, query)));
     const total = list.length;
@@ -59,7 +61,7 @@ const Book = (() => {
   }
 
   function open(l) {
-    if (l) level = l; else { const ch = Engine.state.adv.chapter; level = Math.min(Math.max(ch, 1), 6); }
+    if (l) level = l; else level = Math.min(Engine.levelCap(), 6);
     limit = 400; selected = null;
     $("#book-detail").innerHTML = `<div class="bd-empty">Click a word to see what it means and how to make it.<br><br><span class="lg own">known</span> <span class="lg forge">forgeable now</span> <span class="lg miss">not yet</span></div>`;
     $("#book").classList.add("show"); Sfx.ui(); render();
@@ -68,7 +70,7 @@ const Book = (() => {
   $("#book").addEventListener("click", (e) => {
     const t = e.target;
     if (t.id === "book" || t.closest("#book-close")) return $("#book").classList.remove("show");
-    const tab = t.closest(".book-tabs button"); if (tab) { level = +tab.dataset.l; limit = 400; Sfx.ui(); return render(); }
+    const tab = t.closest(".book-tabs button"); if (tab) { if (+tab.dataset.l > Engine.levelCap()) return UI.toast("🔒 Harder words unlock as the story moves on. Finish this level first.", "gold"); level = +tab.dataset.l; limit = 400; Sfx.ui(); return render(); }
     const f = t.closest(".book-filter button"); if (f) { filter = f.dataset.f; $$(".book-filter button").forEach(x => x.classList.toggle("active", x === f)); Sfx.ui(); return render(); }
     if (t.id === "book-more") { limit += 400; return render(); }
     const bw = t.closest(".bw"); if (bw) { Sfx.hover(); return detail(bw.dataset.w); }
