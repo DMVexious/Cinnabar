@@ -12,6 +12,16 @@ window.CAST = {
 };
 
 window.SCENES = {
+  // ---------- prologue: the world is fading (plays before the first blank) ----------
+  prologue_world: { bg: "night", video: "shadow", gloss: "每信近", title: ["字村", "Hanzi Village"], beats: [
+    { zh: "字村，是一个有很多字的村子。", en: "Hanzi Village is a village full of characters." },
+    { zh: "村里的人，每天用字说话，用字写信。", en: "Every day the villagers talk and write letters with characters." },
+    { zh: "可是，最近，字一个一个不见了。", en: "But lately the characters are vanishing, one by one.", fx: "blank" },
+    { zh: "字不见了，话也不见了。", en: "When a character goes, the words go with it.", fx: "blank" },
+    { zh: "字不见了，路也不见了，人也不见了。", en: "Then the roads go, and then the people.", fx: "rumble" },
+    { zh: "只有字炉，还有火。字炉可以做出新的字。", en: "Only the Forge still has fire. The Forge can make new characters." },
+    { zh: "这时，有一个人走进了村子。那个人，就是你。", en: "Then someone walks into the village. That someone is you." },
+  ] },
   // ---------- prologue: the first blank ----------
   prologue_blank: { bg: "village", title: ["序章", "Prologue: The first blank"], beats: [
     { zh: "早上，字村很安静。", en: "Morning. Hanzi Village is quiet." },

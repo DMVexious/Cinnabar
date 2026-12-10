@@ -1159,3 +1159,5 @@ body.hax-answers .lp-ans { display: block; }
 
 .sc-bgvid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; animation: scvid .8s .4s forwards; }
 @keyframes scvid { to { opacity: 1; } }
+.av-perk { min-height: 2.4em; margin: 0 0 10px; text-align: center; font-size: 13px; color: var(--muted, #b9ad94); }
+.av-perk b { color: #f2c14e; }

@@ -7,6 +7,7 @@
   const KEY = "hf.tutorial.v2";
   const seen = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } };
   const markSeen = () => { try { localStorage.setItem(KEY, "1"); } catch {} };
+  if (window.HF_DEMO && /[?&]fresh=1/.test(location.search)) { try { localStorage.removeItem(KEY); } catch {} }   // a fresh demo replays the tutorial
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
   const tile = (w) => [...document.querySelectorAll("#board .tile")].find(t => t.querySelector(".hz")?.textContent === w);
 
@@ -111,11 +112,12 @@
   box.querySelector("#tut-next").addEventListener("click", next);
   box.querySelector("#tut-skip").addEventListener("click", finish);
 
-  // first Ignite: create your avatar, then the tutorial (once). A demo save skips both unless ?tut=1.
+  // first Ignite: create your avatar, then the tutorial (once). ?tut=0 skips both.
   let force = false;
   async function begin() {
-    const demo = /[?&]demo=1/.test(location.search) && !/[?&]tut=1/.test(location.search);
+    const demo = /[?&]tut=0/.test(location.search);   // a demo save now runs the tutorial too; add &tut=0 to skip it
     await wait(900);
+    if (!demo && window.Scene && Scene.has("prologue_world") && !Scene.seen("prologue_world")) await Scene.play("prologue_world");   // the story opens first
     if (!demo && window.Avatar && !Avatar.get().chosen) await Avatar.pick();
     if (force || (!seen() && !demo)) { await wait(300); show(true); }
     force = false;

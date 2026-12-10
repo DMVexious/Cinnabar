@@ -142,7 +142,7 @@ window.Boss = (() => {
   async function fight(cfg) {
     if (!Avatar.get().chosen) await Avatar.pick();
     const F = window.Fighters, B = pickBoss(cfg), me = Avatar.get();
-    const { level = 1, rounds = 5, hearts = 3 } = cfg;
+    const { level = 1, rounds = 5 } = cfg, perk = Avatar.perk(me), hearts = (cfg.hearts ?? 3) + (perk.hp || 0);
     return new Promise((resolve) => {
       const p = pool(level);
       if (cfg.words) p.picks = [...shuffle(cfg.words.filter(usable)), ...p.picks.filter(w => !cfg.words.includes(w))];   // review fights: the words you missed come first
@@ -207,7 +207,7 @@ window.Boss = (() => {
       const foeLook = { ...B.look, sprite: B.sprite }, meLook = Avatar.look(me);
       ov.innerHTML = `<div class="bt" id="bt">
         <button class="bt-run" id="boss-flee" aria-label="Run away">Run ✕</button>
-        <div class="bt-arena"><div class="bt-stage ${B.stage}" style="--stage-img:url(img/scenes/${STAGE_IMG[B.stage] || "village"}.webp)">${STAGES[B.stage]}</div><div class="bt-floor"></div>
+        <div class="bt-arena"><div class="bt-stage ${B.stage}" style="--stage-img:url(${new URL(`img/scenes/${STAGE_IMG[B.stage] || "village"}.webp`, document.baseURI).href})">${STAGES[B.stage]}</div><div class="bt-floor"></div>
           <div class="bt-plate bt-foe-plate"><div class="bt-name">${esc(B.name)} <span class="bt-en">${esc(B.en)}</span></div>
             <div class="bt-hp"><b>${B.bar}</b><div class="bt-hp-track"><i class="tone-${B.tone}" style="width:${fillOf() * 100}%"></i></div></div><div class="bt-chips" id="bt-chips"></div></div>
           <div class="bt-spot bt-foe-spot${B.wide ? " wide" : ""}"><div class="bt-shadow"></div><div class="bt-bubble" id="bt-bubble"></div><div class="bt-fig bt-foe" id="bt-foe" style="--z:${FOE_ZOOM[B.id] || 1}">${B.art ? window.Creatures.html(B.art) : F.person(foeLook)}</div></div>
@@ -352,18 +352,19 @@ window.Boss = (() => {
           await wait(500);
           if (r.ok) {
             right++; streak++; best = Math.max(best, streak); R?.onRight?.(st, streak);
+            if (perk.heal && streak % 3 === 0 && mine < hearts) { mine++; setBar(".bt-me-plate .bt-hp-track i", hpf(), hpTone(hpf())); $("#bt-me-hp").textContent = mine + "/" + hearts; say(`<b>${esc(perk.name)}</b>: +1 HP`); }
             const m = await movePhase(); if (over) return;
             if (m.cost === "incense") { adv.incense = Math.max(0, (adv.incense || 0) - 1); Engine.save(); }
             say(`${esc(me.name)} uses <b>${m.icon} ${esc(m.name)}</b>!`);
             await playMove(m); if (over) return;
-            const x = R?.react ? R.react(m, st, r.fast) : react(B, m, st, r.fast), d = x.delta + (streak >= 3 && x.delta > 0 ? 1 : 0);
+            const x = R?.react ? R.react(m, st, r.fast) : react(B, m, st, r.fast), d = x.delta + (streak >= (perk.combo || 3) && x.delta > 0 ? 1 : 0) + (perk.dmg && x.delta > 0 ? 1 : 0);
             v = Math.max(0, Math.min(max, v + dir * d));
             mood(foeEl, x.mood); setBar(foeBar, fillOf()); R?.sync?.(st, foeEl);
             if (x.sfx) { try { Sfx[x.sfx]?.(); } catch {} }
             const t = rel(foeEl);
             if (d !== 0) pop(t.x, t.y - 90, `${d > 0 ? (dir > 0 ? "+" : "-") : (dir > 0 ? "-" : "+")}${Math.abs(d)}${x.crit ? " ★" : ""}`, x.crit ? "crit" : (d < 0 ? "dmg bad" : "dmg"));
             if (B.id === "bull" && x.delta === 0 && m.tag === "praise") { pop(t.x + 40, t.y - 60, "🎈", "emo"); }
-            say(`${x.crit ? "<b>A big reaction!</b> " : ""}${r.fast && B.id === "teacher" ? "⚡ Quick answer bonus! " : ""}${streak >= 3 && x.delta > 0 ? `<b>Combo ×${streak}!</b> ` : ""}<small>${esc(x.line[1])}</small>`);
+            say(`${x.crit ? "<b>A big reaction!</b> " : ""}${r.fast && B.id === "teacher" ? "⚡ Quick answer bonus! " : ""}${streak >= (perk.combo || 3) && x.delta > 0 ? `<b>Combo ×${streak}!</b> ` : ""}<small>${esc(x.line[1])}</small>`);
             chips(); await speak(x.line, 1700);
             if (dir < 0 ? v <= 0 : v >= max) return end(true);
             const ph = R?.phase?.(st, fillOf());
@@ -375,6 +376,7 @@ window.Boss = (() => {
             if (R) { cost = R.wrong ? R.wrong(st, r) : 1; R.sync?.(st, foeEl); }
             if (B.id === "bull") { if (st.shield) { cost = 0; st.shield = 0; } else if (st.rage > 0) { cost = 2; } st.rage = Math.max(0, st.rage - 1); }
             if (B.id === "madam") { v = Math.max(0, v - 1); setBar(foeBar, fillOf()); }
+            if (cost && ((perk.free && !st.freeUsed && (st.freeUsed = 1)) || (perk.luck && Math.random() < perk.luck))) cost = 0;
             const w = targets[qi - 1];
             say(`${r.timeout ? "⏱ Too slow! " : "✗ "}It was <b class="hz">${esc(w)}</b> ${esc(Lexicon.get(w).py)}: ${esc(gloss(w))}`);
             speak(B.atk, 1200);

@@ -467,6 +467,12 @@ const World = (() => {
   // ---------------- characters ----------------
   const LOOKS = {
     player: { robe: "#c0392b", trim: "#f2c14e", skin: "#f1d3b3", hair: "#141414" },
+    hero1: { robe: "#b3261e", trim: "#e0b03a", skin: "#f1d3b3", hair: "#141414" },
+    hero2: { robe: "#2e9c8a", trim: "#e8e0c0", skin: "#f3d9c0", hair: "#101010" },
+    hero3: { robe: "#2a4a96", trim: "#d9d2c0", skin: "#f1d3b3", hair: "#141414" },
+    hero4: { robe: "#7c4fb8", trim: "#d9c3f0", skin: "#f3d6bd", hair: "#1a1210" },
+    hero5: { robe: "#5b7a3a", trim: "#8a5a30", skin: "#e9c7a0", hair: "#6a4a2a" },
+    hero6: { robe: "#e8742a", trim: "#c0392b", skin: "#f1d3b3", hair: "#141414" },
     monk: { robe: "#e8a33d", trim: "#b8322a", skin: "#f0cfaa", hair: null },
     teacher: { robe: "#2c4f8a", trim: "#d9d2c0", skin: "#efcfae", hair: "#141414" },
     farmer: { robe: "#7a5c38", trim: "#d8b56a", skin: "#d9ad85", hair: "#2a2a2a" },
@@ -495,7 +501,7 @@ const World = (() => {
   }
   function drawChar(g, x, y, look, dir, t, moving, s = 1, sid = null) {
     const sp = spriteImg(sid); if (sp && drawSprite(g, x, y, sp, dir, t, moving, s)) return;
-    const L = LOOKS[look] || LOOKS.player;
+    const L = LOOKS[look] || LOOKS.player, isMe = look === "player" || /^hero\d$/.test(look);
     const float = look === "spirit" ? Math.sin(t * 2) * 4 - 6 : 0;
     const bob = moving ? Math.abs(Math.sin(t * 11)) * 2.2 : Math.sin(t * 2.2) * 0.6;
     g.save(); g.translate(x, y); g.scale(s, s);
@@ -528,12 +534,12 @@ const World = (() => {
     if (dir !== "up") {
       const ox = dir === "left" ? -3 : dir === "right" ? 3 : 0;
       g.fillStyle = "#1a1a1a"; g.fillRect(-3.5 + ox, hy - 1, 2, 2.4); g.fillRect(1.5 + ox, hy - 1, 2, 2.4);
-      if (look === "child" || look === "player") { g.fillStyle = "rgba(255,120,140,.45)"; g.fillRect(-6 + ox, hy + 2, 3, 2); g.fillRect(3 + ox, hy + 2, 3, 2); }
+      if (look === "child" || isMe) { g.fillStyle = "rgba(255,120,140,.45)"; g.fillRect(-6 + ox, hy + 2, 3, 2); g.fillRect(3 + ox, hy + 2, 3, 2); }
       if (look === "hermit" || look === "teacher") { g.fillStyle = look === "hermit" ? "#f4f4f4" : "#222"; g.beginPath(); g.moveTo(-4 + ox, hy + 4); g.lineTo(4 + ox, hy + 4); g.lineTo(ox, hy + (look === "hermit" ? 18 : 10)); g.fill(); }
     }
     // hair & hats
     if (L.hair && look !== "spirit") { g.fillStyle = L.hair; g.beginPath(); g.arc(0, hy - 2, 8.3, Math.PI * 1.05, Math.PI * 1.95); g.fill(); if (dir === "up") { g.beginPath(); g.arc(0, hy, 8.2, 0, 7); g.fill(); } }
-    if (look === "player") { g.fillStyle = L.hair; g.beginPath(); g.arc(0, hy - 10, 3.5, 0, 7); g.fill(); g.fillStyle = "#e8412f"; g.fillRect(-1, hy - 13, 2, 3); }
+    if (isMe) { g.fillStyle = L.hair; g.beginPath(); g.arc(0, hy - 10, 3.5, 0, 7); g.fill(); g.fillStyle = "#e8412f"; g.fillRect(-1, hy - 13, 2, 3); }
     if (look === "monk") { g.fillStyle = "rgba(0,0,0,.25)"; for (const [a, b] of [[-3, -5], [0, -6], [3, -5]]) g.fillRect(a, hy + b, 1.4, 1.4); }
     if (look === "teacher") { g.fillStyle = "#111"; g.fillRect(-9, hy - 11, 18, 5); g.fillRect(-5, hy - 16, 10, 6); g.fillRect(-14, hy - 10, 5, 2); g.fillRect(9, hy - 10, 5, 2); }
     if (look === "farmer") { g.fillStyle = "#d8b56a"; g.beginPath(); g.moveTo(-15, hy - 3); g.lineTo(0, hy - 15); g.lineTo(15, hy - 3); g.closePath(); g.fill(); g.strokeStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.moveTo(-8, hy - 6); g.lineTo(8, hy - 6); g.stroke(); }
@@ -823,7 +829,7 @@ const World = (() => {
     list.sort((a, b) => a.y - b.y);
     for (const o of list) {
       if (o.kind === "npc") drawChar(g, o.n.px, o.n.py, o.n.look, o.n.dir, t + o.n.px, false, 1, NPC_SPRITE[o.n.id]);
-      else if (o.kind === "player") drawChar(g, player.x, player.y, "player", player.dir, t, player.moving, 1, window.Avatar?.get().sprite);
+      else if (o.kind === "player") drawChar(g, player.x, player.y, LOOKS[window.Avatar?.get().sprite] ? Avatar.get().sprite : "player", player.dir, t, player.moving, 1, null);   // walking: always the drawn character; the painted hero is for cutscenes and duels
       else drawObject(o, t);
     }
     // particles

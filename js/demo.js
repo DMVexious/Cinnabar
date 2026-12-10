@@ -5,8 +5,8 @@
   if (!window.HF_DEMO) return;
   if (/[?&]fresh=1/.test(location.search)) { try { localStorage.removeItem(window.HF_SAVE_KEY); } catch {} Engine.load(); }
   const S = Engine.state;
-  // &blank=1 keeps the demo save empty (for recording a fresh start)
-  if (!/[?&]blank=1/.test(location.search) && Engine.all().length <= window.STARTERS.length + 1) {
+  // a demo save starts fresh (tutorial included); add &prefill=1 for a save with the first quests already done
+  if (/[?&]prefill=1/.test(location.search) && Engine.all().length <= window.STARTERS.length + 1) {
     (async () => {
       // forge the first quests of the HSK track by following the game's own hint plans
       for (let n = 0; n < 40; n++) {
@@ -35,29 +35,23 @@
     setTimeout(() => { const a = S.adv; a.zone = zone; a.x = null; a.y = null; a.gates.forest = a.gates.mountain = true; Engine.save(); tab("adv"); }, 120);
   };
   const boss = (cfg) => { $("#demo-panel").classList.remove("open"); return Boss.fight(cfg); };
+  const scene = (id) => { $("#demo-panel").classList.remove("open"); return Scene.play(id, { replay: true }); };
+  // Presenter order: the list below is the running order of the 4-minute demo.
   const ACTIONS = [
-    ["Duel: Iron Bull (fragile ego)", () => boss({ boss: "bull", title: "Demo duel", level: 3, rounds: 4, hearts: 3 })],
-    ["Duel: Madam Liu (seduce her)", () => boss({ boss: "madam", level: 3, rounds: 4, hearts: 3 })],
-    ["Duel: Boss Qian (bribe him)", () => boss({ boss: "merchant", level: 3, rounds: 4, hearts: 3 })],
-    ["Duel: Teacher Wang (timed)", () => boss({ boss: "teacher", level: 3, rounds: 4, hearts: 3 })],
-    ["Duel: Stone Beast (armour, weak point)", () => boss({ boss: "stonebeast", level: 1, rounds: 5, hearts: 3 })],
-    ["Duel: Fire Dragon (heat, breath)", () => boss({ boss: "firedragon", level: 1, rounds: 7, hearts: 3 })],
-    ["Duel: The Blank Scribe (2 phases)", () => boss({ boss: "scribe", level: 3, rounds: 9, hearts: 4 })],
-    ["Duel: Cloud Lion (calm it)", () => boss({ boss: "cloudlion", level: 3, rounds: 5, hearts: 3 })],
-    ["Duel: Night Fox (lure, strike)", () => boss({ boss: "fox", level: 3, rounds: 6, hearts: 3 })],
-    ["Duel: River Dragon (tide)", () => boss({ boss: "riverdragon", level: 3, rounds: 6, hearts: 3 })],
-    ["Duel: Frost Beast (fire melts)", () => boss({ boss: "frostbeast", level: 3, rounds: 7, hearts: 3 })],
-    ["Scenes: replay list", () => { $("#demo-panel").classList.remove("open"); Scene.gallery(); }],
-    ["Review boss (your missed words)", () => {
-      for (const w of Engine.all().filter(w => window.HSK_LEVEL[w]).slice(0, 8)) if (!(Engine.cardOf(w)?.wrong > 0)) Engine.review(w, 0);
-      S.adv.review = null; $("#demo-panel").classList.remove("open"); return Daily.review();
-    }],
-    ["Daily challenge (again)", () => { S.adv.daily = null; return Daily.start(); }],
-    ["Forge: make 明 new again (日 + 月)", () => { delete S.discovered["明"]; Engine.save(); UI.renderInventory(); UI.updateHud(); tab("forge"); UI.toast("明 reset. Drag 日 onto 月.", "gold"); }],
-    ["Journey: village", () => go("village")],
-    ["Journey: forest", () => go("forest")],
-    ["Journey: night market", () => go("market")],
-    ["Open the guardrail tests", () => window.open("tests/guardrail.html", "_blank")],
+    ["1. Opening cutscene: the village is fading", () => scene("prologue_world")],
+    ["2. Forge: make 明 new again (日 + 月)", () => { Engine.grantRoots(["日", "月"], "DEMO", 0); delete S.discovered["明"]; Engine.save(); UI.renderInventory(); UI.updateHud(); tab("forge"); UI.toast("明 reset. Drag 日 onto 月.", "gold"); }],
+    ["3. Map: village", () => go("village")],
+    ["4. Map: forest", () => go("forest")],
+    ["5. Map: night market", () => go("market")],
+    ["6. Cutscene: the shadow appears", () => scene("ch1_shadow")],
+    ["7. Duel: Stone Beast", () => boss({ boss: "stonebeast", level: 1, rounds: 5, hearts: 3 })],
+    ["8. Duel: The Blank Scribe (finale)", () => boss({ boss: "scribe", level: 3, rounds: 9, hearts: 4 })],
+    ["9. Ending cutscene: give him 有", () => scene("ending_restore")],
+    ["Admin: open all gates (forest, mountain)", () => { S.adv.gates.forest = S.adv.gates.mountain = true; Engine.save(); World.refresh?.(); UI.toast("Gates open. Switch to Journey (reload if a wall is still there).", "gold"); }],
+    ["Admin: next chapter (+ its roots)", () => { const n = Math.min((S.adv.chapter || 0) + 1, window.CHAPTERS.length), c = window.CHAPTERS[n - 1]; Engine.grantRoots([...c.roots], "DEMO", n); S.adv.chapter = n; Engine.refreshQuest?.(); Engine.save(); UI.renderInventory(); UI.updateHud(); UI.toast(`Chapter ${n} opened`, "gold"); }],
+    ["Admin: +20 words of this level", () => { const cap = Math.max(1, S.adv.chapter || 1); const lv = window.CHAPTERS[Math.min(cap, window.CHAPTERS.length) - 1]?.hsk || 1; const have = new Set(Engine.all()); const list = Object.keys(window.HSK_LEVEL).filter(w => window.HSK_LEVEL[w] <= lv && Lexicon.has(w) && !have.has(w)).slice(0, 20); Engine.grantRoots(list, "DEMO", 0); for (const w of list) if (S.discovered[w]) S.discovered[w].type = "GIFT"; Engine.save(); UI.renderInventory(); UI.updateHud(); UI.toast(`+${list.length} words`, "gold"); }],
+    ["Backup: guardrail tests (AI can't invent words)", () => window.open("tests/guardrail.html", "_blank")],
+    ["Backup: all cutscenes", () => { $("#demo-panel").classList.remove("open"); Scene.gallery(); }],
     ["Reset the demo save", () => { location.search = "?demo=1&fresh=1"; }],
   ];
   const panel = document.createElement("div"); panel.id = "demo-panel";
