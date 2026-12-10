@@ -2,8 +2,8 @@
 const Sfx = (() => {
   let ctx, master, sfxBus, musicBus, reverb, comp;
   let sfxVol = 0.8, musicVol = 0.35, muted = false, musicOff = false, ducked = false;
-  const musicGain = () => (musicOff ? 0 : musicVol * 0.5 * (ducked ? 0.12 : 1));
-  const applyMusic = () => { if (musicBus) musicBus.gain.setTargetAtTime(musicGain(), now(), 0.15); };
+  const musicGain = () => (musicOff ? 0 : musicVol * 0.5 * (ducked ? 0.02 : 1));
+  const applyMusic = () => { if (musicBus) musicBus.gain.setTargetAtTime(musicGain(), now(), 0.1); if (sfxBus) sfxBus.gain.setTargetAtTime(sfxVol * (ducked ? 0.25 : 1), now(), 0.1); };
   let musicNodes = null;
   const PENTA = [0, 2, 4, 7, 9];            // C D E G A
   const noteHz = (deg, oct = 0, base = 220) => {

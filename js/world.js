@@ -1087,9 +1087,10 @@ const World = (() => {
   function reachReport() {
     const sx = Math.floor(Z.def.spawn.x / T), sy = Math.floor(Z.def.spawn.y / T), seen = new Uint8Array(W * H), q = [[sx, sy]]; seen[sy * W + sx] = 1;
     while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[ny * W + nx]) continue; if (SOLID.has(at(nx, ny)) && at(nx, ny) !== G.GATE) continue; seen[ny * W + nx] = 1; q.push([nx, ny]); } }
-    const near = (x, y) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => { const a = Math.floor(x) + dx, b = Math.floor(y) + dy; return a >= 0 && b >= 0 && a < W && b < H && seen[b * W + a]; });
-    return { zone: Z.id, size: [W, H], spawnOk: !!seen[sy * W + sx], npcs: Object.fromEntries(npcs.filter(n => n.id !== "buddha").map(n => [n.id, near(n.px / T, n.py / T)])),
-      portals: (Z.def.portals || []).map(p => ({ to: p.to, ok: near((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2) })) };
+    const at4 = (x, y) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const a = Math.floor(x) + dx, b = Math.floor(y) + dy; return a >= 0 && b >= 0 && a < W && b < H && seen[b * W + a]; });
+    const inRect = (p) => { for (let y = p.y0; y <= p.y1; y++) for (let x = p.x0; x <= p.x1; x++) if (seen[y * W + x]) return true; return false; };
+    return { zone: Z.id, size: [W, H], spawnOk: !!seen[sy * W + sx], npcs: Object.fromEntries(npcs.filter(n => n.id !== "buddha").map(n => [n.id, at4(n.px / T, n.py / T)])),
+      portals: (Z.def.portals || []).map(p => ({ to: p.to, ok: inRect(p) })) };
   }
   return {
     reachReport,

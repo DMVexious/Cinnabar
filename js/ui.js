@@ -47,7 +47,7 @@
   function say(w) {
     if (!("speechSynthesis" in window)) return false;
     loadVoice(); speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(w); u.lang = "zh-CN"; if (zhVoice) u.voice = zhVoice; u.rate = 0.85; u.volume = 1;
+    const u = new SpeechSynthesisUtterance(w); u.lang = "zh-CN"; if (zhVoice) u.voice = zhVoice; u.rate = 0.8; u.volume = 1; u.pitch = 1;
     window.__utt = u;
     setTimeout(() => { try { speechSynthesis.resume(); speechSynthesis.speak(u); } catch {} }, 90);
     return true;
