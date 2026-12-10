@@ -7,6 +7,12 @@ window.Fighters = (() => {
   const OUTFITS = ["#c8321f", "#2e6b9b", "#2f8f6a", "#7a4aa8", "#d08a1c", "#3a3f4a"];
   const STYLES = ["short", "long", "bun", "topknot"];
 
+  // painted people: img/people/<id>.webp (cut-out, facing right). Used once loaded; the drawn svg below is the fallback.
+  const PEOPLE = ["hero1", "hero2", "hero3", "hero4", "hero5", "hero6", "afu", "zhou", "smith", "forgemaster", "scholar", "teacher", "oldmonk", "vendor", "boatman", "taoist", "bull", "madam", "merchant"];
+  const havePeople = new Set();
+  setTimeout(() => PEOPLE.forEach(id => { const im = new Image(); im.onload = () => havePeople.add(id); im.src = `img/people/${id}.webp`; }), 0);
+  const person = (s) => (s && s.sprite && havePeople.has(s.sprite)) ? `<div class="fg fg-img" data-mood="n"><img class="fg-sprite" alt="" src="img/people/${s.sprite}.webp"></div>` : svg(s);
+
   function svg(s) {
     s = { skin: SKINS[1], hair: HAIRS[0], hairStyle: "short", outfit: OUTFITS[0], trim: "#f2c14e", pants: "#2b2f3a", build: 1, beard: false, dress: false, acc: "", ...s };
     const hw = 26 * s.build, lx = 70 - hw * .5, rx = 70 + hw * .5, lw = 17 * Math.min(s.build, 1.2);
@@ -56,22 +62,22 @@ window.Fighters = (() => {
 
   // ---- bosses: each one plays by different rules (see js/boss.js for how the rules are applied) ----
   const BOSSES = {
-    bull: { id: "bull", name: "张铁牛", en: "Iron Bull Zhang", title: "A big man with a fragile ego", bar: "EGO", tone: "red", stage: "ring", dir: -1,
+    bull: { id: "bull", sprite: "bull", name: "张铁牛", en: "Iron Bull Zhang", title: "A big man with a fragile ego", bar: "EGO", tone: "red", stage: "ring", dir: -1,
       look: { skin: "#c68a5a", hair: "#1a1210", hairStyle: "short", outfit: "#7a2a1c", trim: "#f2c14e", pants: "#2b2f3a", build: 1.42, beard: true },
       hint: "Hit him and he rages. Praise calms him (and puffs him up); a Taunt on a puffed-up Bull is devastating.",
       intro: ["我是铁牛！谁敢跟我打？", "I'm Iron Bull! Who dares fight me?"], win: ["呜呜…我不是最强的吗？", "Waaah... aren't I the strongest?"], lose: ["哈哈！回家练练吧！", "Hah! Go home and train!"],
       atk: ["看拳！", "Take this!"] },
-    madam: { id: "madam", name: "柳如烟", en: "Madam Liu", title: "She can only be won over", bar: "HEART", tone: "pink", stage: "pavilion", dir: 1,
+    madam: { id: "madam", sprite: "madam", name: "柳如烟", en: "Madam Liu", title: "She can only be won over", bar: "HEART", tone: "pink", stage: "pavilion", dir: 1,
       look: { skin: "#f3cfae", hair: "#14101a", hairStyle: "bun", outfit: "#b3195a", trim: "#f2c14e", dress: true, build: .85, acc: "fan" },
       hint: "Violence and insults put her off. Charm her: give her the thing she is in the mood for (poem, dance or gift).",
       intro: ["哦？你想认识我吗？", "Oh? You want to get to know me?"], win: ["你赢了我的心。", "You've won my heart."], lose: ["无趣。再见。", "How dull. Goodbye."],
       atk: ["真无趣！", "How tiresome!"] },
-    merchant: { id: "merchant", name: "钱老板", en: "Boss Qian", title: "Everything has a price", bar: "WALLET", tone: "gold", stage: "market", dir: -1,
+    merchant: { id: "merchant", sprite: "merchant", name: "钱老板", en: "Boss Qian", title: "Everything has a price", bar: "WALLET", tone: "gold", stage: "market", dir: -1,
       look: { skin: "#e2a877", hair: "#3a2a1a", hairStyle: "hat", outfit: "#c9a227", trim: "#7a2a1c", pants: "#3a2a1a", build: 1.18, stache: true, acc: "abacus" },
       hint: "Words don't move him, money does. A Gift (1 incense) empties his wallet; fire and ink make him pay for damages.",
       intro: ["想过关？先交钱！", "Want to pass? Pay up first!"], win: ["我的钱包…空了！", "My wallet... it's empty!"], lose: ["生意就是生意。", "Business is business."],
       atk: ["给我滚！", "Scram!"] },
-    teacher: { id: "teacher", name: "王老师", en: "Teacher Wang", title: "Strict. Answer fast.", bar: "PATIENCE", tone: "blue", stage: "class", dir: -1, timer: 10,
+    teacher: { id: "teacher", sprite: "teacher", name: "王老师", en: "Teacher Wang", title: "Strict. Answer fast.", bar: "PATIENCE", tone: "blue", stage: "class", dir: -1, timer: 10,
       look: { skin: "#e8c19a", hair: "#8a8a90", hairStyle: "bald", outfit: "#2e4a6b", trim: "#efe6d2", pants: "#1f2733", build: .95, stache: false, glasses: true, acc: "ruler" },
       hint: "You only have 10 seconds per question. Quick answers hit harder, and he respects manners (Compliment) more than muscle.",
       intro: ["上课！坐好！", "Class begins! Sit up!"], win: ["很好…你毕业了。", "Very good... you graduate."], lose: ["下课！回去复习。", "Class dismissed! Go and review."],
@@ -275,5 +281,5 @@ window.Fighters = (() => {
     ruler: `<g transform="rotate(180)"><rect x="-4" y="-56" width="8" height="62" rx="2" fill="#d9b35c" stroke="${INK}" stroke-width="2"/><path d="M-4 -46h4M-4 -36h4M-4 -26h4M-4 -16h4" stroke="${INK}" stroke-width="1.6"/></g>`,
     fan: `<g transform="rotate(180)"><path d="M0 4 L-22 -34 A44 44 0 0 1 22 -34Z" fill="#ff7ebd" stroke="${INK}" stroke-width="2.4"/><path d="M0 4 L-11 -38 M0 4 L11 -38" stroke="${INK}" stroke-width="1.6"/></g>`,
   }[w] || "");
-  return { svg, BOSSES, MOVES, owned, hint, weaponSvg, SKINS, HAIRS, OUTFITS, STYLES };
+  return { svg, person, hasPerson: (id) => havePeople.has(id), heroes: () => PEOPLE.filter(id => id.startsWith("hero") && havePeople.has(id)), BOSSES, MOVES, owned, hint, weaponSvg, SKINS, HAIRS, OUTFITS, STYLES };
 })();

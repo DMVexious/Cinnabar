@@ -1,11 +1,11 @@
 // Cutscenes, part 2: chapters 4 to 8 (see data/scenes.js for the format).
 Object.assign(window.CAST, {
-  scholar:    { zh: "林书生", en: "Scholar Lin", look: { skin: "#efcfae", hair: "#1a1210", hairStyle: "topknot", outfit: "#2c4f8a", trim: "#d9d2c0", pants: "#1f2733", glasses: true } },
-  teacher:    { zh: "王老师", en: "Teacher Wang", look: { skin: "#e8c19a", hair: "#8a8a90", hairStyle: "bald", outfit: "#2e4a6b", trim: "#efe6d2", pants: "#1f2733", glasses: true } },
-  oldmonk:    { zh: "老和尚", en: "Old Monk", look: { skin: "#ecd0b4", hair: "#eeeeee", hairStyle: "bald", outfit: "#e8a33d", trim: "#b8322a", pants: "#7a4a1c", beard: true } },
-  vendor:     { zh: "小贩", en: "Street Vendor", look: { skin: "#e2a877", hair: "#3a2a1a", hairStyle: "hat", outfit: "#2f8a5f", trim: "#f2c14e", pants: "#3a2a1a", stache: true, build: 1.12 } },
-  boatman:    { zh: "船夫", en: "Boatman", look: { skin: "#c68a5a", hair: "#4a2a18", hairStyle: "short", outfit: "#4a6a8a", trim: "#d9d2c0", pants: "#2b2f3a", beard: true } },
-  taoist:     { zh: "道长", en: "Master Dao", look: { skin: "#ecd0b4", hair: "#dddddd", hairStyle: "topknot", outfit: "#d9d6cc", trim: "#8f9bff", pants: "#4a4a60", beard: true } },
+  scholar:    { zh: "林书生", en: "Scholar Lin", look: { sprite: "scholar", skin: "#efcfae", hair: "#1a1210", hairStyle: "topknot", outfit: "#2c4f8a", trim: "#d9d2c0", pants: "#1f2733", glasses: true } },
+  teacher:    { zh: "王老师", en: "Teacher Wang", look: { sprite: "teacher", skin: "#e8c19a", hair: "#8a8a90", hairStyle: "bald", outfit: "#2e4a6b", trim: "#efe6d2", pants: "#1f2733", glasses: true } },
+  oldmonk:    { zh: "老和尚", en: "Old Monk", look: { sprite: "oldmonk", skin: "#ecd0b4", hair: "#eeeeee", hairStyle: "bald", outfit: "#e8a33d", trim: "#b8322a", pants: "#7a4a1c", beard: true } },
+  vendor:     { zh: "小贩", en: "Street Vendor", look: { sprite: "vendor", skin: "#e2a877", hair: "#3a2a1a", hairStyle: "hat", outfit: "#2f8a5f", trim: "#f2c14e", pants: "#3a2a1a", stache: true, build: 1.12 } },
+  boatman:    { zh: "船夫", en: "Boatman", look: { sprite: "boatman", skin: "#c68a5a", hair: "#4a2a18", hairStyle: "short", outfit: "#4a6a8a", trim: "#d9d2c0", pants: "#2b2f3a", beard: true } },
+  taoist:     { zh: "道长", en: "Master Dao", look: { sprite: "taoist", skin: "#ecd0b4", hair: "#dddddd", hairStyle: "topknot", outfit: "#d9d6cc", trim: "#8f9bff", pants: "#4a4a60", beard: true } },
   cloudlion:  { zh: "云狮", en: "Cloud Lion", creature: "cloudlion" },
   fox:        { zh: "夜狐", en: "Night Fox Thief", creature: "fox" },
   riverdragon:{ zh: "河龙", en: "River Dragon", creature: "riverdragon" },

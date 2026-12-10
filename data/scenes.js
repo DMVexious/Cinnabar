@@ -2,10 +2,10 @@
 // Slots: left | center | right. "you" is the player's avatar. {好} marks a character that can show as a hole (hole:true) or filled in.
 // Text is teaching material: keep the Chinese at the chapter's HSK level (narration included) and put the translation in `en`.
 window.CAST = {
-  afu:        { zh: "阿福", en: "A-Fu", look: { skin: "#e2a877", hair: "#1a1210", hairStyle: "short", outfit: "#1f7f86", trim: "#f2c14e", pants: "#2b2f3a" } },
-  zhou:       { zh: "老周", en: "Old Zhou", look: { skin: "#c68a5a", hair: "#8a8a90", hairStyle: "short", outfit: "#4f6b3a", trim: "#c9a45a", pants: "#3a2a1a", beard: true, build: 1.12 } },
-  smith:      { zh: "铁匠", en: "Smith Tie", look: { skin: "#c68a5a", hair: "#1a1210", hairStyle: "short", outfit: "#4a3a34", trim: "#e8873a", pants: "#2b2f3a", build: 1.35, beard: true } },
-  forgemaster:{ zh: "炉师", en: "Forge Master", look: { skin: "#d9ad85", hair: "#8a8a90", hairStyle: "topknot", outfit: "#a8261a", trim: "#f2c14e", pants: "#3a2a1a", beard: true, build: 1.15 } },
+  afu:        { zh: "阿福", en: "A-Fu", look: { sprite: "afu", skin: "#e2a877", hair: "#1a1210", hairStyle: "short", outfit: "#1f7f86", trim: "#f2c14e", pants: "#2b2f3a" } },
+  zhou:       { zh: "老周", en: "Old Zhou", look: { sprite: "zhou", skin: "#c68a5a", hair: "#8a8a90", hairStyle: "short", outfit: "#4f6b3a", trim: "#c9a45a", pants: "#3a2a1a", beard: true, build: 1.12 } },
+  smith:      { zh: "铁匠", en: "Smith Tie", look: { sprite: "smith", skin: "#c68a5a", hair: "#1a1210", hairStyle: "short", outfit: "#4a3a34", trim: "#e8873a", pants: "#2b2f3a", build: 1.35, beard: true } },
+  forgemaster:{ zh: "炉师", en: "Forge Master", look: { sprite: "forgemaster", skin: "#d9ad85", hair: "#8a8a90", hairStyle: "topknot", outfit: "#a8261a", trim: "#f2c14e", pants: "#3a2a1a", beard: true, build: 1.15 } },
   stonebeast: { zh: "石兽", en: "Stone Beast", creature: "stonebeast" },
   firedragon: { zh: "火龙", en: "Fire Dragon", creature: "firedragon" },
   scribe:     { zh: "墨无", en: "Mo Wu, the Blank Scribe", creature: "scribe" },

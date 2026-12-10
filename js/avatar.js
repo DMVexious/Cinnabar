@@ -5,8 +5,8 @@ window.Avatar = (() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const F = () => window.Fighters;
   const adv = () => Engine.state.adv;
-  const get = () => ({ skin: F().SKINS[1], hair: F().HAIRS[0], hairStyle: "short", outfit: F().OUTFITS[0], name: "You", chosen: false, ...(adv().avatar || {}) });
-  const look = (a = get()) => ({ skin: a.skin, hair: a.hair, hairStyle: a.hairStyle, outfit: a.outfit, trim: "#f2c14e", pants: "#2b2f3a" });
+  const get = () => { const a = { skin: F().SKINS[1], hair: F().HAIRS[0], hairStyle: "short", outfit: F().OUTFITS[0], name: "You", chosen: false, ...(adv().avatar || {}) }; if (a.sprite === undefined) a.sprite = F().hasPerson("hero1") ? "hero1" : null; return a; };
+  const look = (a = get()) => ({ skin: a.skin, hair: a.hair, hairStyle: a.hairStyle, outfit: a.outfit, trim: "#f2c14e", pants: "#2b2f3a", sprite: a.sprite });
 
   function pick() {
     return new Promise((resolve) => {
@@ -17,15 +17,16 @@ window.Avatar = (() => {
       const sw = (key, list) => `<div class="av-row">${list.map(c => `<button class="av-c${c === a[key] ? " on" : ""}" data-k="${key}" data-v="${c}" style="background:${c}" aria-label="${key}"></button>`).join("")}</div>`;
       const draw = () => {
         ov.innerHTML = `<div class="av-card"><h3>Create your fighter</h3>
-          <div class="av-preview">${F().svg(look(a))}</div>
+          <div class="av-preview">${F().person(look(a))}</div>
           <input id="av-name" maxlength="12" placeholder="Your name" value="${a.name === "You" ? "" : esc(a.name)}" aria-label="Your name">
+          ${F().heroes().length ? `<div class="av-row av-heroes">${F().heroes().map(h => `<button class="av-h${a.sprite === h ? " on" : ""}" data-k="sprite" data-v="${h}" aria-label="Painted hero"><img alt="" src="img/people/${h}.webp"></button>`).join("")}<button class="av-s${a.sprite ? "" : " on"}" data-k="sprite" data-v="">Drawn</button></div>` : ""}
           <div class="av-row">${F().STYLES.map(s => `<button class="av-s${s === a.hairStyle ? " on" : ""}" data-k="hairStyle" data-v="${s}">${s}</button>`).join("")}</div>
           ${sw("skin", F().SKINS)}${sw("hair", F().HAIRS)}${sw("outfit", F().OUTFITS)}
           <button class="btn-primary" id="av-ok">Done</button></div>`;
       };
       ov.onclick = (e) => {
         const b = e.target.closest("[data-k]");
-        if (b) { a.name = nm(); a[b.dataset.k] = b.dataset.v; draw(); }
+        if (b) { a.name = nm(); a[b.dataset.k] = b.dataset.v || null; if (b.dataset.k !== "sprite") a.sprite = null; draw(); }
         else if (e.target.id === "av-ok") {
           a.name = nm(); a.chosen = true;
           adv().avatar = { ...a }; Engine.save(); ov.classList.remove("show"); ov.onclick = null; resolve({ ...a });

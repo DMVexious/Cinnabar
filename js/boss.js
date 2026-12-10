@@ -204,14 +204,14 @@ window.Boss = (() => {
       };
 
       // ---- scene ----
-      const foeLook = { ...B.look }, meLook = Avatar.look(me);
+      const foeLook = { ...B.look, sprite: B.sprite }, meLook = Avatar.look(me);
       ov.innerHTML = `<div class="bt" id="bt">
         <button class="bt-run" id="boss-flee" aria-label="Run away">Run ✕</button>
         <div class="bt-arena"><div class="bt-stage ${B.stage}" style="--stage-img:url(img/scenes/${STAGE_IMG[B.stage] || "village"}.webp)">${STAGES[B.stage]}</div><div class="bt-floor"></div>
           <div class="bt-plate bt-foe-plate"><div class="bt-name">${esc(B.name)} <span class="bt-en">${esc(B.en)}</span></div>
             <div class="bt-hp"><b>${B.bar}</b><div class="bt-hp-track"><i class="tone-${B.tone}" style="width:${fillOf() * 100}%"></i></div></div><div class="bt-chips" id="bt-chips"></div></div>
-          <div class="bt-spot bt-foe-spot${B.wide ? " wide" : ""}"><div class="bt-shadow"></div><div class="bt-bubble" id="bt-bubble"></div><div class="bt-fig bt-foe" id="bt-foe" style="--z:${FOE_ZOOM[B.id] || 1}">${B.art ? window.Creatures.html(B.art) : F.svg(foeLook)}</div></div>
-          <div class="bt-spot bt-me-spot"><div class="bt-shadow"></div><div class="bt-fig bt-me" id="bt-me">${F.svg(meLook)}</div></div>
+          <div class="bt-spot bt-foe-spot${B.wide ? " wide" : ""}"><div class="bt-shadow"></div><div class="bt-bubble" id="bt-bubble"></div><div class="bt-fig bt-foe" id="bt-foe" style="--z:${FOE_ZOOM[B.id] || 1}">${B.art ? window.Creatures.html(B.art) : F.person(foeLook)}</div></div>
+          <div class="bt-spot bt-me-spot"><div class="bt-shadow"></div><div class="bt-fig bt-me" id="bt-me">${F.person(meLook)}</div></div>
           <div class="bt-plate bt-me-plate"><div class="bt-name">${esc(me.name)} <span class="bt-en">you</span></div>
             <div class="bt-hp"><b>HP</b><div class="bt-hp-track"><i class="hp-g" style="width:100%"></i></div></div><div class="bt-sub" id="bt-me-hp">${mine}/${hearts}</div></div>
           <div class="bt-fxl"></div></div>
@@ -228,7 +228,7 @@ window.Boss = (() => {
 
       // ---- your moves ----
       async function playMove(m) {
-        const A = meEl.querySelector(".fg-arm.f"), H = A.querySelector(".fg-hold"), foeC = () => rel(foeEl), dx = Math.max(60, foeC().x - rel(meEl).x - 120);
+        const A = meEl.querySelector(".fg-arm.f") || document.createElement("div"), H = A.querySelector(".fg-hold") || document.createElement("div"), foeC = () => rel(foeEl), dx = Math.max(60, foeC().x - rel(meEl).x - 120);
         const tgt = () => { const r = foeC(); return { x: r.x, y: r.y - r.h * .12 }; };
         const swing = (kf, ms) => anim(A, kf, { duration: ms });
         const lunge = (d, ms) => anim(meEl, [{ translate: "0 0" }, { translate: `${d}px 0`, offset: .42 }, { translate: `${d}px 0`, offset: .66 }, { translate: "0 0" }], { duration: ms });
@@ -277,7 +277,7 @@ window.Boss = (() => {
       }
       async function foeAttack(cost) {
         if (R?.attack) { mood(foeEl, "a"); await R.attack({ foeEl, meEl, fly, anim, wait, rel, hand, hurtMe, mood, shake, burst, pop, spawn, flash }, cost, st); mood(foeEl, "n"); return; }
-        const A = foeEl.querySelector(".fg-arm.f"), H = A.querySelector(".fg-hold"), me$ = () => { const r = rel(meEl); return { x: r.x, y: r.y - r.h * .1 }; };
+        const A = foeEl.querySelector(".fg-arm.f") || document.createElement("div"), H = A.querySelector(".fg-hold") || document.createElement("div"), me$ = () => { const r = rel(meEl); return { x: r.x, y: r.y - r.h * .1 }; };
         const dxm = rel(meEl).x - rel(foeEl).x + 120;
         mood(foeEl, "a");
         if (B.id === "bull") {   // shoulder charge

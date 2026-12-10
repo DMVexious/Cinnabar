@@ -1,12 +1,12 @@
 name: Build Android APK
 # Builds the Android app from the current code and publishes it as the "latest-apk" release (main) or the "commercial-apk" release (commercial/visual-style).
-# Runs on every push to main or commercial/visual-style (the commercial branch publishes to its own "commercial-apk" release, so main's APK is never overwritten)
+# Runs on every push to main: Vercel deploys the website from the same push, and this builds the APK from the same commit.
 # Runs on every push to main (so every website update also gets a new APK) and from the Actions tab.
 # Players download it from: .../releases/download/latest-apk/cinnabar-debug.apk (main) or .../commercial-apk/... (commercial)
 # No API key is baked in: players add their own in the app.
 on:
   push:
-    branches: [main, commercial/visual-style]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write

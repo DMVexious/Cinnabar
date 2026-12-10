@@ -38,11 +38,11 @@ window.Scene = (() => {
 
   // ---- casting: person (drawn like the duel fighters) or creature (js/creatures.js) ----
   function figure(id) {
-    if (id === "you") return window.Fighters.svg(Avatar.look(Avatar.get()));
+    if (id === "you") return window.Fighters.person(Avatar.look(Avatar.get()));
     const c = (window.CAST || {})[id];
     if (!c) return "";
     if (c.creature && window.Creatures) return window.Creatures.html(c.creature);
-    return window.Fighters.svg(c.look || {});
+    return window.Fighters.person(c.look || {});
   }
   const nameOf = (id) => id === "you" ? { zh: Avatar.get().name, en: "you" } : ((window.CAST || {})[id] || { zh: "", en: "" });
 

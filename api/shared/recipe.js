@@ -9,7 +9,9 @@ const WORD = /^[㐀-鿿]{1,4}$/;
 const TYPES = new Set(["FORM", "WORD", "MEANING", "SOUND"]);
 // every 1-4 hanzi CC-CEDICT word (tools/build_words.py): the same dictionary the game checks AI answers against
 const WORDS = new Set(require("fs").readFileSync(require("path").join(__dirname, "words.txt"), "utf8").split(/\r?\n/));
-const rest = (path, init = {}) => fetch(`${BASE}/rest/v1/recipes${path}`, { ...init, headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", ...init.headers } });
+// Both key styles work: the legacy service_role JWT (sent as apikey and Bearer) and the newer sb_secret_ key (apikey only, it is not a JWT).
+const AUTH = KEY && !String(KEY).startsWith("sb_secret_") ? { Authorization: `Bearer ${KEY}` } : {};
+const rest = (path, init = {}) => fetch(`${BASE}/rest/v1/recipes${path}`, { ...init, headers: { apikey: KEY, ...AUTH, "Content-Type": "application/json", ...init.headers } });
 
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
