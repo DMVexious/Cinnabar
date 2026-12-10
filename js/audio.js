@@ -233,6 +233,25 @@ const Sfx = (() => {
       [0, 2, 4, 5, 7, 9, 10, 12].forEach((d, i) => bell(noteHz(d, 2), 0.09, 0.2 + i * 0.09));
       [0, 4, 7].forEach((d, i) => pluck(noteHz(d, 0), 0.9 + i * 0.1, 0.35, 0.9, 0.998));
     },
+    // ---- duels (synthesized, no files): impacts, creature sounds, and a drum loop under the fight ----
+    hit(big = false) { if (!ctx) return; tone("sine", big ? 150 : 200, 45, big ? 0.28 : 0.18, big ? 0.55 : 0.4, 0, 0.1); noise(big ? 0.16 : 0.09, big ? 0.4 : 0.28, "lowpass", 2400, 220, 0, 1, 0.2); },
+    clink() { if (!ctx) return; noise(0.05, 0.3, "highpass", 4000, 9000, 0, 1, 0.2); bell(noteHz(9, 2), 0.1); tone("triangle", 520, 240, 0.12, 0.12, 0, 0.1); },
+    whoosh() { if (ctx) noise(0.3, 0.22, "bandpass", 500, 2600, 0, 1.4, 0.25); },
+    roar() { if (!ctx) return; tone("sawtooth", 110, 48, 0.9, 0.22, 0, 0.5); tone("sawtooth", 165, 70, 0.8, 0.1, 0.05, 0.5); noise(0.9, 0.3, "lowpass", 1400, 120, 0, 1, 0.5); },
+    crit() { if (!ctx) return; [0, 4, 7, 12].forEach((d, i) => bell(noteHz(d, 2), 0.09, i * 0.06)); noise(0.12, 0.3, "highpass", 3000, 8000, 0, 1, 0.3); },
+    danger() { if (!ctx) return; gong(65, 0.4, 3); tone("square", 196, 196, 0.12, 0.07, 0, 0.2); tone("square", 185, 185, 0.12, 0.07, 0.16, 0.2); },
+    battleStart() {
+      if (!ctx || api._battle) return; let n = 0; const root = [0, 0, 3, 5];
+      api._battle = setInterval(() => {
+        if (muted) return; const b = n % 16;
+        if (b % 4 === 0) tone("sine", 120, 42, 0.18, 0.32, 0, 0.05);
+        if (b % 4 === 2) noise(0.05, 0.1, "highpass", 5000, 9000, 0, 1, 0.1);
+        if (b % 8 === 6) tone("triangle", 220, 220, 0.1, 0.05, 0, 0.2);
+        if (b % 4 === 0) pluck(noteHz(root[(b / 4) | 0], -1), 0, 0.22, 0.4, 0.99);
+        n++;
+      }, 240);
+    },
+    battleStop() { if (api._battle) { clearInterval(api._battle); api._battle = null; } },
     snap() { if (!ctx) return; noise(0.25, 0.3, "bandpass", 3000, 400, 0, 2, 0.3); tone("sawtooth", 300, 60, 0.35, 0.08, 0, 0.2); },
     ui() { if (ctx) tone("sine", 900, 1200, 0.05, 0.05, 0, 0); },
     error() { if (ctx) { tone("square", 220, 180, 0.1, 0.05, 0, 0); tone("square", 180, 150, 0.12, 0.05, 0.1, 0); } },

@@ -76,6 +76,94 @@ window.Fighters = (() => {
       hint: "You only have 10 seconds per question. Quick answers hit harder, and he respects manners (Compliment) more than muscle.",
       intro: ["上课！坐好！", "Class begins! Sit up!"], win: ["很好…你毕业了。", "Very good... you graduate."], lose: ["下课！回去复习。", "Class dismissed! Go and review."],
       atk: ["不专心！", "Not paying attention!"] },
+    // ---- story creatures: same duel, but each has its own `rules` (see Boss.fight: init, turn, react, wrong, chips, sync, phase, attack) ----
+    stonebeast: { id: "stonebeast", kind: "creature", art: "stonebeast", wide: true, name: "石兽", en: "Stone Beast", title: "A carved guardian sitting on a stolen root", bar: "STONE", tone: "gray", stage: "forest", dir: -1,
+      hint: "Strikes chip off its three stone plates (a big hit takes two). Splash ink into the cracks to light up its weak point, then strike it for a huge hit. A wrong answer grows a plate back.",
+      intro: ["谁……动了我的树根？", "Who... touched my root?"], win: ["石头……碎了。", "The stone... is broken."], lose: ["回去，小小的人。", "Go back, little one."], atk: ["砰！", "Slam!"],
+      rules: {
+        init(st) { st.armor = 3; st.weak = 0; },
+        react(m, st) {
+          if (m.anim === "ink") { st.weak = 1; return { delta: 0, line: ["墨渗进了石缝里。", "Ink seeps into the cracks. Something glows."], mood: "a", sfx: "clink" }; }
+          if (m.tag === "strike") {
+            if (st.armor > 0) { st.armor = Math.max(0, st.armor - ((m.dmg || 0) >= 3 ? 2 : 1)); return { delta: 0, line: ["咔！", "Crack! A stone plate falls away."], mood: "a", sfx: "clink" }; }
+            const w = st.weak; st.weak = 0;
+            return w ? { delta: 5, crit: true, line: ["啊！那里！", "Aaah! Not there!"], mood: "h" } : { delta: (m.dmg || 0) >= 3 ? 2 : 1, line: ["嗯……", "Hmm. That one hurt."], mood: "a" };
+          }
+          return { delta: 0, line: ["石头听不懂。", "Stone does not understand."], mood: "n" };
+        },
+        wrong(st) { st.armor = Math.min(3, st.armor + 1); st.weak = 0; return 1; },
+        chips(st) { return `<span class="chip warn">🪨 Armour ×${st.armor}</span>${st.weak ? `<span class="chip good">✨ Weak point lit</span>` : ""}`; },
+        sync(st, el) { const s = el.querySelector(".cr"); if (s) { s.setAttribute("data-armor", st.armor); s.setAttribute("data-weak", st.weak ? "1" : "0"); } },
+        async attack(c, cost) {
+          c.mood(c.foeEl, "a"); try { Sfx.roar(); } catch {}
+          const dx = c.rel(c.meEl).x - c.rel(c.foeEl).x + 150;
+          await Promise.all([c.anim(c.foeEl, [{ translate: "0 0", rotate: "0deg" }, { translate: "-6px -30px", rotate: "-7deg", offset: .3 }, { translate: `${dx}px 0`, rotate: "4deg", offset: .58 }, { translate: `${dx}px 0`, offset: .76 }, { translate: "0 0", rotate: "0deg" }], { duration: 1100 }),
+            c.wait(640).then(async () => { c.shake(true); try { Sfx.hit(true); } catch {} await c.hurtMe(cost); })]);
+        },
+      } },
+    firedragon: { id: "firedragon", kind: "creature", art: "firedragon", wide: true, name: "火龙", en: "Fire Dragon", title: "Bound to the mountain, not born evil", bar: "FLAME", tone: "orange", stage: "volcano", dir: -1,
+      hint: "Its heat rises every turn. At full heat it breathes fire: answer that question within 9 seconds to dodge it and hit back harder. A Love Poem calms it. Fire does nothing to a fire dragon.",
+      intro: ["谁来了？我的火很热。", "Who comes? My fire burns hot."], win: ["火……终于凉了。", "The fire... has finally cooled."], lose: ["小心火，孩子。", "Mind the fire, child."], atk: ["吼！", "ROAR!"],
+      rules: {
+        init(st) { st.heat = 0; st.breath = 0; },
+        turn(st) { st.heat = Math.min(3, st.heat + 1); st.breath = st.heat >= 3 ? 1 : 0; if (st.breath) { try { Sfx.danger(); } catch {} } return st.breath ? 9 : 0; },
+        react(m, st) {
+          const dodged = st.breath; if (dodged) { st.heat = 0; st.breath = 0; }
+          let r;
+          if (m.kind === "poem") { st.heat = Math.max(0, st.heat - 2); r = { delta: 1, line: ["龙静静地听着诗。", "The dragon listens to the poem, calmer."], mood: "s" }; }
+          else if (m.tag === "praise") { st.heat = Math.max(0, st.heat - 1); r = { delta: 0, line: ["哼，我不是小猫。", "Hmph. I'm not a kitten."], mood: "s" }; }
+          else if (m.anim === "bolt") r = { delta: 0, line: ["火对火龙没用！", "Fire does nothing to a fire dragon!"], mood: "n" };
+          else if (m.tag === "strike") r = { delta: (m.dmg || 0) >= 3 ? 3 : 2, line: ["痛！", "Ow!"], mood: "a", sfx: "hit" };
+          else if (m.tag === "jab") { st.heat = Math.min(3, st.heat + 1); r = { delta: 1, line: ["你敢笑我？", "You dare mock me?"], mood: "a" }; }
+          else r = { delta: 1, line: ["嗯。", "Hm."], mood: "n" };
+          if (dodged) { r.delta += 2; r.crit = true; r.line = ["你躲开了火！", "You dodged the flames!"]; r.sfx = "crit"; }
+          return r;
+        },
+        wrong(st) { const c = st.breath ? 2 : 1; if (st.breath) { st.heat = 0; st.breath = 0; } return c; },
+        chips(st) { return `<span class="chip ${st.heat >= 2 ? "bad" : "warn"}">🔥 Heat ${"■".repeat(st.heat)}${"□".repeat(3 - st.heat)}</span>${st.breath ? `<span class="chip bad">💥 BREATH: answer in 9s!</span>` : ""}`; },
+        async attack(c, cost) {
+          const jaw = c.foeEl.querySelector(".cr-jaw"); c.mood(c.foeEl, "a"); try { Sfx.roar(); } catch {}
+          if (cost >= 2) {   // fire breath
+            const o = c.rel(c.meEl), from = (() => { const r = c.rel(c.foeEl); return { x: r.x - r.w * .34, y: r.y - r.h * .22 }; })();
+            c.anim(jaw, [{ transform: "rotate(0)" }, { transform: "rotate(-22deg)", offset: .2 }, { transform: "rotate(-22deg)", offset: .8 }, { transform: "rotate(0)" }], { duration: 1100 });
+            await c.wait(250);
+            await Promise.all(Array.from({ length: 6 }, (_, k) => c.fly(from, { x: o.x, y: o.y - 20 + (k - 3) * 14 }, { html: `<i class="bt-orb" style="--c:#ff7a2e"></i>`, ms: 520, arc: 20, delay: k * 70 })));
+            await c.hurtMe(cost);
+          } else {   // tail whip
+            const dx = c.rel(c.meEl).x - c.rel(c.foeEl).x + 120;
+            await Promise.all([c.anim(c.foeEl, [{ translate: "0 0" }, { translate: "20px 0", offset: .25 }, { translate: `${dx}px 0`, offset: .5 }, { translate: `${dx}px 0`, offset: .66 }, { translate: "0 0" }], { duration: 950 }), c.wait(480).then(() => { try { Sfx.hit(); } catch {} return c.hurtMe(cost); })]);
+          }
+        },
+      } },
+    scribe: { id: "scribe", kind: "creature", art: "scribe", name: "墨无", en: "The Blank Scribe", title: "He erases what he cannot make perfect", bar: "INK", tone: "ink", stage: "void", dir: -1,
+      hint: "Ink heals him (he is made of it) and fire burns him. A Love Poem moves him most. Below half ink he starts erasing your moves; win two answers in a row to get them back.",
+      intro: ["不完美的字，都该擦掉。", "Every imperfect character should be erased."], win: ["……我写不出完美的字。", "...I cannot write the perfect character."], lose: ["空白才是最好的。", "Blank is best."], atk: ["擦掉！", "Erase!"],
+      rules: {
+        init(st) { st.erased = []; st.phase = 1; },
+        react(m, st) {
+          if (m.anim === "ink") return { delta: -1, line: ["墨？这是我的墨。", "Ink? That is my ink."], mood: "s" };
+          if (m.anim === "bolt") return { delta: 3, crit: true, line: ["纸会烧！", "Paper burns!"], mood: "h", sfx: "crit" };
+          if (m.kind === "poem") return { delta: 2, crit: true, line: ["……这是什么？一首诗？", "...What is this? A poem?"], mood: "h", sfx: "crit" };
+          if (m.tag === "praise") return { delta: 1, line: ["有人……夸我？", "Someone... praises me?"], mood: "h" };
+          if (m.tag === "strike") return { delta: (m.dmg || 0) >= 3 ? 2 : 1, line: ["擦掉你。", "I will erase you."], mood: "a", sfx: "hit" };
+          if (m.tag === "jab") return { delta: 0, line: ["无聊。", "Boring."], mood: "n" };
+          return { delta: 1, line: ["嗯。", "Hm."], mood: "n" };
+        },
+        onRight(st, streak) { if (st.erased.length && streak >= 2) st.erased = []; },
+        locked(id, st) { return st.erased.includes(id); },
+        phase(st, f) { if (st.phase === 1 && f <= .5) { st.phase = 2; return { line: ["够了。我要把你的招式擦掉！", "Enough. I will erase your moves!"], sfx: "roar" }; } return null; },
+        wrong(st) {
+          if (st.phase === 2) { const have = Object.keys(MOVES).filter(owned).filter(id => !st.erased.includes(id)); if (have.length > 2) st.erased.push(have[Math.floor(Math.random() * have.length)]); }
+          return 1;
+        },
+        chips(st) { return `<span class="chip ${st.phase === 2 ? "bad" : "warn"}">${st.phase === 2 ? "✒ Erasing moves" : "✒ Phase 1"}</span>${st.erased.length ? `<span class="chip bad">erased: ${st.erased.map(id => MOVES[id].icon).join(" ")} (win 2 in a row)</span>` : ""}`; },
+        async attack(c, cost) {
+          const brush = c.foeEl.querySelector(".cr-brush"), o = c.rel(c.meEl), f = c.rel(c.foeEl); c.mood(c.foeEl, "a"); try { Sfx.whoosh(); } catch {}
+          c.anim(brush, [{ transform: "rotate(0)" }, { transform: "rotate(-60deg)", offset: .35 }, { transform: "rotate(40deg)", offset: .6 }, { transform: "rotate(0)" }], { duration: 800 });
+          await Promise.all(Array.from({ length: 5 }, (_, k) => c.fly({ x: f.x - 30, y: f.y - 10 + k * 8 }, { x: o.x, y: o.y - 30 + k * 12 }, { html: `<i class="bt-ink"></i>`, ms: 480, arc: 30, delay: 200 + k * 60 })));
+          await c.hurtMe(cost);
+        },
+      } },
   };
 
   // ---- moves: how you hit back after a right answer. kind = what it is, for boss rules ----
@@ -93,6 +181,8 @@ window.Fighters = (() => {
     fanslice: { name: "Silk Fan", icon: "🪭", tag: "strike", dmg: 2, anim: "slash", weapon: "fan", unlock: { beat: "madam" } },
     coin: { name: "Gold Coins", icon: "🪙", tag: "strike", dmg: 2, anim: "throw", item: "🪙", unlock: { beat: "merchant" } },
     ruler: { name: "Bamboo Ruler", icon: "📏", tag: "strike", dmg: 3, anim: "slash", weapon: "ruler", unlock: { beat: "teacher" } },
+    rock: { name: "Rock Throw", icon: "🪨", tag: "strike", dmg: 3, anim: "throw", item: "🪨", unlock: { beat: "stonebeast" } },
+    dflame: { name: "Dragon Flame", icon: "🐲", tag: "strike", dmg: 3, anim: "bolt", color: "#ff4d2e", unlock: { beat: "firedragon" } },
   };
   const owned = (id) => {
     const u = MOVES[id].unlock, a = Engine.state.adv;

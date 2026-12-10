@@ -5,6 +5,7 @@
 window.CHAPTERS = [
  {
   "n": 1,
+  "outroScene": "ch1_shadow",
   "zh": "第一章",
   "title": "First words",
   "hsk": 1,
@@ -32,6 +33,7 @@ window.CHAPTERS = [
  },
  {
   "n": 2,
+  "introScene": "ch2_intro",
   "zh": "第二章",
   "title": "The river and the forest",
   "hsk": 1,
@@ -59,6 +61,7 @@ window.CHAPTERS = [
  },
  {
   "n": 3,
+  "introScene": "ch3_intro",
   "zh": "第三章",
   "title": "Fire mountain",
   "hsk": 1,

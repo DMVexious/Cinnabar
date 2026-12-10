@@ -78,11 +78,13 @@ window.Boss = (() => {
 
   const hpTone = (f) => f > .5 ? "hp-g" : f > .2 ? "hp-y" : "hp-r";
   // ---------- who you fight ----------
-  const BOSS_FOR = { merchant: "merchant", vendor: "merchant", teacher: "teacher", pageboy: "teacher", farmer: "bull", guard: "bull", smith: "bull", woodcutter: "bull", boatman: "bull", scholar: "madam", taoist: "madam" };
+  const BOSS_FOR = { merchant: "merchant", vendor: "merchant", teacher: "teacher", pageboy: "teacher", farmer: "bull", guard: "bull", smith: "firedragon", woodcutter: "stonebeast", forgemaster: "scribe", boatman: "bull", scholar: "madam", taoist: "madam" };
   const hashOf = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
   function pickBoss(cfg) {
     const B = window.Fighters.BOSSES, ids = Object.keys(B);
-    return B[cfg.boss] || B[BOSS_FOR[cfg.npc?.id]] || B[ids[hashOf(cfg.npc?.id || cfg.title || "")  % ids.length]];
+    const b = B[cfg.boss] || B[BOSS_FOR[cfg.npc?.id]];
+    if (!b) console.warn("Boss.fight: no boss for", cfg.boss || cfg.npc?.id, "- using", ids[0]);   // never a silent hash pick: name the fighter in the quest step
+    return b || B[ids[0]];
   }
   const KIND_TXT = { poem: ["📜", "poetry"], dance: ["💃", "a dance"], gift: ["🎁", "a gift"] };
 
@@ -125,6 +127,9 @@ window.Boss = (() => {
     ring: `<div class="st-banner" style="left:6%">武</div><div class="st-banner" style="right:6%">勇</div>`,
     pavilion: `<div class="st-moon"></div><div class="st-branch">🌸🌸🌸</div>${Array.from({ length: 9 }, (_, k) => `<i class="st-petal" style="left:${8 + k * 10}%;animation-delay:${-k * .9}s">🌸</i>`).join("")}`,
     market: `<div class="st-lantern" style="left:10%"></div><div class="st-lantern" style="left:44%;top:-6px"></div><div class="st-lantern" style="right:10%"></div><div class="st-sign">钱</div>`,
+    forest: `<div class="st-glyph">林</div>`,
+    volcano: `<div class="st-glyph">火</div>`,
+    void: `<div class="st-glyph">无</div>`,
     class: `<div class="st-board"><span>学</span><small>你好 · 谢谢</small></div>`,
   };
   const FOE_ZOOM = { bull: 1.18, madam: .98, merchant: 1.04, teacher: 1 };
@@ -140,13 +145,16 @@ window.Boss = (() => {
       if (targets.length < 4) { resolve(false); return; }
       const max = rounds * 2, dir = B.dir, adv = Engine.state.adv;
       const st = { rage: 0, shield: 0, puffed: 0, taste: "poem" };
+      const R = B.rules || null;   // creatures bring their own rules (init, turn, react, wrong, chips, sync, phase, attack)
+      if (R?.init) R.init(st);
+      let curTimer = B.timer || 0;
       let v = dir < 0 ? max : 0, mine = hearts, qi = 0, over = false, streak = 0, best = 0, right = 0, choice = null;
       const before = Object.keys(F.MOVES).filter(F.owned);
       const timers = new Set();
       const wait = (ms) => new Promise(r => { const t = setTimeout(() => { timers.delete(t); r(); }, ms); timers.add(t); });
       let ov = $("#boss");
       if (!ov) { ov = document.createElement("div"); ov.id = "boss"; ov.className = "overlay"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Duel"); document.body.appendChild(ov); }
-      const finish = (won) => { over = true; timers.forEach(clearTimeout); timers.clear(); document.removeEventListener("keydown", onKey); ov.classList.remove("show"); ov.onclick = null; resolve(won); };
+      const finish = (won) => { try { Sfx.battleStop(); } catch {} over = true; timers.forEach(clearTimeout); timers.clear(); document.removeEventListener("keydown", onKey); ov.classList.remove("show"); ov.onclick = null; resolve(won); };
       const onKey = (e) => {
         if (e.key === "Escape") return finish(false);
         if (/^[1-9]$/.test(e.key)) ov.querySelectorAll(".bt-move:not(:disabled), .bt-mv:not(:disabled)")[+e.key - 1]?.click();
@@ -181,6 +189,7 @@ window.Boss = (() => {
       const say = (html) => { const m = $("#bt-text"); if (m) { m.innerHTML = html; m.classList.remove("in"); void m.offsetWidth; m.classList.add("in"); } };
       const speak = async (line, ms = 1700) => { const b = $("#bt-bubble"); if (!b) return; b.innerHTML = `<b class="hz">${esc(line[0])}</b><small>${esc(line[1])}</small>`; b.classList.add("on"); await wait(ms); b.classList.remove("on"); };
       const chips = () => {
+        if (R) { const el0 = $("#bt-chips"); if (el0) el0.innerHTML = R.chips(st); return; }
         let h = "";
         if (B.id === "bull") h = (st.rage ? `<span class="chip bad">😡 RAGING ×${st.rage}</span>` : "") + (st.shield ? `<span class="chip good">🛡 Flattered</span>` : "") + (st.puffed ? `<span class="chip warn">🎈 Puffed up</span>` : "");
         if (B.id === "madam") h = `<span class="chip warn">She is in the mood for ${KIND_TXT[st.taste][0]} ${KIND_TXT[st.taste][1]}</span>`;
@@ -196,7 +205,7 @@ window.Boss = (() => {
         <div class="bt-arena"><div class="bt-stage ${B.stage}">${STAGES[B.stage]}</div><div class="bt-floor"></div>
           <div class="bt-plate bt-foe-plate"><div class="bt-name">${esc(B.name)} <span class="bt-en">${esc(B.en)}</span></div>
             <div class="bt-hp"><b>${B.bar}</b><div class="bt-hp-track"><i class="tone-${B.tone}" style="width:${fillOf() * 100}%"></i></div></div><div class="bt-chips" id="bt-chips"></div></div>
-          <div class="bt-spot bt-foe-spot"><div class="bt-shadow"></div><div class="bt-bubble" id="bt-bubble"></div><div class="bt-fig bt-foe" id="bt-foe" style="--z:${FOE_ZOOM[B.id]}">${F.svg(foeLook)}</div></div>
+          <div class="bt-spot bt-foe-spot${B.wide ? " wide" : ""}"><div class="bt-shadow"></div><div class="bt-bubble" id="bt-bubble"></div><div class="bt-fig bt-foe" id="bt-foe" style="--z:${FOE_ZOOM[B.id] || 1}">${B.art ? window.Creatures.svg(B.art) : F.svg(foeLook)}</div></div>
           <div class="bt-spot bt-me-spot"><div class="bt-shadow"></div><div class="bt-fig bt-me" id="bt-me">${F.svg(meLook)}</div></div>
           <div class="bt-plate bt-me-plate"><div class="bt-name">${esc(me.name)} <span class="bt-en">you</span></div>
             <div class="bt-hp"><b>HP</b><div class="bt-hp-track"><i class="hp-g" style="width:100%"></i></div></div><div class="bt-sub" id="bt-me-hp">${mine}/${hearts}</div></div>
@@ -218,7 +227,8 @@ window.Boss = (() => {
         const tgt = () => { const r = foeC(); return { x: r.x, y: r.y - r.h * .12 }; };
         const swing = (kf, ms) => anim(A, kf, { duration: ms });
         const lunge = (d, ms) => anim(meEl, [{ translate: "0 0" }, { translate: `${d}px 0`, offset: .42 }, { translate: `${d}px 0`, offset: .66 }, { translate: "0 0" }], { duration: ms });
-        const hit = (color, big) => { const t = tgt(); burst(t.x, t.y, color, 14, big); flash(foeEl); shake(big); anim(foeEl, [{ translate: "0 0" }, { translate: "16px 0" }, { translate: "0 0" }], { duration: 260 }); try { Sfx.quest(); } catch {} };
+        const hit = (color, big) => { const t = tgt(); burst(t.x, t.y, color, 14, big); flash(foeEl); shake(big); anim(foeEl, [{ translate: "0 0" }, { translate: "16px 0" }, { translate: "0 0" }], { duration: 260 }); try { Sfx.hit ? Sfx.hit(big) : Sfx.quest(); } catch {} };
+        try { Sfx.whoosh?.(); } catch {}
         H.innerHTML = m.weapon ? F.weaponSvg(m.weapon === "fan" ? "fan" : m.weapon === "ruler" ? "ruler" : "sword") : "";
         if (m.anim === "punch") { await Promise.all([lunge(dx, 620), swing([{ transform: "rotate(0)" }, { transform: "rotate(-92deg)", offset: .4 }, { transform: "rotate(-92deg)", offset: .66 }, { transform: "rotate(0)" }], 620), wait(270).then(() => hit("#fff"))]); }
         else if (m.anim === "slash") {
@@ -261,6 +271,7 @@ window.Boss = (() => {
         mood(meEl, "n");
       }
       async function foeAttack(cost) {
+        if (R?.attack) { mood(foeEl, "a"); await R.attack({ foeEl, meEl, fly, anim, wait, rel, hand, hurtMe, mood, shake, burst, pop, spawn, flash }, cost, st); mood(foeEl, "n"); return; }
         const A = foeEl.querySelector(".fg-arm.f"), H = A.querySelector(".fg-hold"), me$ = () => { const r = rel(meEl); return { x: r.x, y: r.y - r.h * .1 }; };
         const dxm = rel(meEl).x - rel(foeEl).x + 120;
         mood(foeEl, "a");
@@ -298,7 +309,7 @@ window.Boss = (() => {
         if (q.say) { wait(250).then(() => UI.say(q.say)); const b = $("#bq-say"); if (b) b.onclick = () => UI.say(q.say); const h = $("#bq-hint"); if (h) h.onclick = () => { $("#bq-pyhint").hidden = false; h.hidden = true; }; }
         const t0 = Date.now(); let tick = 0;
         const pickP = ask$(".bt-move");
-        const tl = B.timer ? new Promise(r => { $("#bt-text").insertAdjacentHTML("beforeend", `<div class="bt-timer"><i></i></div>`); const bar = $(".bt-timer i"); tick = setInterval(() => { const f = 1 - (Date.now() - t0) / (B.timer * 1000); if (bar) bar.style.width = Math.max(0, f * 100) + "%"; if (f <= 0) { clearInterval(tick); choice = null; r(null); } }, 80); timers.add(tick); }) : new Promise(() => {});
+        const tl = curTimer ? new Promise(r => { $("#bt-text").insertAdjacentHTML("beforeend", `<div class="bt-timer"><i></i></div>`); const bar = $(".bt-timer i"); tick = setInterval(() => { const f = 1 - (Date.now() - t0) / (curTimer * 1000); if (bar) bar.style.width = Math.max(0, f * 100) + "%"; if (f <= 0) { clearInterval(tick); choice = null; r(null); } }, 80); timers.add(tick); }) : new Promise(() => {});
         const b = await Promise.race([pickP, tl]); clearInterval(tick);
         const ms = Date.now() - t0;
         $("#bt-moves").querySelectorAll(".bt-move").forEach(x => { x.disabled = true; if (x.dataset.k === q.answer) x.classList.add("right"); });
@@ -306,8 +317,8 @@ window.Boss = (() => {
         return { ok: !!b && b.dataset.k === q.answer, timeout: !b, fast: ms < 4000 };
       }
       async function movePhase() {
-        const ids = Object.keys(F.MOVES), have = ids.filter(F.owned), locked = ids.length - have.length;
-        say(`<b>Right!</b> Choose your move.${locked ? ` <small class="bt-lock">🔒 ${locked} more to unlock: level up and beat bosses</small>` : ""}`);
+        const ids = Object.keys(F.MOVES), have = ids.filter(F.owned).filter(id => !R?.locked?.(id, st)), locked = ids.length - ids.filter(F.owned).length;
+        say(`<b>Right!</b> Choose your move.${R?.locked && st.erased?.length ? ` <small class="bt-lock">✒ ${st.erased.length} erased: answer 2 right in a row</small>` : ""}${locked ? ` <small class="bt-lock">🔒 ${locked} more to unlock: level up and beat bosses</small>` : ""}`);
         const box = $("#bt-moves"); box.className = "bt-moves mv";
         box.innerHTML = have.map((id, k) => { const m = F.MOVES[id], poor = m.cost === "incense" && !(adv.incense > 0); return `<button class="bt-mv t-${m.tag}" data-m="${id}" ${poor ? "disabled" : ""} title="${poor ? "needs 1 incense" : ""}"><b>${m.icon}</b><span>${m.name}</span><kbd>${k + 1}</kbd>${m.cost ? `<small>${poor ? "no incense" : "−1 🪔"}</small>` : ""}</button>`; }).join("");
         const b = await ask$(".bt-mv"); const m = F.MOVES[b.dataset.m]; b.classList.add("on");
@@ -326,31 +337,37 @@ window.Boss = (() => {
 
       (async () => {
         await intro();
+        try { Sfx.battleStart(); } catch {}
         while (!over) {
           if (B.id === "madam") { st.taste = ["poem", "dance", "gift"][Math.floor(Math.random() * 3)]; }
+          curTimer = R?.turn ? R.turn(st) : (B.timer || 0);
           chips();
           const q = question(), r = await answerPhase(q);
           if (over) return;
           await wait(500);
           if (r.ok) {
-            right++; streak++; best = Math.max(best, streak);
+            right++; streak++; best = Math.max(best, streak); R?.onRight?.(st, streak);
             const m = await movePhase(); if (over) return;
             if (m.cost === "incense") { adv.incense = Math.max(0, (adv.incense || 0) - 1); Engine.save(); }
             say(`${esc(me.name)} uses <b>${m.icon} ${esc(m.name)}</b>!`);
             await playMove(m); if (over) return;
-            const x = react(B, m, st, r.fast), d = x.delta + (streak >= 3 && x.delta > 0 ? 1 : 0);
+            const x = R?.react ? R.react(m, st, r.fast) : react(B, m, st, r.fast), d = x.delta + (streak >= 3 && x.delta > 0 ? 1 : 0);
             v = Math.max(0, Math.min(max, v + dir * d));
-            mood(foeEl, x.mood); setBar(foeBar, fillOf());
+            mood(foeEl, x.mood); setBar(foeBar, fillOf()); R?.sync?.(st, foeEl);
+            if (x.sfx) { try { Sfx[x.sfx]?.(); } catch {} }
             const t = rel(foeEl);
             if (d !== 0) pop(t.x, t.y - 90, `${d > 0 ? (dir > 0 ? "+" : "-") : (dir > 0 ? "-" : "+")}${Math.abs(d)}${x.crit ? " ★" : ""}`, x.crit ? "crit" : (d < 0 ? "dmg bad" : "dmg"));
             if (B.id === "bull" && x.delta === 0 && m.tag === "praise") { pop(t.x + 40, t.y - 60, "🎈", "emo"); }
             say(`${x.crit ? "<b>A big reaction!</b> " : ""}${r.fast && B.id === "teacher" ? "⚡ Quick answer bonus! " : ""}${streak >= 3 && x.delta > 0 ? `<b>Combo ×${streak}!</b> ` : ""}<small>${esc(x.line[1])}</small>`);
             chips(); await speak(x.line, 1700);
             if (dir < 0 ? v <= 0 : v >= max) return end(true);
+            const ph = R?.phase?.(st, fillOf());
+            if (ph) { try { Sfx[ph.sfx || "roar"]?.(); } catch {} shake(true); chips(); await speak(ph.line, 1900); }
             mood(foeEl, "n");
           } else {
             streak = 0;
             let cost = 1;
+            if (R) { cost = R.wrong ? R.wrong(st, r) : 1; R.sync?.(st, foeEl); }
             if (B.id === "bull") { if (st.shield) { cost = 0; st.shield = 0; } else if (st.rage > 0) { cost = 2; } st.rage = Math.max(0, st.rage - 1); }
             if (B.id === "madam") { v = Math.max(0, v - 1); setBar(foeBar, fillOf()); }
             const w = targets[qi - 1];
@@ -368,6 +385,7 @@ window.Boss = (() => {
 
       async function end(won) {
         if (over) return;
+        try { Sfx.battleStop(); } catch {}
         say(won ? `<b>${esc(B.name)}</b> ${B.id === "madam" ? "is yours!" : "is beaten!"}` : `You are out of HP… <b>${esc(B.name)}</b> wins this one.`);
         $("#bt-moves").innerHTML = "";
         try { won ? Sfx.levelUp() : Sfx.fizzle(); } catch {}

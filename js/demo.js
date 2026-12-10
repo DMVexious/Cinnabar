@@ -40,6 +40,10 @@
     ["Duel: Madam Liu (seduce her)", () => boss({ boss: "madam", level: 3, rounds: 4, hearts: 3 })],
     ["Duel: Boss Qian (bribe him)", () => boss({ boss: "merchant", level: 3, rounds: 4, hearts: 3 })],
     ["Duel: Teacher Wang (timed)", () => boss({ boss: "teacher", level: 3, rounds: 4, hearts: 3 })],
+    ["Duel: Stone Beast (armour, weak point)", () => boss({ boss: "stonebeast", level: 1, rounds: 5, hearts: 3 })],
+    ["Duel: Fire Dragon (heat, breath)", () => boss({ boss: "firedragon", level: 1, rounds: 7, hearts: 3 })],
+    ["Duel: The Blank Scribe (2 phases)", () => boss({ boss: "scribe", level: 3, rounds: 9, hearts: 4 })],
+    ["Scenes: replay list", () => { $("#demo-panel").classList.remove("open"); Scene.gallery(); }],
     ["Review boss (your missed words)", () => {
       for (const w of Engine.all().filter(w => window.HSK_LEVEL[w]).slice(0, 8)) if (!(Engine.cardOf(w)?.wrong > 0)) Engine.review(w, 0);
       S.adv.review = null; $("#demo-panel").classList.remove("open"); return Daily.review();
