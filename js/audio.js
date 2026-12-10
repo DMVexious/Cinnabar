@@ -1,7 +1,9 @@
 // Zero-asset Web Audio sound design: guqin-like plucks (Karplus-Strong), gongs, booms, ambience.
 const Sfx = (() => {
   let ctx, master, sfxBus, musicBus, reverb, comp;
-  let sfxVol = 0.8, musicVol = 0.35, muted = false;
+  let sfxVol = 0.8, musicVol = 0.35, muted = false, musicOff = false, ducked = false;
+  const musicGain = () => (musicOff ? 0 : musicVol * 0.5 * (ducked ? 0.12 : 1));
+  const applyMusic = () => { if (musicBus) musicBus.gain.setTargetAtTime(musicGain(), now(), 0.15); };
   let musicNodes = null;
   const PENTA = [0, 2, 4, 7, 9];            // C D E G A
   const noteHz = (deg, oct = 0, base = 220) => {
@@ -17,7 +19,7 @@ const Sfx = (() => {
     master = ctx.createGain(); master.gain.value = muted ? 0 : 1;
     master.connect(comp).connect(ctx.destination);
     sfxBus = ctx.createGain(); sfxBus.gain.value = sfxVol; sfxBus.connect(master);
-    musicBus = ctx.createGain(); musicBus.gain.value = musicVol * 0.5; musicBus.connect(master);
+    musicBus = ctx.createGain(); musicBus.gain.value = musicGain(); musicBus.connect(master);
     // generated hall reverb
     reverb = ctx.createConvolver();
     const len = ctx.sampleRate * 3.2, ir = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -156,7 +158,9 @@ const Sfx = (() => {
     init,
     get ready() { return !!ctx; },
     setSfx(v) { sfxVol = v; if (sfxBus) sfxBus.gain.value = v; },
-    setMusic(v) { musicVol = v; if (musicBus) musicBus.gain.value = v * 0.5; },
+    setMusic(v) { musicVol = v; applyMusic(); },
+    duck(on) { ducked = !!on; applyMusic(); },   // quiet music while a question needs listening
+    toggleMusic() { musicOff = !musicOff; applyMusic(); return musicOff; },
     toggleMute() { muted = !muted; if (master) master.gain.setTargetAtTime(muted ? 0 : 1, now(), 0.05); return muted; },
     get muted() { return muted; },
 

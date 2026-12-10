@@ -1161,3 +1161,5 @@ body.hax-answers .lp-ans { display: block; }
 @keyframes scvid { to { opacity: 1; } }
 .av-perk { min-height: 2.4em; margin: 0 0 10px; text-align: center; font-size: 13px; color: var(--muted, #b9ad94); }
 .av-perk b { color: #f2c14e; }
+
+.ai-pill span { max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

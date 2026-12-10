@@ -741,6 +741,7 @@
       $("#menu").classList.toggle("show", false); toast(`📂 Save loaded: ${Engine.all().length} items`, "gold");
     } catch (err) { Sfx.error(); toast(`Couldn't load that file (${esc(err.message)})`, "red"); }
   };
+  $("#btn-music").onclick = () => { const m = Sfx.toggleMusic(); $("#btn-music").classList.toggle("muted", m); };
   $("#btn-sound").onclick = () => { const m = Sfx.toggleMute(); $("#btn-sound").classList.toggle("muted", m); };
 
   addEventListener("keydown", (e) => {

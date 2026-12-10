@@ -672,7 +672,7 @@ const World = (() => {
 
   // ---------------- state ----------------
   const adv = () => Engine.state.adv;
-  const isGateOpen = (id) => !!adv().gates[id];
+  const isGateOpen = (id) => !!window.HF_GOD || !!adv().gates[id];
   function applyGates() { if (Z?.id !== "village") return; for (const [id, g] of Object.entries(GATES)) for (const [x, y] of g.tiles) set(x, y, isGateOpen(id) ? G.PATH : G.GATE); }
 
   const player = { x: SPAWN.x, y: SPAWN.y, dir: "down", moving: false, stepT: 0 };
@@ -745,8 +745,8 @@ const World = (() => {
       const tx = Math.floor(player.x / T), ty = Math.floor(player.y / T);
       const hit = (Z.def.portals || []).find(p => tx >= p.x0 && tx <= p.x1 && ty >= p.y0 && ty <= p.y1);
       if (hit) {
-        const shut = hit.gate && !isGateOpen(hit.gate) ? "" : hit.chapter && (adv().chapter || 0) < hit.chapter ? `🔒 This road opens in chapter ${hit.chapter}.` : null;
-        if (shut === null && hit.chapter && window.Pro?.blocked(hit.chapter)) { if (t - lockedAt > 3) { lockedAt = t; Pro.show("This road is part of Cinnabar Pro."); } }
+        const shut = window.HF_GOD ? null : hit.gate && !isGateOpen(hit.gate) ? "" : hit.chapter && (adv().chapter || 0) < hit.chapter ? `🔒 This road opens in chapter ${hit.chapter}.` : null;
+        if (shut === null && hit.chapter && !window.HF_GOD && window.Pro?.blocked(hit.chapter)) { if (t - lockedAt > 3) { lockedAt = t; Pro.show("This road is part of Cinnabar Pro."); } }
         else if (shut === null) travel(hit); else if (shut && t - lockedAt > 3) { lockedAt = t; try { UI.toast(shut, "gold"); } catch {} }
       }
     }
@@ -845,7 +845,7 @@ const World = (() => {
     }
     // lighting: darkness with lantern holes, then additive glow
     lc.setTransform(1, 0, 0, 1, 0, 0);
-    lc.globalCompositeOperation = "source-over"; lc.fillStyle = Z.def.dark; lc.fillRect(0, 0, lightCv.width, lightCv.height);
+    lc.globalCompositeOperation = "source-over"; lc.fillStyle = window.HF_BRIGHT ? "rgba(0,0,0,0)" : Z.def.dark; lc.fillRect(0, 0, lightCv.width, lightCv.height);
     lc.globalCompositeOperation = "destination-out";
     const sc = zoom / 2, visLights = [];
     const all = [...lights, { x: player.x, y: player.y - 16, r: 200, c: "255,220,180", f: 0 }, ...npcs.filter(n => n.id === "spirit").map(n => ({ x: n.px, y: n.py - 20, r: 150, c: "120,255,190", f: 5 }))];
@@ -865,8 +865,8 @@ const World = (() => {
       g.fillStyle = gr; g.beginPath(); g.arc(X, Y, R, 0, 7); g.fill();
     }
     g.globalCompositeOperation = "source-over";
-    g.drawImage(vignette, 0, 0, cv.width, cv.height);
-    g.globalAlpha = 0.9; g.fillStyle = g.createPattern(grain, "repeat"); g.fillRect(0, 0, cv.width, cv.height); g.globalAlpha = 1;
+    if (!window.HF_BRIGHT) g.drawImage(vignette, 0, 0, cv.width, cv.height);
+    g.globalAlpha = window.HF_BRIGHT ? 0 : 0.9; g.fillStyle = g.createPattern(grain, "repeat"); g.fillRect(0, 0, cv.width, cv.height); g.globalAlpha = 1;
     // labels on top of the lighting
     g.setTransform(DPR * zoom, 0, 0, DPR * zoom, -vx0 * DPR * zoom, -vy0 * DPR * zoom);
     g.textAlign = "center"; g.textBaseline = "middle";

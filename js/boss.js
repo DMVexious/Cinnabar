@@ -163,7 +163,7 @@ window.Boss = (() => {
       const wait = (ms) => new Promise(r => { const t = setTimeout(() => { timers.delete(t); r(); }, ms); timers.add(t); });
       let ov = $("#boss");
       if (!ov) { ov = document.createElement("div"); ov.id = "boss"; ov.className = "overlay"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Duel"); document.body.appendChild(ov); }
-      const finish = (won) => { try { Sfx.battleStop(); } catch {} over = true; timers.forEach(clearTimeout); timers.clear(); document.removeEventListener("keydown", onKey); ov.classList.remove("show"); ov.onclick = null; resolve(won); };
+      const finish = (won) => { try { Sfx.battleStop(); Sfx.duck?.(false); } catch {} over = true; timers.forEach(clearTimeout); timers.clear(); document.removeEventListener("keydown", onKey); ov.classList.remove("show"); ov.onclick = null; resolve(won); };
       const onKey = (e) => {
         if (e.key === "Escape") return finish(false);
         if (/^[1-9]$/.test(e.key)) ov.querySelectorAll(".bt-move:not(:disabled), .bt-mv:not(:disabled)")[+e.key - 1]?.click();
@@ -315,11 +315,11 @@ window.Boss = (() => {
         say(q.prompt);
         $("#bt-moves").className = "bt-moves";
         $("#bt-moves").innerHTML = q.options.map((o, k) => `<button class="bt-move m${k}" data-k="${esc(o.key)}"><kbd>${k + 1}</kbd><span>${o.label}</span></button>`).join("");
-        if (q.say) { wait(250).then(() => UI.say(q.say)); const b = $("#bq-say"); if (b) b.onclick = () => UI.say(q.say); const h = $("#bq-hint"); if (h) h.onclick = () => { $("#bq-pyhint").hidden = false; h.hidden = true; }; }
+        if (q.say) { Sfx.duck?.(true); wait(250).then(() => UI.say(q.say)); const b = $("#bq-say"); if (b) b.onclick = () => UI.say(q.say); const h = $("#bq-hint"); if (h) h.onclick = () => { $("#bq-pyhint").hidden = false; h.hidden = true; }; }
         const t0 = Date.now(); let tick = 0;
         const pickP = ask$(".bt-move");
         const tl = curTimer ? new Promise(r => { $("#bt-text").insertAdjacentHTML("beforeend", `<div class="bt-timer"><i></i></div>`); const bar = $(".bt-timer i"); tick = setInterval(() => { const f = 1 - (Date.now() - t0) / (curTimer * 1000); if (bar) bar.style.width = Math.max(0, f * 100) + "%"; if (f <= 0) { clearInterval(tick); choice = null; r(null); } }, 80); timers.add(tick); }) : new Promise(() => {});
-        const b = await Promise.race([pickP, tl]); clearInterval(tick);
+        const b = await Promise.race([pickP, tl]); clearInterval(tick); Sfx.duck?.(false);
         const ms = Date.now() - t0;
         $("#bt-moves").querySelectorAll(".bt-move").forEach(x => { x.disabled = true; if (x.dataset.k === q.answer) x.classList.add("right"); });
         if (b) b.classList.add(b.dataset.k === q.answer ? "right" : "wrong");
