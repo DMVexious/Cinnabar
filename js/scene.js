@@ -34,7 +34,7 @@ window.Scene = (() => {
   };
 
   // generated painting img/scenes/<id>.webp over the drawn background; the drawing is the fallback if the file is missing
-  const bgMarkup = (id, vid) => `${BG[id] || BG.village}<img class="sc-bgimg" alt="" src="img/scenes/${id}.webp" onerror="this.remove()">${vid ? `<video class="sc-bgvid" src="img/video/${vid}.mp4" autoplay muted loop playsinline preload="auto" onerror="this.remove()"></video>` : ""}`;
+  const bgMarkup = (id, vid) => `${BG[id] || BG.village}<img class="sc-bgimg" alt="" src="img/scenes/${id}.webp" onerror="this.remove()">${vid ? `<video class="sc-bgvid" src="img/video/${vid}.mp4" autoplay loop playsinline preload="auto" onerror="this.remove()"></video>` : ""}`;
 
   // ---- casting: person (drawn like the duel fighters) or creature (js/creatures.js) ----
   function figure(id) {
@@ -70,6 +70,8 @@ window.Scene = (() => {
         <div class="sc-opts" id="sc-opts"></div><div class="sc-hint" id="sc-hint">Click or press Space</div></div>
       <div class="sc-ctl"><button class="btn-ghost small" id="sc-py-btn" type="button" title="Show pinyin">拼</button><button class="btn-ghost small" id="sc-skip" type="button">Skip ▸▸</button></div>`;
     root.classList.add("show");
+    // a clip with its own sound plays it, with the game music pushed far down; if the browser refuses sound, play it silent
+    const vid = root.querySelector(".sc-bgvid"); if (vid) { vid.volume = 0.7; vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}); }); setTimeout(() => { if (vid.isConnected && !vid.muted && vid.webkitAudioDecodedByteCount > 0) try { Sfx.duck?.(true); } catch {} }, 1200); }   // duck the music only when the clip really has sound
     if (S.title) { const t = document.createElement("div"); t.className = "sc-title"; t.innerHTML = `<b class="hz">${esc(S.title[0])}</b><small>${esc(S.title[1])}</small>`; root.appendChild(t); setTimeout(() => t.remove(), 2600); }
 
     const place = (cid, slot) => {
@@ -144,6 +146,7 @@ window.Scene = (() => {
     }
     if (!skipping) await wait(150);
     document.removeEventListener("keydown", onKey, true);
+    try { Sfx.duck?.(false); } catch {}
     root.classList.remove("show"); root.onclick = null; root.innerHTML = "";
     if (!replay) { (adv().scenes = adv().scenes || {})[id] = true; Engine.save(); }
     return { choices };
