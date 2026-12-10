@@ -204,7 +204,7 @@ const Ollama = (() => {
   const isDevice = () => !!PRESETS[cfg.provider].device;
   const authHeaders = () => (cfg.key && !keyless() ? { Authorization: `Bearer ${cfg.key}` } : {});
   // the Android app has no web address of its own, so the shared AI is reached on the website
-  const SHARED_ORIGIN = "https://cinnabar-2.vercel.app";
+  const SHARED_ORIGIN = "https://cinnabar-snowy.vercel.app";
   // no /api on the app, on file:// or on a local dev server, so those reach the shared AI on the website
   const offSite = () => !!window.Capacitor?.isNativePlatform?.() || /^(|localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const baseUrl = () => {

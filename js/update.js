@@ -3,8 +3,8 @@
 // It compares the commit this APK was built from (build.json) with the newest build published on GitHub.
 (() => {
   const isApp = () => !!window.Capacitor?.isNativePlatform?.();
-  const LATEST_API = "https://api.github.com/repos/DMVexious/Cinnabar/releases/tags/commercial-apk";
-  const APK_URL = "https://github.com/DMVexious/Cinnabar/releases/download/commercial-apk/cinnabar-debug.apk";
+  const LATEST_API = "https://api.github.com/repos/DMVexious/Cinnabar/releases/tags/latest-apk";
+  const APK_URL = "https://github.com/DMVexious/Cinnabar/releases/download/latest-apk/cinnabar-debug.apk";
   const DISMISSED_KEY = "hf.update.dismissed";
 
   function showBanner(latest) {
