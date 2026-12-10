@@ -65,7 +65,7 @@ window.CHAPTERS = [
   "zh": "第三章",
   "title": "Fire mountain",
   "hsk": 1,
-  "goal": 400,
+  "goal": 380,
   "incense": 3,
   "roots": "弋耳才专业其士敕夬及彡巳皮事寅肰亲弗直前具弓京尢买虫介壬殳后番㝵酉佥丬报步今乌先卯歹官能㔾",
   "intro": [
@@ -78,8 +78,8 @@ window.CHAPTERS = [
     "Take these roots."
    ],
    [
-    "目标：认识400个新的HSK 1级的词。",
-    "Goal: learn 400 new HSK 1 words (forge them, or get them from lessons and wishes)."
+    "目标：认识380个新的HSK 1级的词。",
+    "Goal: learn 380 new HSK 1 words (forge them, or get them from lessons and wishes)."
    ]
   ],
   "outro": [
@@ -149,7 +149,7 @@ window.CHAPTERS = [
   "zh": "第六章",
   "title": "The night market",
   "hsk": 2,
-  "goal": 550,
+  "goal": 500,
   "incense": 5,
   "roots": "",
   "intro": [
@@ -162,8 +162,8 @@ window.CHAPTERS = [
     "Go and see what's new."
    ],
    [
-    "目标：认识550个新的HSK 2级的词。",
-    "Goal: learn 550 new HSK 2 words (forge them, or get them from lessons and wishes)."
+    "目标：认识500个新的HSK 2级的词。",
+    "Goal: learn 500 new HSK 2 words (forge them, or get them from lessons and wishes)."
    ]
   ],
   "outro": [
@@ -232,7 +232,7 @@ window.CHAPTERS = [
   "zh": "第九章",
   "title": "Master of the forge",
   "hsk": 3,
-  "goal": 780,
+  "goal": 720,
   "incense": 6,
   "roots": "谷暴扁夭师亏与亢夆曲往录素卬商亡监爰喿朿斿吕器鬲限望伤兴贵甫船廿氏兼压母矣奉障参万氿搭司鸟端共革巩酱",
   "intro": [
@@ -245,8 +245,8 @@ window.CHAPTERS = [
     "Use all your words to finish your journey."
    ],
    [
-    "目标：认识780个新的HSK 3级的词。",
-    "Goal: learn 780 new HSK 3 words (forge them, or get them from lessons and wishes)."
+    "目标：认识720个新的HSK 3级的词。",
+    "Goal: learn 720 new HSK 3 words (forge them, or get them from lessons and wishes)."
    ]
   ],
   "outro": [
