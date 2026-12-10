@@ -871,7 +871,7 @@ const World = (() => {
     g.setTransform(DPR * zoom, 0, 0, DPR * zoom, -vx0 * DPR * zoom, -vy0 * DPR * zoom);
     g.textAlign = "center"; g.textBaseline = "middle";
     for (const n of npcs) {
-      const yTop = n.id === "buddha" ? n.py + 4 : n.py - 58;
+      const yTop = n.id === "buddha" ? n.py + 4 : n.py - (window.Fighters?.hasPerson(NPC_SPRITE[n.id]) ? 84 : 58);   // painted people are 66px tall: keep the name above the head
       if (Math.hypot(n.px - player.x, n.py - player.y) < 260) {
         g.font = `14px "Ma Shan Zheng", KaiTi, serif`;
         const tw = g.measureText(n.name).width + 18;
