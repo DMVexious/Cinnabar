@@ -5,7 +5,7 @@ window.Avatar = (() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const F = () => window.Fighters;
   const adv = () => Engine.state.adv;
-  const get = () => { const a = { skin: F().SKINS[1], hair: F().HAIRS[0], hairStyle: "short", outfit: F().OUTFITS[0], name: "You", chosen: false, ...(adv().avatar || {}) }; if (a.sprite === undefined) a.sprite = F().hasPerson("hero1") ? "hero1" : null; return a; };
+  const get = () => { const a = { skin: F().SKINS[1], hair: F().HAIRS[0], hairStyle: "short", outfit: F().OUTFITS[0], name: "You", chosen: false, ...(adv().avatar || {}) }; if (!a.sprite) a.sprite = "hero1"; a.chosen = !!(a.chosen && a.heroPicked); return a; };   // saves from before the painted heroes get the picker once
   const look = (a = get()) => ({ skin: a.skin, hair: a.hair, hairStyle: a.hairStyle, outfit: a.outfit, trim: "#f2c14e", pants: "#2b2f3a", sprite: a.sprite || (F().hasPerson("hero1") ? "hero1" : null) });   // fights and cutscenes: painted hero
 
   // Each painted hero brings one small duel perk (see Boss.fight)
@@ -38,7 +38,7 @@ window.Avatar = (() => {
         const b = e.target.closest("[data-k]");
         if (b) { a.name = nm(); a[b.dataset.k] = b.dataset.v || null; if (b.dataset.k !== "sprite") a.sprite = null; draw(); }
         else if (e.target.id === "av-ok") {
-          a.name = nm(); a.chosen = true;
+          a.name = nm(); a.chosen = true; a.heroPicked = true;
           adv().avatar = { ...a }; Engine.save(); ov.classList.remove("show"); ov.onclick = null; resolve({ ...a });
         }
       };
