@@ -125,7 +125,8 @@ const World = (() => {
   // ---------------- the other worlds: one map for each chapter area ----------------
   // A zone is its own map. The gates in the village lead into them; each has a way back.
   function lanternsAt(list, light) {
-    for (const [x, y] of list) if (!SOLID.has(at(x, y)) && at(x, y) !== G.PATH) { set(x, y, G.WALL); objects.push({ kind: "lantern", x: (x + 0.5) * T, y: (y + 1) * T - 2 }); lights.push({ x: (x + 0.5) * T, y: (y + 0.2) * T, r: 150, c: light, f: rng() * 9 }); }
+    const sp = Z.def.spawn;   // never put a lamp where you arrive: its tile would overlap your feet and pin you in place
+    for (const [x, y] of list) if (!(Math.abs(x + 0.5 - sp.x / T) < 2.6 && Math.abs(y + 0.5 - sp.y / T) < 2.6) && !SOLID.has(at(x, y)) && at(x, y) !== G.PATH) { set(x, y, G.WALL); objects.push({ kind: "lantern", x: (x + 0.5) * T, y: (y + 1) * T - 2 }); lights.push({ x: (x + 0.5) * T, y: (y + 0.2) * T, r: 150, c: light, f: rng() * 9 }); }
   }
   function addBuilding(b) {
     fill(b.x, b.y, b.x + b.w - 1, b.y + b.h - 1, G.WALL);
@@ -733,6 +734,12 @@ const World = (() => {
   }
 
   // Walls, water, scenery: these are solid.
+  // if a spot is blocked, the nearest free spot within ~3 tiles (arrival points, teleports, old saves)
+  function unstick(x, y) {
+    if (!blocked(x, y)) return [x, y];
+    for (let r = 4; r <= 100; r += 4) for (let a = 0; a < 16; a++) { const nx = x + Math.cos(a * Math.PI / 8) * r, ny = y + Math.sin(a * Math.PI / 8) * r; if (!blocked(nx, ny)) return [nx, ny]; }
+    return [x, y];
+  }
   function blocked(x, y) {
     for (const [ox, oy] of [[-8, -7], [8, -7], [-8, 1], [8, 1]]) if (SOLID.has(at(Math.floor((x + ox) / T), Math.floor((y + oy) / T)))) return true;
     return false;
@@ -1073,7 +1080,7 @@ const World = (() => {
     if (!trans.swapped && trans.p >= 0.5) {
       trans.swapped = true;
       const p = trans.portal; enter(p.to); trans = { p: 0.5, portal: p, swapped: true };
-      player.x = p.at[0] * T; player.y = p.at[1] * T; player.dir = p.dir; player.moving = false;
+      [player.x, player.y] = unstick(p.at[0] * T, p.at[1] * T); player.dir = p.dir; player.moving = false;
       cam.x = player.x; cam.y = player.y;
       Object.assign(adv(), { x: player.x, y: player.y, dir: player.dir, zone: Z.id }); Engine.save();
       try { UI.toast(`${Z.def.icon} <b>${Z.def.zh}</b> ${Z.def.en}`, "gold"); } catch {}
@@ -1092,14 +1099,20 @@ const World = (() => {
     return { zone: Z.id, size: [W, H], spawnOk: !!seen[sy * W + sx], npcs: Object.fromEntries(npcs.filter(n => n.id !== "buddha").map(n => [n.id, at4(n.px / T, n.py / T)])),
       portals: (Z.def.portals || []).map(p => ({ to: p.to, ok: inRect(p) })) };
   }
+  // Test helpers for the keyboard walk-through (tools/walk-test.js)
+  const probe = {
+    canStand: (x, y) => !blocked(x, y),
+    pos: () => ({ x: player.x, y: player.y, zone: Z.id }),
+    targets: () => ({ W, H, T, spawn: Z.def.spawn, npcs: npcs.filter(n => n.id !== "buddha").map(n => ({ id: n.id, x: n.px, y: n.py })), portals: (Z.def.portals || []).map(p => ({ to: p.to, x: (p.x0 + p.x1 + 1) / 2 * T, y: (p.y0 + p.y1 + 1) / 2 * T })) }),
+  };
   return {
-    reachReport,
+    reachReport, probe,
     show() {
       const zid = ZONES[adv().zone] ? adv().zone : "village";
       if (Z.id !== zid) enter(zid);
       if (adv().x == null || Z.id !== zid) Object.assign(adv(), { x: Z.def.spawn.x, y: Z.def.spawn.y });
       player.x = adv().x; player.y = adv().y; player.dir = adv().dir || "down";
-      if (blocked(player.x, player.y)) { player.x = Z.def.spawn.x; player.y = Z.def.spawn.y; }
+      if (blocked(player.x, player.y)) { [player.x, player.y] = unstick(Z.def.spawn.x, Z.def.spawn.y); }
       cam.x = player.x; cam.y = player.y;
       applyGates();
       active = true; resize(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
