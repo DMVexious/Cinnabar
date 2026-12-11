@@ -7,3 +7,6 @@ tools/
 *.md
 start.bat
 node_modules/
+
+# Godot port
+godot/
