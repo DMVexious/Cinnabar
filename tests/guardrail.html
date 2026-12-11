@@ -201,7 +201,7 @@ Engine.load(); Engine.reset();
     document.querySelector("#boss-flee").click(); const fled2 = await f2;
     t2("boss fight: number keys answer, Esc flees, and a fled fight leaves no stale timer behind", "answered, fled, fresh", `${answered}, ${fled === false && fled2 === false}, ${fresh}`, answered && fled === false && fled2 === false && fresh);
   }
-  // Pro gate: off by default (the competition build is unchanged); when on, only chapters past the free ones are blocked
+  // Pro gate: off by default (the free build is unchanged); when on, only chapters past the free ones are blocked
   {
     const off = !Pro.blocked(4);
     Pro.CONFIG.enabled = true; Pro._reset();

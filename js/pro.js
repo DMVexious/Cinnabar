@@ -1,4 +1,4 @@
-// Pro: the paid tier, built but switched OFF (CONFIG.enabled = false), so the competition build behaves exactly as before.
+// Pro: the paid tier, built but switched OFF (CONFIG.enabled = false), so the free build behaves exactly as before.
 // When it is on, the first CONFIG.freeChapters chapters stay free; the road to chapter 4 and the guide's "next chapter" ask for Pro.
 // There is no payment provider wired yet: the Buy button is a placeholder (see notes/COMMERCIAL.md step 4). Until then Pro can be
 // unlocked with a test code or by HAX mode, so the whole flow can be tried. The code check is a client-side hash, a deterrent only.

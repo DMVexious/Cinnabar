@@ -289,7 +289,7 @@ No personal data is collected. Progress stays on your device. API keys live only
 - **complete-hsk-vocabulary**: MIT, https://github.com/drkameleon/complete-hsk-vocabulary
 - **Fonts**: Google Fonts (Ma Shan Zheng, Noto Serif SC, Space Grotesk, JetBrains Mono; open licences)
 
-This project is an independent personal project. It is not endorsed by, affiliated with, or presented by any university, department or competition organiser.
+This project is an independent personal project. It is not endorsed by, affiliated with, or presented by any university or department.
 
 <div align="center">
 
