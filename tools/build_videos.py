@@ -1,5 +1,5 @@
 """Converts the generated cutscene clips (godot/video_raw/cut_<scene>.mp4) to Theora (godot/video/<scene>.ogv),
-the only video format Godot plays. 960x540, quality 5, no audio. Usage: python tools/build_videos.py [scene ...]"""
+the only video format Godot plays. 960x544, 20 fps, quality 3, no audio, every frame a keyframe (-g 1): this ffmpeg build's libtheora writes corrupt inter frames). Usage: python tools/build_videos.py [scene ...]"""
 import subprocess, sys
 from pathlib import Path
 
@@ -14,5 +14,5 @@ for src in sorted(RAW.glob("cut_*.mp4")):
     dst = OUT / f"{sid}.ogv"
     if dst.exists() and dst.stat().st_mtime > src.stat().st_mtime:
         continue
-    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-an", "-vf", "scale=960:540", "-c:v", "libtheora", "-q:v", "5", str(dst)])
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-an", "-vf", "scale=960:544", "-r", "20", "-c:v", "libtheora", "-q:v", "3", "-g", "1", str(dst)])
     print(f"{sid:16s} {'ok' if r.returncode == 0 else 'FAILED'}  {src.stat().st_size // 1024} KB -> {dst.stat().st_size // 1024 if dst.exists() else 0} KB")
