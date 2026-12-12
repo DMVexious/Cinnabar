@@ -34,6 +34,11 @@ func _ready() -> void:
 			stage.hpos = s[1] * stage.TP
 		await rt(1.6)
 		await snap(k)
+		var fps: Array = []
+		for i in 8:
+			await rt(0.25)
+			fps.append(Engine.get_frames_per_second())
+		print("FPS %-16s %d objects  avg %.0f" % [k, stage.Z.objects.size(), fps.reduce(func(a, b): return a + b, 0.0) / fps.size()])
 	print("DONE")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://worldshot.json"))
 	get_tree().quit()

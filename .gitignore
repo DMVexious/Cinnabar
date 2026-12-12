@@ -28,3 +28,5 @@ godot/.godot/
 godot/shots/
 godot/art_raw/
 godot/art_styles/*.png
+
+godot/audio_raw/

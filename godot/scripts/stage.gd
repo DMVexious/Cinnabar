@@ -58,6 +58,7 @@ var _noise: NoiseTexture2D
 var _tex_cache := {}
 var _portal_cool := 0.0
 var _moving := false
+var _step_t := 0.0
 
 # hud
 var loc_lbl: Label
@@ -187,6 +188,7 @@ func enter_zone(id: String, at_tile: Vector2, first := false) -> void:
 	cam.reset_smoothing()
 	_apply_gates()
 	loc_lbl.text = "%s  %s" % [Z.zh, Z.en]
+	Sfx.music(loc)
 	render_hud()
 	if not first:
 		fx.fade_black(1.0, 0.0, 0.5)
@@ -466,6 +468,7 @@ func _check_portal() -> void:
 					_portal_cool = 2.0
 				return
 			busy = true
+			Sfx.cue("door")
 			fx.fade_black(0.0, 1.0, 0.3)
 			await get_tree().create_timer(0.35).timeout
 			Game.S.adv.zone = p.to
@@ -505,6 +508,10 @@ func _process(dt: float) -> void:
 			if _walkable(hpos + Vector2(0, step.y)):
 				hpos.y += step.y
 			walk_t += dt * (spd / SPEED)
+			_step_t += dt * (spd / SPEED)
+			if _step_t > 0.34:
+				_step_t = 0.0
+				Sfx.cue(_surface())
 			if absf(dir.x) > 0.15:
 				face_left = dir.x < 0.0
 			_check_portal()
@@ -529,6 +536,20 @@ func _process(dt: float) -> void:
 	Game.S.adv.x = hpos.x
 	Game.S.adv.y = hpos.y
 	Game.S.adv.zone = loc
+
+
+## Which footstep sound the ground under the hero makes.
+func _surface() -> String:
+	var tx := clampi(int(floorf(hpos.x / TP)), 0, W - 1)
+	var ty := clampi(int(floorf(hpos.y / TP)), 0, H - 1)
+	match tiles[ty * W + tx]:
+		2, 15:
+			return "step_stone"
+		4:
+			return "step_wood"
+		18:
+			return "step_snow"
+	return "step_grass"
 
 
 func _hero_frame(moving: bool, now: int) -> void:
@@ -762,6 +783,7 @@ func _finish_typing() -> void:
 
 ## The line appears character by character. Click to show it all at once.
 func say(zh: String, en := "") -> void:
+	Sfx.cue("blip")
 	zh_lbl.text = zh
 	en_lbl.text = en
 	for c in opts_box.get_children():
@@ -1049,6 +1071,7 @@ func fight(boss: String) -> bool:
 	add_child(d)
 	await d.leave
 	cam.make_current()
+	Sfx.music(loc)
 	Engine.time_scale = 1.0
 	render_hud()
 	return result[0]

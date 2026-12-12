@@ -1,0 +1,251 @@
+{
+ "pickup": {
+  "files": [
+   "pickup_0.ogg",
+   "pickup_1.ogg",
+   "pickup_2.ogg"
+  ],
+  "db": -8
+ },
+ "drop": {
+  "files": [
+   "drop_0.ogg",
+   "drop_1.ogg",
+   "drop_2.ogg"
+  ],
+  "db": -8
+ },
+ "charge": {
+  "files": [
+   "charge_0.ogg",
+   "charge_1.ogg"
+  ],
+  "db": -9
+ },
+ "fuse": {
+  "files": [
+   "fuse_0.ogg",
+   "fuse_1.ogg",
+   "fuse_2.ogg"
+  ],
+  "db": -5
+ },
+ "reveal": {
+  "files": [
+   "reveal_0.ogg",
+   "reveal_1.ogg"
+  ],
+  "db": -6
+ },
+ "stamp": {
+  "files": [
+   "stamp_0.ogg",
+   "stamp_1.ogg",
+   "stamp_2.ogg"
+  ],
+  "db": -3
+ },
+ "levelup": {
+  "files": [
+   "levelup_0.ogg",
+   "levelup_1.ogg",
+   "levelup_2.ogg"
+  ],
+  "db": -4
+ },
+ "quest": {
+  "files": [
+   "quest_0.ogg",
+   "quest_1.ogg"
+  ],
+  "db": -5
+ },
+ "split": {
+  "files": [
+   "split_0.ogg",
+   "split_1.ogg"
+  ],
+  "db": -6
+ },
+ "fizzle": {
+  "files": [
+   "fizzle_0.ogg",
+   "fizzle_1.ogg",
+   "fizzle_2.ogg"
+  ],
+  "db": -8
+ },
+ "known": {
+  "files": [
+   "known_0.ogg",
+   "known_1.ogg"
+  ],
+  "db": -9
+ },
+ "route": {
+  "files": [
+   "route_0.ogg",
+   "route_1.ogg",
+   "route_2.ogg"
+  ],
+  "db": -7
+ },
+ "right": {
+  "files": [
+   "right_0.ogg",
+   "right_1.ogg"
+  ],
+  "db": -6
+ },
+ "wrong": {
+  "files": [
+   "wrong_0.ogg",
+   "wrong_1.ogg",
+   "wrong_2.ogg"
+  ],
+  "db": -8
+ },
+ "hit": {
+  "files": [
+   "hit_0.ogg",
+   "hit_1.ogg",
+   "hit_2.ogg"
+  ],
+  "db": -3
+ },
+ "hit_heavy": {
+  "files": [
+   "hit_heavy_0.ogg",
+   "hit_heavy_1.ogg",
+   "hit_heavy_2.ogg"
+  ],
+  "db": -2
+ },
+ "hurt": {
+  "files": [
+   "hurt_0.ogg",
+   "hurt_1.ogg",
+   "hurt_2.ogg"
+  ],
+  "db": -3
+ },
+ "clink": {
+  "files": [
+   "clink_0.ogg",
+   "clink_1.ogg",
+   "clink_2.ogg"
+  ],
+  "db": -5
+ },
+ "crit": {
+  "files": [
+   "crit_0.ogg",
+   "crit_1.ogg",
+   "crit_2.ogg"
+  ],
+  "db": -4
+ },
+ "roar": {
+  "files": [
+   "roar_0.ogg",
+   "roar_1.ogg",
+   "roar_2.ogg"
+  ],
+  "db": -3
+ },
+ "telegraph": {
+  "files": [
+   "telegraph_0.ogg",
+   "telegraph_1.ogg",
+   "telegraph_2.ogg"
+  ],
+  "db": -6
+ },
+ "danger": {
+  "files": [
+   "danger_0.ogg",
+   "danger_1.ogg"
+  ],
+  "db": -6
+ },
+ "win": {
+  "files": [
+   "win_0.ogg",
+   "win_1.ogg",
+   "win_2.ogg",
+   "win_3.ogg"
+  ],
+  "db": -4
+ },
+ "lose": {
+  "files": [
+   "lose_0.ogg",
+   "lose_1.ogg"
+  ],
+  "db": -4
+ },
+ "door": {
+  "files": [
+   "door_0.ogg",
+   "door_1.ogg"
+  ],
+  "db": -6
+ },
+ "click": {
+  "files": [
+   "click_0.ogg",
+   "click_1.ogg",
+   "click_2.ogg",
+   "click_3.ogg",
+   "click_4.ogg"
+  ],
+  "db": -10
+ },
+ "blip": {
+  "files": [
+   "blip_0.ogg",
+   "blip_1.ogg"
+  ],
+  "db": -16
+ },
+ "step_grass": {
+  "files": [
+   "step_grass_0.ogg",
+   "step_grass_1.ogg",
+   "step_grass_2.ogg",
+   "step_grass_3.ogg",
+   "step_grass_4.ogg"
+  ],
+  "db": -16
+ },
+ "step_stone": {
+  "files": [
+   "step_stone_0.ogg",
+   "step_stone_1.ogg",
+   "step_stone_2.ogg",
+   "step_stone_3.ogg",
+   "step_stone_4.ogg"
+  ],
+  "db": -16
+ },
+ "step_wood": {
+  "files": [
+   "step_wood_0.ogg",
+   "step_wood_1.ogg",
+   "step_wood_2.ogg",
+   "step_wood_3.ogg",
+   "step_wood_4.ogg"
+  ],
+  "db": -16
+ },
+ "step_snow": {
+  "files": [
+   "step_snow_0.ogg",
+   "step_snow_1.ogg",
+   "step_snow_2.ogg",
+   "step_snow_3.ogg",
+   "step_snow_4.ogg"
+  ],
+  "db": -15
+ }
+}

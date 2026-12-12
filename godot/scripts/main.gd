@@ -62,6 +62,7 @@ func _ready() -> void:
 	Game.demo = false
 	_build_world()
 	_build_hud()
+	Sfx.music("forge")
 	_spawn_starters()
 	render_inventory()
 	update_hud()

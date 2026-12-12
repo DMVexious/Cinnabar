@@ -582,7 +582,7 @@ func intro() -> void:
 	tp.tween_property(panel, "modulate:a", 1.0, 0.3)
 	waiting_go.emit()
 	await go
-	Sfx.cue("battle")
+	Sfx.music("battle")
 
 
 func ask(q: Dictionary, secs: int) -> Dictionary:
