@@ -11,8 +11,8 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent / "godot"
 RAW, OUT = ROOT / "art_raw", ROOT / "art"
-MAX = {"creature": 768, "person": 512, "scene": 1280, "fighter": 768, "vfx": 512, "icon": 192}
-DIR = {"creature": "creatures", "person": "people", "scene": "scenes", "fighter": "fighters", "vfx": "vfx", "icon": "icons"}
+MAX = {"creature": 768, "person": 512, "scene": 1280, "fighter": 768, "vfx": 512, "icon": 192, "npc": 640, "map": 1536}
+DIR = {"creature": "creatures", "person": "people", "scene": "scenes", "fighter": "fighters", "vfx": "vfx", "icon": "icons", "npc": "npcs", "map": "maps"}
 NOISE = 0.11  # alpha below this is paper texture, not ink
 
 
@@ -69,8 +69,8 @@ def main() -> None:
         if kind not in MAX:
             continue
         im = Image.open(src)
-        if kind != "scene":
-            im = crop_to_figure(color_to_alpha(im, solid=kind in ("creature", "person", "fighter")))
+        if kind not in ("scene", "map"):
+            im = crop_to_figure(color_to_alpha(im, solid=kind in ("creature", "person", "fighter", "npc")))
         else:
             im = im.convert("RGB")
         im.thumbnail((MAX[kind], MAX[kind]), Image.LANCZOS)

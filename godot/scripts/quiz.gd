@@ -26,6 +26,15 @@ static func _init_re() -> void:
 			_unmark[MARKS[b][i]] = [b, i + 1]
 
 
+## Lower-case pinyin with tone marks and spaces removed (for search).
+static func strip_tones(s: String) -> String:
+	_init_re()
+	var o := ""
+	for c in s.to_lower():
+		o += _unmark[c][0] if _unmark.has(c) else c
+	return o.replace(" ", "").replace("ü", "v")
+
+
 ## First sense of the CC-CEDICT gloss with (parentheses) removed.
 static func gloss(g, w: String) -> String:
 	var raw: String = g.gloss(w)

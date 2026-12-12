@@ -3,6 +3,8 @@ extends Control
 ## Supports bg, show, who, zh/en, fx (blank/rumble/shake/flash). Ignored for now: video clips, `choice`, `hole`, `off`.
 ## Real cutscenes (generated video, animated frames) replace this last.
 
+signal finished
+var embedded := false  # played on top of another scene: emit finished and free instead of changing scene
 var beats: Array = []
 var idx := -1
 var shown := {}  # side -> cast id
@@ -194,4 +196,8 @@ func _fx(fx: String) -> void:
 
 
 func _exit() -> void:
+	if embedded:
+		finished.emit()
+		queue_free()
+		return
 	get_tree().change_scene_to_file(Game.back_scene)

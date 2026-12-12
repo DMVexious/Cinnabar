@@ -30,6 +30,7 @@ const AMBIENT := {
 }
 
 var cid: String
+var embedded := false  # fought on top of the story stage: free ourselves instead of changing scene
 var d: Dictionary
 var s: DuelState
 var fx: DuelFX
@@ -471,6 +472,9 @@ func _leave() -> void:
 		Game.S.adv.incense = incense_before
 	Engine.time_scale = 1.0
 	leave.emit()
+	if embedded:
+		queue_free()
+		return
 	get_tree().change_scene_to_file(Game.back_scene)
 
 

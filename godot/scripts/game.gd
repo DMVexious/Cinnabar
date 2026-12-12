@@ -25,6 +25,10 @@ var chapters: Array
 var root_set := {}
 var cast: Dictionary
 var scenes_data: Dictionary
+var puzzles: Array
+var examples: Array
+var quests: Dictionary
+var npcs: Array
 var cutscene_id := ""  # which cutscene scenes/cutscene.tscn plays
 var back_scene := "res://scenes/main.tscn"  # where a cutscene returns to
 var lex := {}  # word -> {py, g}
@@ -51,6 +55,10 @@ func load_data() -> void:
 	chapters = _json("chapters")
 	cast = _json("cast")
 	scenes_data = _json("scenes")
+	puzzles = _json("puzzles")
+	examples = _json("examples")
+	quests = _json("quests")
+	npcs = _json("npcs")
 	for c in chapters:
 		for r in c.get("roots", []):
 			root_set[r] = true
@@ -118,11 +126,13 @@ func fresh() -> Dictionary:
 		d[starters[i]] = {"from": null, "type": "START", "t": i}
 	return {"v": 2, "discovered": d, "order": starters.size(), "routes": {}, "xp": 0, "level": 1,
 		"combo": 0, "lastNew": 0.0, "stats": {"fusions": 0, "splits": 0, "fizzles": 0, "routes": 0},
-		"adv": {"chapter": 0, "duels": {}, "incense": 0}}
+		"adv": {"chapter": 0, "duels": {}, "incense": 0, "quests": {}, "gates": {}, "met": {}, "loc": "village", "credits": 1},
+		"quest": {"i": -1, "moves": 0, "stars": {}, "wait": false}, "streak": {"last": "", "count": 0, "best": 0}}
 
 
 func new_game() -> void:
 	S = fresh()
+	next_quest(false)
 
 
 func load_game() -> void:
@@ -131,9 +141,15 @@ func load_game() -> void:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
 		if d is Dictionary and d.has("discovered"):
 			S = d
-			for k in fresh().adv:  # saves from before duels existed
+			var f := fresh()
+			for k in f.adv:  # saves from before duels existed
 				if not S.adv.has(k):
-					S.adv[k] = fresh().adv[k]
+					S.adv[k] = f.adv[k]
+			for k in ["quest", "streak"]:
+				if not S.has(k):
+					S[k] = f[k]
+	if int(S.quest.i) < 0 and not S.quest.wait:
+		next_quest(false)
 
 
 func save() -> void:
@@ -191,6 +207,131 @@ func forge_allowed(w: String) -> bool:
 	return forge_cap() >= 9 or w.length() == 1 or (hsk_level.has(w) and hsk_level[w] <= forge_cap())
 
 
+# ---------- quests: an HSK curriculum ----------
+## "Forge this word" quests sorted by HSK level, then by frequency. A level only opens when the story reaches its chapter.
+var _curric: Array = []
+
+
+func curriculum() -> Array:
+	if _curric.is_empty():
+		for p in puzzles:
+			_curric.append({"t": p.t, "par": int(p.par), "h": int(hsk_level.get(p.t, 9)), "f": int(freq_rank.get(p.t, 1000000000))})
+		_curric.sort_custom(func(a, b): return a.h < b.h or (a.h == b.h and a.f < b.f))
+	return _curric
+
+
+## Pick the next quest at or after `from` (wrapping). Locked levels are waited for, not skipped. i = -1 waits for a chapter, -2 = all done.
+func next_quest(_announce := true, from := -999) -> void:
+	var start: int = int(S.quest.i) + 1 if from == -999 else from
+	var c := curriculum()
+	var cap := level_cap()
+	var n := c.size()
+	var any_left := false
+	for k in n:
+		var j := (maxi(0, start) + k) % n
+		if has(c[j].t):
+			continue
+		any_left = true
+		if c[j].h <= cap:
+			S.quest.i = j
+			S.quest.moves = 0
+			S.quest.wait = false
+			return
+	S.quest.i = -1 if any_left else -2
+	S.quest.wait = any_left
+	S.quest.moves = 0
+
+
+func current_quest() -> Variant:
+	if int(S.quest.i) < 0:
+		return null
+	var p: Dictionary = curriculum()[int(S.quest.i)]
+	return {"target": p.t, "par": p.par, "moves": int(S.quest.moves), "hsk": mini(p.h, 7)}
+
+
+func count_move() -> void:
+	if int(S.quest.i) >= 0:
+		S.quest.moves += 1
+
+
+func _day_key(unix: float) -> String:
+	var d := Time.get_date_dict_from_unix_time(int(unix))
+	return "%04d-%02d-%02d" % [d.year, d.month, d.day]
+
+
+func _touch_streak() -> Dictionary:
+	var now := Time.get_unix_time_from_system()
+	var today := _day_key(now)
+	var st: Dictionary = S.streak
+	if st.last == today:
+		return {"count": int(st.count), "first": false}
+	st.count = int(st.count) + 1 if st.last == _day_key(now - 86400.0) else 1
+	st.last = today
+	st.best = maxi(int(st.best), int(st.count))
+	return {"count": int(st.count), "first": true}
+
+
+## Call after an item is gained. Returns the finished-quest summary or null.
+func check_quest(item: String) -> Variant:
+	var q: Variant = current_quest()
+	if q == null or q.target != item:
+		return null
+	var stars := 3 if q.moves <= q.par else (2 if q.moves <= ceili(q.par * 1.6) + 1 else 1)
+	S.quest.stars[item] = maxi(int(S.quest.stars.get(item, 0)), stars)
+	var bonus: int = 30 + q.par * 15 + stars * 10
+	var day := _touch_streak()
+	var daily: int = 20 + mini(day.count, 10) * 5 if day.first else 0
+	var up := _add_xp(bonus + daily)
+	var done := {"target": item, "stars": stars, "bonus": bonus, "daily": daily, "streak": day.count, "levelUp": up, "moves": q.moves, "par": q.par}
+	next_quest(false)
+	return done
+
+
+func skip_quest() -> void:
+	next_quest(true)
+	save()
+
+
+## Words of exactly this HSK level you have gained by play (not the starters or story roots).
+func hsk_owned(level: int) -> int:
+	var n := 0
+	for w in S.discovered:
+		var t: String = S.discovered[w].type
+		if t != "START" and t != "ROOT" and int(hsk_level.get(w, -1)) == level:
+			n += 1
+	return n
+
+
+func award_xp(n: int) -> bool:
+	var up := _add_xp(n)
+	save()
+	return up
+
+
+## A word given by a character (the Buddha, a teacher, a quest) rather than forged.
+func grant(word: String, giver: String, why: String) -> Dictionary:
+	if not lex.has(word):
+		return {"kind": "invalid", "item": word}
+	if has(word):
+		return {"kind": "known", "item": word}
+	_record(word, null, "GIFT", {"giver": giver, "why": why})
+	var res := {"kind": "new", "item": word, "type": "GIFT", "a": giver, "b": "赐", "why": why}
+	res.merge(_reward_new(word, "GIFT"))
+	save()
+	return res
+
+
+## Root components handed out by the story (no XP: they are building blocks, not discoveries).
+func grant_roots(list: Variant, giver: String, chapter: int) -> Array:  # a string of characters or an array
+	var added: Array = []
+	for c in list:
+		if lex.has(c) and not has(c):
+			_record(c, null, "ROOT", {"giver": giver, "chapter": chapter, "why": "A root (字根) from %s, chapter %d." % [giver, chapter]})
+			added.append(c)
+	save()
+	return added
+
+
 func gloss(w: String) -> String:
 	return lex.get(w, {}).get("g", "")
 
@@ -236,7 +377,8 @@ func _reward_new(item: String, type: String, half := false) -> Dictionary:
 	if half:
 		xp = ceili(xp / 2.0)
 	xp = int(roundf(xp * (1.0 + (combo - 1) * 0.25)))
-	return {"combo": combo, "tier": tier, "xp": xp, "levelUp": _add_xp(xp)}
+	var up := _add_xp(xp)
+	return {"combo": combo, "tier": tier, "xp": xp, "levelUp": up, "quest": check_quest(item)}
 
 
 func describe_why(a: String, b: String, r: String, type: String) -> String:
@@ -268,8 +410,9 @@ func _new_route(a: String, b: String, o: Dictionary, extra := {}) -> Dictionary:
 	S.routes[o.r].append([a, b, o.type])
 	S.stats.routes += 1
 	var xp := 4 + rarity_index(o.r) * 3
+	var up := _add_xp(xp)
 	var res := {"kind": "route", "a": a, "b": b, "item": o.r, "type": o.type, "xp": xp,
-		"levelUp": _add_xp(xp), "paths": 1 + S.routes[o.r].size(), "why": describe_why(a, b, o.r, o.type)}
+		"levelUp": up, "quest": check_quest(o.r), "paths": 1 + S.routes[o.r].size(), "why": describe_why(a, b, o.r, o.type)}
 	res.merge(extra)
 	save()
 	return res
@@ -279,6 +422,7 @@ func _new_route(a: String, b: String, o: Dictionary, extra := {}) -> Dictionary:
 ## Fuse a + b. Results: new / route / known / fizzle.
 func fuse(a: String, b: String) -> Dictionary:
 	S.stats.fusions += 1
+	count_move()
 	var k := key(a, b)
 	var options: Array = []
 	for pr in recipes.get(k, []):
@@ -331,6 +475,7 @@ func split(item: String) -> Dictionary:
 	if parts == null:
 		return {"kind": "unsplittable", "item": item}
 	S.stats.splits += 1
+	count_move()
 	var results: Array = []
 	for p in parts:
 		if has(p):

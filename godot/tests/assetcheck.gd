@@ -45,6 +45,17 @@ func _init() -> void:
 				missing.append("duel creature art: %s%s" % [c, suffix])
 		if g.scene_bg(DuelData.BOSSES[c].bg) == null:
 			missing.append("duel arena: " + DuelData.BOSSES[c].bg)
+	for n in g.npcs:
+		if g._tex("res://art/npcs/%s.webp" % n.id) == null:
+			missing.append("npc art: " + n.id)
+	for w in ["walk1", "walk2"]:
+		if g._tex("res://art/fighters/hero1_%s.webp" % w) == null:
+			missing.append("hero " + w)
+	if g._tex("res://art/maps/world.webp") == null:
+		missing.append("world map")
+	for loc in Story.LOCATIONS:
+		if g.scene_bg(Story.LOCATIONS[loc].bg) == null:
+			missing.append("stage background: " + loc)
 	print("backgrounds %d, speakers/shown %d" % [bgs.size(), shown.size()])
 	for m in missing:
 		print("MISSING ", m)

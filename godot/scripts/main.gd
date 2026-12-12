@@ -1,262 +1,773 @@
-extends Control
-## Forge screen: pick two items, fuse them; split an item; the result card explains why.
+extends Node
+## The Forge: a free-form board. Drag a tile onto another to fuse them, double-click to split, drag from the list to add.
+## Rules live in Game (fuse / split / quests); this scene is the board, the feel and the feedback.
 
-var slots: Array[String] = ["", ""]
-var grid: HFlowContainer
-var slot_btn: Array[Button] = []
-var fuse_btn: Button
-var split_btn: Button
-var card: RichTextLabel
-var big: Label
-var head: Label
-var xp_bar: ProgressBar
-var combo_bar: ProgressBar
+const BOARD_POS := Vector2(16, 80)
+const BOARD_SIZE := Vector2(968, 474)
+const SIDE_POS := Vector2(996, 80)
+const SIDE_W := 268.0
+const REVEAL_SEC := 3.4
+const LINK_ZH := {"FORM": "形", "WORD": "词", "MEANING": "义", "SPLIT": "拆", "START": "始", "GIFT": "赐", "ROOT": "根"}
+const RARITY_NAME := ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"]
+
+var world: Node2D
+var cam: Camera2D
+var hud: CanvasLayer
+var over: CanvasLayer
+var fx: DuelFX
+var board: Control
+var watermark: Label
+var hint_lbl: Label
+var tiles: Array[Tile] = []
+var drag: Tile
+var grab := Vector2.ZERO
+var busy := false
+var _drag_prev := Vector2.ZERO
+var mouse_pos := Vector2.ZERO  # tracked from input events (not the OS cursor), so tests can drive the board
+
+# hud
+var lv_lbl: Label
+var xp_bar: InkBar
+var found_lbl: Label
+var combo_lbl: Label
+var combo_bar: InkBar
+var toast_lbl: Label
+var toast_tw: Tween
+# inventory
+var inv_flow: HFlowContainer
+var search: LineEdit
+var sort_mode := "new"
+var len_filter := 0
+var sort_btns := {}
+var len_btns := {}
+var fresh_items := {}
+var inv_dirty := true
+# quest bar
+var q_glyph: Label
+var q_text: Label
+var q_sub: Label
+var q_stars: Label
+# reveal
+var reveal_root: Control
+var reveal_closed := false
+signal reveal_done
 
 
 func _ready() -> void:
-	theme = Ink.make_theme()
-	_build()
-	_refresh()
+	Game.demo = false
+	_build_world()
+	_build_hud()
+	_spawn_starters()
+	render_inventory()
+	update_hud()
+	render_quest()
 
 
-func _build() -> void:
-	var bg := TextureRect.new()
+# ================= building =================
+func _build_world() -> void:
+	world = Node2D.new()
+	add_child(world)
+	cam = Camera2D.new()
+	add_child(cam)
+	cam.make_current()
+	hud = CanvasLayer.new()
+	hud.layer = 10
+	add_child(hud)
+	over = CanvasLayer.new()
+	over.layer = 20
+	add_child(over)
+	fx = DuelFX.new()
+	add_child(fx)
+	fx.setup(world, over, cam)
+
+	var bg := Sprite2D.new()
 	bg.texture = Game.scene_bg("forge")
-	bg.set_anchors_preset(PRESET_FULL_RECT)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	add_child(bg)
-	var veil := ColorRect.new()  # keeps the painting calm behind the UI
-	veil.color = Color(Ink.PAPER, 0.74)
-	veil.set_anchors_preset(PRESET_FULL_RECT)
-	add_child(veil)
-	var root := MarginContainer.new()
-	root.set_anchors_preset(PRESET_FULL_RECT)
-	for m in ["left", "right", "top", "bottom"]:
-		root.add_theme_constant_override("margin_" + m, 20)
-	add_child(root)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
-	root.add_child(col)
+	bg.position = DuelFX.HOME
+	bg.scale = Vector2.ONE * 1.1
+	bg.z_index = -30
+	world.add_child(bg)
+	var veil := ColorRect.new()
+	veil.color = Color(Ink.PAPER, 0.8)
+	veil.size = Vector2(1400, 800)
+	veil.position = Vector2(-60, -40)
+	veil.z_index = -29
+	world.add_child(veil)
+	if fx.tex("flame"):  # embers drifting up through the forge
+		var p := CPUParticles2D.new()
+		p.texture = fx.tex("flame")
+		p.position = Vector2(500, 740)
+		p.z_index = -20
+		p.amount = 22
+		p.lifetime = 8.0
+		p.preprocess = 8.0
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		p.emission_rect_extents = Vector2(560, 6)
+		p.direction = Vector2.UP
+		p.spread = 16.0
+		p.initial_velocity_min = 20.0
+		p.initial_velocity_max = 60.0
+		p.gravity = Vector2.ZERO
+		p.scale_amount_min = 0.02
+		p.scale_amount_max = 0.05
+		p.color = Color(1, 0.55, 0.3, 0.55)
+		var ramp := Gradient.new()
+		ramp.set_color(0, Color(1, 1, 1, 0.0))
+		ramp.add_point(0.2, Color(1, 1, 1, 1))
+		ramp.set_color(ramp.get_point_count() - 1, Color(1, 1, 1, 0))
+		p.color_ramp = ramp
+		world.add_child(p)
 
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 14)
-	col.add_child(top)
-	var title := Label.new()
-	title.text = "字炉  Hanzi Forge"
-	title.add_theme_font_size_override("font_size", 32)
-	top.add_child(title)
-	head = Label.new()
-	head.add_theme_color_override("font_color", Ink.GOLD)
-	head.size_flags_horizontal = SIZE_EXPAND_FILL
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	top.add_child(head)
-	xp_bar = _bar(Ink.CINNABAR, 150)
-	top.add_child(xp_bar)
-	combo_bar = _bar(Ink.GOLD, 90)
-	top.add_child(combo_bar)
-	top.add_child(_nav("Intro ▶", func(): _play("prologue_world")))
-	top.add_child(_nav("Bestiary", func(): get_tree().change_scene_to_file("res://scenes/gallery.tscn")))
+	board = Control.new()
+	board.position = BOARD_POS
+	board.size = BOARD_SIZE
+	board.mouse_filter = Control.MOUSE_FILTER_PASS
+	board.draw.connect(func():
+		board.draw_style_box(Ink.box(Color(Ink.PAPER, 0.42), Color(Ink.INK, 0.35), 16, 0), Rect2(Vector2.ZERO, BOARD_SIZE)))
+	world.add_child(board)
+	watermark = Label.new()
+	watermark.add_theme_font_override("font", Ink.font())
+	watermark.add_theme_font_size_override("font_size", 340)
+	watermark.add_theme_color_override("font_color", Color(Ink.CINNABAR, 0.08))
+	watermark.text = "炉"
+	watermark.size = BOARD_SIZE
+	watermark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	watermark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	watermark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	board.add_child(watermark)
+	hint_lbl = _label("Drag one tile onto another to fuse   ·   double-click a tile to split it   ·   right-click for its card", 16, Ink.DIM)
+	hint_lbl.position = Vector2(0, BOARD_SIZE.y - 30)
+	hint_lbl.size = Vector2(BOARD_SIZE.x, 24)
+	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	board.add_child(hint_lbl)
 
-	var body := HBoxContainer.new()
-	body.size_flags_vertical = SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 20)
-	col.add_child(body)
 
-	var left_panel := PanelContainer.new()
-	left_panel.size_flags_horizontal = SIZE_EXPAND_FILL
-	left_panel.add_theme_stylebox_override("panel", Ink.panel(0.7))
-	body.add_child(left_panel)
+func _label(text: String, size: int, color := Ink.INK, outline := 0) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", Ink.font())
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	if outline > 0:
+		l.add_theme_color_override("font_outline_color", Color(1, 0.97, 0.9, 0.95))
+		l.add_theme_constant_override("outline_size", outline)
+	return l
+
+
+func _btn(text: String, pos: Vector2, sz: Vector2, cb: Callable, size := 18) -> Button:
+	var b := Button.new()
+	if sz.y < 36.0:  # small chips: tighter padding so they fit their row
+		for st in ["normal", "hover", "pressed", "disabled"]:
+			var base: StyleBoxFlat = Ink.make_theme().get_stylebox(st, "Button").duplicate()
+			base.set_content_margin_all(3)
+			b.add_theme_stylebox_override(st, base)
+	b.text = text
+	b.position = pos
+	b.size = sz
+	b.add_theme_font_size_override("font_size", size)
+	b.pressed.connect(cb)
+	return b
+
+
+func _build_hud() -> void:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = Ink.make_theme()
+	hud.add_child(root)
+
+	# header
+	var bar := Panel.new()
+	bar.size = Vector2(1280, 68)
+	bar.add_theme_stylebox_override("panel", Ink.box(Color(Ink.INK, 0.9), Color.TRANSPARENT, 0, 0))
+	root.add_child(bar)
+	var title := _label("字炉", 42, Ink.PAPER)
+	title.position = Vector2(20, 6)
+	root.add_child(title)
+	lv_lbl = _label("Lv 1", 22, Color("e8c45a"))
+	lv_lbl.position = Vector2(132, 8)
+	root.add_child(lv_lbl)
+	xp_bar = InkBar.new()
+	xp_bar.position = Vector2(132, 44)
+	xp_bar.size = Vector2(150, 10)
+	xp_bar.back = Color(Ink.PAPER, 0.22)
+	root.add_child(xp_bar)
+	found_lbl = _label("12 discovered", 20, Ink.PAPER)
+	found_lbl.position = Vector2(312, 20)
+	root.add_child(found_lbl)
+	combo_lbl = _label("", 28, Color("e8c45a"))
+	combo_lbl.position = Vector2(480, 8)
+	combo_lbl.pivot_offset = Vector2(30, 18)
+	root.add_child(combo_lbl)
+	combo_bar = InkBar.new()
+	combo_bar.fill = Color("e8c45a")
+	combo_bar.back = Color(Ink.PAPER, 0.22)
+	combo_bar.position = Vector2(480, 48)
+	combo_bar.size = Vector2(110, 8)
+	root.add_child(combo_bar)
+	var tabs := [["合 Forge", null], ["旅 Journey", _open_journey], ["兽 Bestiary", func(): get_tree().change_scene_to_file("res://scenes/gallery.tscn")]]
+	for i in tabs.size():
+		var b := _btn(tabs[i][0], Vector2(660 + i * 200, 12), Vector2(190, 44), tabs[i][1] if tabs[i][1] != null else func(): pass, 20)
+		b.disabled = tabs[i][1] == null
+		root.add_child(b)
+
+	# sidebar: search, sort, length filters, the list
+	search = LineEdit.new()
+	search.placeholder_text = "Search 字 / pinyin / meaning"
+	search.add_theme_font_size_override("font_size", 15)
+	search.position = SIDE_POS
+	search.size = Vector2(SIDE_W, 34)
+	search.add_theme_font_override("font", Ink.font())
+	search.text_changed.connect(func(_t): render_inventory())
+	root.add_child(search)
+	var si := 0
+	for m in [["new", "New"], ["rarity", "Rarity"], ["az", "A-Z"]]:
+		var b := _btn(m[1], SIDE_POS + Vector2(si * 90, 40), Vector2(86, 28), func(): _set_sort(m[0]), 15)
+		b.toggle_mode = true
+		sort_btns[m[0]] = b
+		root.add_child(b)
+		si += 1
+	var li := 0
+	for m in [[0, "All"], [1, "1字"], [2, "2字"], [3, "3字"], [4, "4+"]]:
+		var b := _btn(m[1], SIDE_POS + Vector2(li * 54, 74), Vector2(50, 26), func(): _set_len(m[0]), 14)
+		b.toggle_mode = true
+		len_btns[m[0]] = b
+		root.add_child(b)
+		li += 1
+	var panel := PanelContainer.new()
+	panel.position = SIDE_POS + Vector2(0, 106)
+	panel.size = Vector2(SIDE_W, 330)
+	panel.add_theme_stylebox_override("panel", Ink.panel(0.7))
+	root.add_child(panel)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	left_panel.add_child(scroll)
-	grid = HFlowContainer.new()
-	grid.size_flags_horizontal = SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	scroll.add_child(grid)
+	panel.add_child(scroll)
+	inv_flow = HFlowContainer.new()
+	inv_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inv_flow.add_theme_constant_override("h_separation", 5)
+	inv_flow.add_theme_constant_override("v_separation", 5)
+	scroll.add_child(inv_flow)
+	root.add_child(_btn("Clear board", SIDE_POS + Vector2(0, 444), Vector2(130, 30), _clear_board, 15))
+	root.add_child(_btn("Starters", SIDE_POS + Vector2(138, 444), Vector2(130, 30), _spawn_starters, 15))
+	_set_sort("new", false)
+	_set_len(0, false)
 
-	var side := VBoxContainer.new()
-	side.custom_minimum_size.x = 440
-	side.add_theme_constant_override("separation", 12)
-	body.add_child(side)
-	var slots_row := HBoxContainer.new()
-	slots_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	slots_row.add_theme_constant_override("separation", 14)
-	side.add_child(slots_row)
-	for i in 2:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(110, 110)
-		b.add_theme_font_size_override("font_size", 52)
-		b.pressed.connect(_clear_slot.bind(i))
-		slot_btn.append(b)
-		slots_row.add_child(b)
-		if i == 0:
-			var plus := Label.new()
-			plus.text = "+"
-			plus.add_theme_font_size_override("font_size", 40)
-			plus.add_theme_color_override("font_color", Ink.CINNABAR)
-			slots_row.add_child(plus)
-	var acts := HBoxContainer.new()
-	acts.add_theme_constant_override("separation", 12)
-	side.add_child(acts)
-	fuse_btn = _action("Fuse 融合", Ink.CINNABAR, _on_fuse)
-	split_btn = _action("Split 拆分", Color("4a3f33"), _on_split)
-	acts.add_child(fuse_btn)
-	acts.add_child(split_btn)
+	# toast line
+	toast_lbl = _label("", 19, Ink.INK, 8)
+	toast_lbl.position = Vector2(16, 560)
+	toast_lbl.size = Vector2(968, 28)
+	toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(toast_lbl)
 
-	var panel := PanelContainer.new()
-	panel.size_flags_vertical = SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", Ink.panel(0.88))
-	side.add_child(panel)
-	var inner := VBoxContainer.new()
-	panel.add_child(inner)
-	big = Label.new()
-	big.add_theme_font_size_override("font_size", 84)
-	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	inner.add_child(big)
-	card = RichTextLabel.new()
-	card.bbcode_enabled = true
-	card.size_flags_vertical = SIZE_EXPAND_FILL
-	card.text = "Pick two items on the left, then press Fuse.\nOr pick one and press Split."
-	inner.add_child(card)
-
-
-func _nav(text: String, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.pressed.connect(cb)
-	return b
-
-
-func _play(id: String) -> void:
-	Game.cutscene_id = id
-	Game.back_scene = "res://scenes/main.tscn"
-	get_tree().change_scene_to_file("res://scenes/cutscene.tscn")
+	# quest bar
+	var qp := PanelContainer.new()
+	qp.position = Vector2(16, 596)
+	qp.size = Vector2(1248, 112)
+	qp.add_theme_stylebox_override("panel", Ink.box(Color(Ink.INK, 0.9), Color(Ink.CINNABAR, 0.8), 12, 12))
+	root.add_child(qp)
+	var qh := HBoxContainer.new()
+	qh.add_theme_constant_override("separation", 18)
+	qp.add_child(qh)
+	var qt := PanelContainer.new()
+	qt.custom_minimum_size = Vector2(84, 88)
+	qt.add_theme_stylebox_override("panel", Ink.box(Color(Ink.PAPER, 0.95), Ink.CINNABAR, 10, 4))
+	qh.add_child(qt)
+	q_glyph = _label("?", 48, Ink.INK)
+	q_glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	q_glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	qt.add_child(q_glyph)
+	var qv := VBoxContainer.new()
+	qv.alignment = BoxContainer.ALIGNMENT_CENTER
+	qv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	qh.add_child(qv)
+	var tag := _label("QUEST", 14, Ink.CINNABAR)
+	qv.add_child(tag)
+	q_text = _label("", 24, Ink.PAPER)
+	q_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	q_text.custom_minimum_size = Vector2(700, 0)
+	qv.add_child(q_text)
+	q_sub = _label("", 16, Color(Ink.PAPER, 0.65))
+	qv.add_child(q_sub)
+	q_stars = _label("★★★", 30, Ink.GOLD)
+	qh.add_child(q_stars)
+	var skip := Button.new()
+	skip.text = "Skip"
+	skip.custom_minimum_size = Vector2(90, 40)
+	skip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	skip.pressed.connect(func():
+		Game.skip_quest()
+		render_quest())
+	qh.add_child(skip)
 
 
-func _bar(c: Color, w: int) -> ProgressBar:
-	var b := ProgressBar.new()
-	b.custom_minimum_size = Vector2(w, 18)
-	b.show_percentage = false
-	b.size_flags_vertical = SIZE_SHRINK_CENTER
-	b.add_theme_stylebox_override("fill", Ink.box(c, Color.TRANSPARENT, 6))
-	b.add_theme_stylebox_override("background", Ink.box(Color(Ink.INK, 0.18), Color.TRANSPARENT, 6))
-	return b
+func _set_sort(m: String, refresh := true) -> void:
+	sort_mode = m
+	for k in sort_btns:
+		sort_btns[k].set_pressed_no_signal(k == m)
+	if refresh:
+		render_inventory()
 
 
-func _action(text: String, c: Color, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.size_flags_horizontal = SIZE_EXPAND_FILL
-	b.custom_minimum_size.y = 52
-	for st in ["normal", "hover", "pressed", "disabled"]:
-		var col := c if st == "normal" else (c.lightened(0.15) if st == "hover" else (c.darkened(0.2) if st == "pressed" else Color(Ink.INK, 0.2)))
-		b.add_theme_stylebox_override(st, Ink.box(col))
-	for cc in ["font_color", "font_hover_color", "font_pressed_color"]:
-		b.add_theme_color_override(cc, Ink.PAPER)
-	b.pressed.connect(cb)
-	return b
+func _set_len(n: int, refresh := true) -> void:
+	len_filter = n
+	for k in len_btns:
+		len_btns[k].set_pressed_no_signal(k == n)
+	if refresh:
+		render_inventory()
 
 
-func _process(_dt: float) -> void:
-	combo_bar.value = Game.combo_state().frac * 100.0
+func _open_journey() -> void:
+	if ResourceLoader.exists("res://scenes/journey.tscn"):
+		get_tree().change_scene_to_file("res://scenes/journey.tscn")
+	else:
+		toast("The Journey is being rebuilt in ink. Soon.", Ink.DIM)
 
 
-func _refresh() -> void:
-	for c in grid.get_children():
+# ================= HUD =================
+func toast(text: String, color := Ink.INK) -> void:
+	toast_lbl.text = text
+	toast_lbl.add_theme_color_override("font_color", color)
+	toast_lbl.modulate.a = 1.0
+	if toast_tw:
+		toast_tw.kill()
+	toast_tw = create_tween()
+	toast_tw.tween_interval(3.0)
+	toast_tw.tween_property(toast_lbl, "modulate:a", 0.0, 0.6)
+
+
+func update_hud() -> void:
+	var lv := int(Game.S.level)
+	lv_lbl.text = "Lv %d" % lv
+	xp_bar.set_to(float(Game.S.xp) / float(Game.xp_need(lv)))
+	found_lbl.text = "%d discovered" % Game.S.discovered.size()
+	var cs := Game.combo_state()
+	combo_lbl.text = "×%d" % cs.combo if cs.combo > 1 else ""
+
+
+func render_quest() -> void:
+	var q: Variant = Game.current_quest()
+	if q == null:
+		q_glyph.text = "…"
+		q_stars.text = ""
+		if Game.S.quest.wait:
+			q_text.text = "Every quest of this chapter is done."
+			q_sub.text = "Go on the Journey to reach the next chapter and unlock more words."
+		else:
+			q_text.text = "All quests complete. You are a master of the forge."
+			q_sub.text = ""
+		return
+	q_glyph.text = q.target
+	q_glyph.add_theme_font_size_override("font_size", 48 if q.target.length() <= 1 else 34)
+	q_text.text = "Forge %s  %s: %s" % [q.target, Game.pinyin(q.target), Quiz.gloss(Game, q.target)]
+	q_sub.text = "HSK %d  ·  par %d  ·  moves %d" % [q.hsk, q.par, q.moves]
+	var live := 3 if q.moves <= q.par else (2 if q.moves <= ceili(q.par * 1.6) + 1 else 1)
+	q_stars.text = "★".repeat(live) + "☆".repeat(3 - live)
+
+
+# ================= inventory =================
+func _matches(w: String, q: String) -> bool:
+	if q == "":
+		return true
+	q = q.strip_edges().to_lower()
+	if w.contains(q):
+		return true
+	if Quiz.strip_tones(Game.pinyin(w)).begins_with(Quiz.strip_tones(q)):
+		return true
+	return Game.gloss(w).to_lower().contains(q)
+
+
+func render_inventory() -> void:
+	for c in inv_flow.get_children():
 		c.queue_free()
 	var items: Array = Game.item_order()
-	items.reverse()  # newest first
-	for w in items:
-		var t: String = Game.S.discovered[w].type
-		var b := Button.new()
-		b.text = w
-		b.custom_minimum_size = Vector2(64, 64)
-		b.add_theme_font_size_override("font_size", 28)
-		b.tooltip_text = "%s  %s\n%s" % [Game.pinyin(w), "★".repeat(Game.rarity_index(w) + 1), Game.gloss(w)]
-		b.add_theme_stylebox_override("normal", Ink.box(Color(1, 0.97, 0.9, 0.92), Ink.TYPE_COLOR.get(t, Ink.DIM)))
-		b.pressed.connect(_pick.bind(w))
-		grid.add_child(b)
-	for i in 2:
-		slot_btn[i].text = slots[i] if slots[i] != "" else "·"
-	fuse_btn.disabled = slots[0] == "" or slots[1] == ""
-	split_btn.disabled = slots[0] == "" and slots[1] == ""
-	var lv: int = int(Game.S.level)
-	head.text = "Lv %d  ·  %d items  ·  HSK cap %d" % [lv, Game.S.discovered.size(), Game.forge_cap()]
-	xp_bar.max_value = Game.xp_need(lv)
-	xp_bar.value = Game.S.xp
+	items = items.filter(func(w): return _matches(w, search.text) and (len_filter == 0 or (w.length() >= 4 if len_filter == 4 else w.length() == len_filter)))
+	match sort_mode:
+		"new": items.reverse()
+		"rarity": items.sort_custom(func(a, b): return Game.rarity_index(a) > Game.rarity_index(b) or (Game.rarity_index(a) == Game.rarity_index(b) and Game.S.discovered[a].t > Game.S.discovered[b].t))
+		"az": items.sort_custom(func(a, b): return Quiz.strip_tones(Game.pinyin(a)) < Quiz.strip_tones(Game.pinyin(b)))
+	for w in items.slice(0, 300):
+		var t := Tile.new().setup(w, true, fresh_items.has(w))
+		t.pressed.connect(_on_inv_pressed)
+		t.right_clicked.connect(_show_card)
+		t.tooltip_text = "%s  %s\n%s" % [Game.pinyin(w), "★".repeat(Game.rarity_index(w) + 1), Game.gloss(w)]
+		inv_flow.add_child(t)
 
 
-func _pick(w: String) -> void:
-	var i := 0 if slots[0] == "" else (1 if slots[1] == "" else 0)
-	slots[i] = w
-	_refresh()
-	_show_item(w)
+func _on_inv_pressed(t: Tile, _ev) -> void:
+	if busy or drag:
+		return
+	fresh_items.erase(t.item)
+	var mouse := mouse_pos
+	var nt := make_tile(t.item, mouse - BOARD_POS - Tile.SIZE / 2.0, false)
+	grab = -Tile.SIZE / 2.0
+	_begin_drag(nt)
 
 
-func _clear_slot(i: int) -> void:
-	slots[i] = ""
-	_refresh()
+func _show_card(t: Tile) -> void:
+	var w := t.item
+	var d: Dictionary = Game.S.discovered.get(w, {})
+	toast("%s  %s  ·  %s  ·  %s" % [w, Game.pinyin(w), Quiz.gloss(Game, w), d.get("why", "")], Ink.INK)
 
 
-func _show_item(w: String) -> void:
-	big.text = w
-	var d: Dictionary = Game.S.discovered[w]
-	var why: String = d.get("why", "A starting building block.")
-	card.text = "[center][color=#9a7b16]%s[/color]  %s[/center]\n%s\n\n[color=#6b5d4a]%s[/color]" % [Game.pinyin(w), "★".repeat(Game.rarity_index(w) + 1), Game.gloss(w), why]
+# ================= board =================
+func make_tile(item: String, pos: Vector2, pop := true, is_fresh := false) -> Tile:
+	var t := Tile.new().setup(item, false, is_fresh)
+	t.position = _clamp_pos(pos)
+	t.pressed.connect(_on_tile_pressed)
+	t.double_clicked.connect(do_split)
+	t.right_clicked.connect(_show_card)
+	board.add_child(t)
+	tiles.append(t)
+	if pop:
+		t.pop_in()
+	hint_lbl.modulate.a = 1.0 if tiles.size() <= 14 else 0.0
+	return t
 
 
-func _show_result(r: Dictionary) -> void:
-	var head_txt := ""
-	var body := ""
-	match r.kind:
-		"new":
-			big.text = r.item
-			head_txt = "[color=#c0392b]NEW  %s[/color]   +%d xp   combo ×%d%s" % [r.type, r.xp, r.combo, "   [color=#9a7b16]LEVEL UP![/color]" if r.levelUp else ""]
-			body = "%s  %s\n%s\n\n[color=#6b5d4a]%s[/color]\n\n%d of %d results of this pair found." % [Game.pinyin(r.item), "★".repeat(r.tier + 1), Game.gloss(r.item), r.why, r.found, r.secrets]
-		"route":
-			big.text = r.item
-			head_txt = "[color=#2f6f8f]NEW ROUTE[/color]   +%d xp" % r.xp
-			body = "You already own %s, but this is another way to make it (%d paths).\n\n[color=#6b5d4a]%s[/color]" % [r.item, r.paths, r.why]
-		"known":
-			big.text = r.item
-			head_txt = "[color=#6b5d4a]ALREADY KNOWN[/color]"
-			body = "%s + %s makes %s again. %d/%d results of this pair found." % [r.a, r.b, r.item, r.found, r.secrets]
-		"fizzle":
-			big.text = "✕"
-			head_txt = "[color=#6b5d4a]NOTHING HAPPENS[/color]"
-			body = "These two don't combine yet." if r.reason != "highhsk" else "They would make something of HSK %d. Your forge reaches HSK %d for now." % [r.level, r.cap]
-		"split":
-			big.text = r.item
-			head_txt = "[color=#8a6d3b]SPLIT[/color]"
-			body = "\n".join(r.parts.map(func(p): return "%s  %s%s" % [p.item, Game.gloss(p.item).get_slice(";", 0), "   [color=#c0392b]NEW +%d xp[/color]" % p.xp if p.isNew else ""]))
-		"unsplittable":
-			big.text = r.item
-			head_txt = "[color=#6b5d4a]CAN'T SPLIT[/color]"
-			body = "%s is already a basic building block." % r.item
-	card.text = "[center]%s[/center]\n\n%s" % [head_txt, body]
+func remove_tile(t: Tile) -> void:
+	tiles.erase(t)
+	t.vanish()
 
 
-func _on_fuse() -> void:
-	var r := Game.fuse(slots[0], slots[1])
-	slots = ["", ""]
-	_refresh()
-	_show_result(r)
-	if r.kind == "new":
-		_pop(big)
+func _clamp_pos(p: Vector2) -> Vector2:
+	return Vector2(clampf(p.x, 4.0, BOARD_SIZE.x - Tile.SIZE.x - 4.0), clampf(p.y, 4.0, BOARD_SIZE.y - Tile.SIZE.y - 30.0))
 
 
-func _on_split() -> void:
-	var w: String = slots[0] if slots[0] != "" else slots[1]
-	var r := Game.split(w)
-	slots = ["", ""]
-	_refresh()
-	_show_result(r)
+func center(t: Tile) -> Vector2:
+	return BOARD_POS + t.position + Tile.SIZE / 2.0
 
 
-## Tiny scale pop on the big character; real animation arrives with the art pass.
-func _pop(n: Control) -> void:
-	n.pivot_offset = n.size / 2.0
-	n.scale = Vector2(1.5, 1.5)
-	create_tween().tween_property(n, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+func _spawn_starters() -> void:
+	if busy:
+		return
+	for t in tiles.duplicate():
+		remove_tile(t)
+	var c := BOARD_SIZE / 2.0 - Tile.SIZE / 2.0 - Vector2(0, 14)
+	var n: int = Game.starters.size()
+	for i in n:
+		var a := -PI / 2.0 + float(i) / n * TAU
+		var t := make_tile(Game.starters[i], c + Vector2(cos(a) * 330.0, sin(a) * 150.0), false)
+		t.pop_in(i * 0.05)
+		get_tree().create_timer(i * 0.05 + 0.1).timeout.connect(func():
+			if is_instance_valid(t):
+				fx.burst(center(t), "inksplat", Color(Ink.CINNABAR, 0.9), 6, 140.0, 0.4, 0.04, 100.0)
+				Sfx.cue("pickup"))
+
+
+func _clear_board() -> void:
+	if busy:
+		return
+	for t in tiles.duplicate():
+		remove_tile(t)
+	Sfx.cue("drop")
+
+
+func _on_tile_pressed(t: Tile, _ev) -> void:
+	if busy or t.busy or drag:
+		return
+	grab = t.position - (mouse_pos - BOARD_POS)
+	_begin_drag(t)
+
+
+func _begin_drag(t: Tile) -> void:
+	drag = t
+	t.dragging = true
+	_drag_prev = t.position
+	board.move_child(t, board.get_child_count() - 1)
+	Sfx.cue("pickup")
+
+
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventMouseMotion or ev is InputEventMouseButton:
+		mouse_pos = ev.position
+	if drag and ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and not ev.pressed:
+		_drop()
+
+
+func _process(dt: float) -> void:
+	var cs := Game.combo_state()
+	combo_bar.set_to(cs.frac, false)
+	if cs.combo <= 1 and combo_lbl.text != "":
+		combo_lbl.text = ""
+	if drag and is_instance_valid(drag):
+		var want := _clamp_pos(mouse_pos - BOARD_POS + grab)
+		var np := drag.position.lerp(want, 1.0 - exp(-32.0 * dt))
+		drag.vel = drag.vel.lerp((np - _drag_prev) / maxf(dt, 0.001), 1.0 - exp(-14.0 * dt))
+		drag.position = np
+		_drag_prev = np
+		var tg := _find_target(drag)
+		for o in tiles:
+			o.hl = o == tg
+
+
+func _find_target(t: Tile) -> Tile:
+	var best: Tile
+	var bd := 64.0
+	for o in tiles:
+		if o == t or o.busy:
+			continue
+		var d := (o.position - t.position).length()
+		if d < bd:
+			bd = d
+			best = o
+	return best
+
+
+func _drop() -> void:
+	var t := drag
+	drag = null
+	for o in tiles:
+		o.hl = false
+	if not is_instance_valid(t):
+		return
+	t.dragging = false
+	t.vel = Vector2.ZERO
+	var mouse := mouse_pos
+	if mouse.x > SIDE_POS.x - 4.0 and mouse.y > SIDE_POS.y:  # dropped back on the list: put it away
+		remove_tile(t)
+		Sfx.cue("drop")
+		return
+	var target := _find_target(t)
+	if target != null and not busy:
+		await do_fuse(t, target)
+	else:
+		Sfx.cue("drop")
+		var tw := create_tween()
+		tw.tween_property(t.body, "scale", Vector2(1.12, 0.88), 0.07)
+		tw.tween_property(t.body, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# ================= fusion =================
+func do_fuse(a: Tile, b: Tile) -> void:
+	busy = true
+	a.busy = true
+	b.busy = true
+	a.forging = true
+	b.forging = true
+	var mid := b.position
+	var ctr := center(b)
+	create_tween().tween_property(a, "position", mid + Vector2(16, 0), 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	fx.burst(ctr, "flame", Color(1, 0.75, 0.4, 0.85), 14, 160.0, 0.5, 0.05, -140.0, 360.0)
+	fx.ring(ctr, 150.0, Color(Ink.GOLD, 0.8))
+	Sfx.cue("charge")
+	var res := Game.fuse(a.item, b.item)
+	await get_tree().create_timer(0.42).timeout
+	a.forging = false
+	b.forging = false
+	if res.kind == "fizzle":
+		a.busy = false
+		b.busy = false
+		busy = false
+		fx.burst(ctr, "inksplat", Color(0.55, 0.55, 0.55, 0.7), 8, 170.0, 0.55, 0.06, 220.0)
+		fx.shake(5.0)
+		Sfx.cue("fizzle")
+		a.shake_it()
+		b.shake_it()
+		create_tween().tween_property(a, "position", _clamp_pos(mid + Vector2(-56, 0)), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		create_tween().tween_property(b, "position", _clamp_pos(mid + Vector2(56, 0)), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var why := "%s + %s make nothing that fits. Try another pair." % [a.item, b.item]
+		if res.reason == "highhsk":
+			why = "That word is HSK %d, and the forge reaches HSK %d at your level." % [res.level, res.cap]
+		toast(why, Ink.CINNABAR)
+		update_hud()
+		return
+	remove_tile(a)
+	remove_tile(b)
+	var tier := Game.rarity_index(res.item)
+	var color: Color = Ink.TYPE_COLOR.get(res.type, Ink.CINNABAR)
+	if res.kind == "known":
+		make_tile(res.item, mid)
+		fx.burst(ctr, "inksplat", color, 12, 260.0, 0.6, 0.07, 400.0)
+		fx.ring(ctr, 180.0, color)
+		Sfx.cue("known")
+		toast("Already known: %s%s" % [res.item, ("   ·   pair secrets %d/%d" % [res.found, res.secrets]) if res.secrets > 1 else ""], Ink.DIM)
+		busy = false
+		update_hud()
+		return
+	if res.kind == "route":
+		var rt := make_tile(res.item, mid)
+		rt.flash(0.6)
+		fx.ring(ctr, 240.0, color)
+		fx.burst(ctr, "inksplat", color, 18, 320.0, 0.7, 0.08, 500.0)
+		fx.pop_text(ctr + Vector2(0, -60), "+%d XP" % res.xp, Ink.GOLD, 34)
+		fx.pop_text(ctr + Vector2(0, -100), "NEW PATH", color, 26)
+		Sfx.cue("route")
+		toast("New path to %s: %s + %s  ·  %d ways to make it" % [res.item, res.a, res.b, res.paths], Ink.BLUE)
+		busy = false
+		update_hud()
+		render_inventory()
+		_after(res)
+		return
+	# new discovery
+	fx.screen_flash(0.2 + tier * 0.08, 0.3)
+	fx.ring(ctr, 300.0 + tier * 70.0, color)
+	get_tree().create_timer(0.08).timeout.connect(func(): fx.ring(ctr, 200.0, Color.WHITE))
+	fx.burst(ctr, "inksplat", color, 26 + tier * 10, 520.0 + tier * 60.0, 0.9, 0.09, 520.0)
+	fx.burst(ctr, "flame", Color(1, 0.8, 0.5, 0.9), 12 + tier * 4, 300.0, 0.7, 0.05, -60.0, 360.0)
+	if tier >= 3:
+		fx.speedlines(0.6, 0.6)
+	fx.shake(9.0 + tier * 4.0)
+	Sfx.cue("fuse")
+	var nt := make_tile(res.item, mid, true, true)
+	nt.flash(0.5)
+	fx.pop_text(ctr + Vector2(0, -60), "+%d XP" % res.xp, Ink.GOLD, 40)
+	if res.combo > 1:
+		get_tree().create_timer(0.12).timeout.connect(func(): fx.pop_text(ctr + Vector2(0, -105), "COMBO ×%d" % res.combo, Ink.CINNABAR, 28 + res.combo * 2))
+		combo_lbl.scale = Vector2(1.7, 1.7)
+		create_tween().tween_property(combo_lbl, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	fresh_items[res.item] = true
+	watermark.text = res.item.substr(0, 1)
+	render_inventory()
+	update_hud()
+	if res.secrets > 1 and res.found < res.secrets:
+		toast("This pair hides %d more secret%s. Fuse it again!" % [res.secrets - res.found, "s" if res.secrets - res.found > 1 else ""], Ink.GOLD)
+	var big: bool = tier >= 1 or res.quest != null or Game.S.discovered.size() <= Game.starters.size() + 5
+	if big:
+		await show_reveal(res)
+	busy = false
+	_after(res)
+
+
+func _after(res: Dictionary) -> void:
+	if res.get("levelUp", false):
+		fx.stamp("升级", "LEVEL UP  ·  Lv %d" % int(Game.S.level), Ink.GOLD, 0.8, 190)
+		Sfx.cue("levelup")
+	if res.get("quest") != null:
+		var q: Dictionary = res.quest
+		fx.stamp("完成", "QUEST COMPLETE  %s  %s   +%d XP" % [q.target, "★".repeat(q.stars), q.bonus + q.daily], Ink.CINNABAR, 1.0, 170)
+		Sfx.cue("quest")
+		render_quest()
+	update_hud()
+
+
+# ================= split =================
+func do_split(t: Tile) -> void:
+	if busy or t.busy:
+		return
+	var res := Game.split(t.item)
+	var ctr := center(t)
+	if res.kind == "unsplittable":
+		t.shake_it()
+		Sfx.cue("fizzle")
+		toast("%s is a root form (独体字). It can't be split further." % t.item, Ink.DIM)
+		return
+	Sfx.cue("split")
+	fx.shake(5.0)
+	fx.ring(ctr, 240.0, Ink.BLUE)
+	fx.burst(ctr, "iceshard", Color(0.85, 0.92, 1, 0.9), 14, 420.0, 0.6, 0.06, 500.0)
+	var pos := t.position
+	remove_tile(t)
+	var n: int = res.parts.size()
+	var news := 0
+	for i in n:
+		var p: Dictionary = res.parts[i]
+		var off := (i - (n - 1) / 2.0) * 96.0
+		var nt := make_tile(p.item, pos, true, p.isNew)
+		create_tween().tween_property(nt, "position", _clamp_pos(pos + Vector2(off, (i % 2) * 30.0 if n > 2 else 0.0)), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if p.isNew:
+			news += 1
+			fresh_items[p.item] = true
+			fx.pop_text(ctr + Vector2(off, -50), "+%d XP" % p.xp, Ink.BLUE, 28)
+			_after(p)
+	if news > 0:
+		toast("拆 Split %s → %s  ·  %d new!" % [res.item, " + ".join(res.parts.map(func(p): return p.item)), news], Ink.GOLD)
+	render_inventory()
+	update_hud()
+
+
+# ================= reveal =================
+func show_reveal(res: Dictionary) -> void:
+	var rar := Game.rarity_index(res.item)
+	var rc: Color = Tile.RARITY_COLOR[rar]
+	reveal_closed = false
+	reveal_root = Control.new()
+	reveal_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	reveal_root.theme = Ink.make_theme()
+	reveal_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	over.add_child(reveal_root)
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.05, 0.03, 0.02, 0.0)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE  # clicks must reach reveal_root to dismiss the card
+	reveal_root.add_child(dim)
+	var card := PanelContainer.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.custom_minimum_size = Vector2(560, 0)
+	card.add_theme_stylebox_override("panel", Ink.box(Color(Ink.PAPER, 0.98), rc, 18, 24))
+	reveal_root.add_child(card)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	card.add_child(v)
+	var rl := _label("%s%s" % ["", RARITY_NAME[rar]], 18, rc)
+	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(rl)
+	var g := _label(res.item, 150 if res.item.length() <= 1 else (96 if res.item.length() == 2 else 70), Ink.INK)
+	g.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	g.pivot_offset = Vector2(280, 90)
+	v.add_child(g)
+	var py := _label(Game.pinyin(res.item), 30, Ink.CINNABAR)
+	py.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(py)
+	var mean := _label(Game.gloss(res.item), 22, Ink.INK)
+	mean.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mean.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mean.custom_minimum_size = Vector2(500, 0)
+	v.add_child(mean)
+	var ex := ""
+	for e in Game.examples:
+		if e[0].contains(res.item):
+			ex = "%s   %s" % [e[0], e[1]]
+			break
+	if ex != "":
+		var el := _label(ex, 17, Ink.DIM)
+		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		el.custom_minimum_size = Vector2(500, 0)
+		v.add_child(el)
+	var link := _label("%s %s  ·  %s + %s" % [LINK_ZH.get(res.type, ""), res.type, res.a, res.b], 19, Ink.TYPE_COLOR.get(res.type, Ink.CINNABAR))
+	link.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(link)
+	var why := _label(res.why, 16, Ink.DIM)
+	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	why.custom_minimum_size = Vector2(500, 0)
+	v.add_child(why)
+	card.reset_size()
+	card.position = Vector2(640, 360) - card.size / 2.0
+	card.pivot_offset = card.size / 2.0
+	card.scale = Vector2(0.6, 0.6)
+	card.modulate.a = 0.0
+	# the red "new" seal
+	var seal := PanelContainer.new()
+	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seal.add_theme_stylebox_override("panel", Ink.box(Ink.CINNABAR, Color.TRANSPARENT, 6, 8))
+	seal.add_child(_label("新", 40, Ink.PAPER))
+	reveal_root.add_child(seal)
+	seal.position = card.position + Vector2(card.size.x - 80, 14)
+	seal.pivot_offset = Vector2(36, 36)
+	seal.scale = Vector2(3.0, 3.0)
+	seal.modulate.a = 0.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(dim, "color:a", 0.55, 0.2)
+	tw.tween_property(card, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "modulate:a", 1.0, 0.18)
+	Sfx.cue("reveal")
+	g.scale = Vector2(1.7, 1.7)
+	create_tween().tween_property(g, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.12)
+	fx.burst(Vector2(640, 280), "inksplat", rc, 18, 420.0, 0.8, 0.08, 300.0)
+	var st := create_tween()
+	st.tween_interval(0.7)
+	st.tween_callback(func():
+		seal.modulate.a = 1.0
+		fx.shake(8.0)
+		Sfx.cue("stamp"))
+	st.tween_property(seal, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	reveal_root.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed:
+			reveal_closed = true)
+	var t0 := Time.get_ticks_msec()
+	while not reveal_closed and Time.get_ticks_msec() - t0 < int(REVEAL_SEC * 1000):
+		await get_tree().process_frame
+	var out := create_tween().set_parallel(true)
+	out.tween_property(reveal_root, "modulate:a", 0.0, 0.22)
+	await out.finished
+	reveal_root.queue_free()
