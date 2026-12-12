@@ -124,8 +124,8 @@ func fresh() -> Dictionary:
 	var d := {}
 	for i in starters.size():
 		d[starters[i]] = {"from": null, "type": "START", "t": i}
-	return {"v": 2, "discovered": d, "order": starters.size(), "routes": {}, "xp": 0, "level": 1,
-		"combo": 0, "lastNew": 0.0, "stats": {"fusions": 0, "splits": 0, "fizzles": 0, "routes": 0},
+	return {"v": 2, "discovered": d, "order": starters.size(), "routes": {}, "aiCache": {}, "xp": 0, "level": 1,
+		"combo": 0, "lastNew": 0.0, "stats": {"fusions": 0, "splits": 0, "fizzles": 0, "routes": 0, "aiCalls": 0, "aiAccepted": 0, "aiRejected": 0},
 		"adv": {"chapter": 0, "duels": {}, "incense": 0, "quests": {}, "gates": {}, "met": {}, "loc": "village", "credits": 1},
 		"quest": {"i": -1, "moves": 0, "stars": {}, "wait": false}, "streak": {"last": "", "count": 0, "best": 0}}
 
@@ -145,9 +145,12 @@ func load_game() -> void:
 			for k in f.adv:  # saves from before duels existed
 				if not S.adv.has(k):
 					S.adv[k] = f.adv[k]
-			for k in ["quest", "streak"]:
+			for k in ["quest", "streak", "aiCache"]:
 				if not S.has(k):
 					S[k] = f[k]
+			for k in f.stats:
+				if not S.stats.has(k):
+					S.stats[k] = f.stats[k]
 	if int(S.quest.i) < 0 and not S.quest.wait:
 		next_quest(false)
 
@@ -370,10 +373,10 @@ func _record(item: String, from: Variant, type: String, extra := {}) -> void:
 	S.order += 1
 
 
-func _reward_new(item: String, type: String, half := false) -> Dictionary:
+func _reward_new(item: String, type: String, half := false, ai := false) -> Dictionary:
 	var combo := _bump_combo()
 	var tier := rarity_index(item)
-	var xp: int = RARITY_XP[tier] + (6 if type == "MEANING" or type == "SOUND" else 0)
+	var xp: int = RARITY_XP[tier] + (6 if type == "MEANING" or type == "SOUND" else 0) + (8 if ai else 0)
 	if half:
 		xp = ceili(xp / 2.0)
 	xp = int(roundf(xp * (1.0 + (combo - 1) * 0.25)))
@@ -409,7 +412,7 @@ func _new_route(a: String, b: String, o: Dictionary, extra := {}) -> Dictionary:
 		S.routes[o.r] = []
 	S.routes[o.r].append([a, b, o.type])
 	S.stats.routes += 1
-	var xp := 4 + rarity_index(o.r) * 3
+	var xp := 4 + rarity_index(o.r) * 3 + (4 if o.get("ai", false) else 0)
 	var up := _add_xp(xp)
 	var res := {"kind": "route", "a": a, "b": b, "item": o.r, "type": o.type, "xp": xp,
 		"levelUp": up, "quest": check_quest(o.r), "paths": 1 + S.routes[o.r].size(), "why": describe_why(a, b, o.r, o.type)}
@@ -419,15 +422,80 @@ func _new_route(a: String, b: String, o: Dictionary, extra := {}) -> Dictionary:
 
 
 # ---------- core actions ----------
-## Fuse a + b. Results: new / route / known / fizzle.
-func fuse(a: String, b: String) -> Dictionary:
-	S.stats.fusions += 1
-	count_move()
-	var k := key(a, b)
+var ai_online := false  # set by the Ai autoload
+
+
+func _ai() -> Node:
+	var ml := Engine.get_main_loop()
+	return ml.root.get_node_or_null("Ai") if ml is SceneTree else null
+
+
+## Everything this pair can make right now: offline recipes first, then answers the AI gave before.
+func _options(k: String) -> Array:
 	var options: Array = []
 	for pr in recipes.get(k, []):
 		if forge_allowed(pr[0]):
 			options.append({"r": pr[0], "type": TYPE_FROM_CODE[pr[1]]})
+	for x in S.aiCache.get(k, []):
+		if x.has("r") and forge_allowed(x.r):
+			options.append({"r": x.r, "type": x.type, "why": x.get("why", ""), "ai": true})
+	return options
+
+
+## True when this pair has nothing new or unrecorded left to give, so the AI may be asked for one more.
+func needs_ai(a: String, b: String) -> bool:
+	var k := key(a, b)
+	var options := _options(k)
+	for o in options:
+		if not has(o.r) or not _route_known(o.r, k):
+			return false
+	for x in S.aiCache.get(k, []):
+		if x.get("inert", false):
+			return false
+	return true
+
+
+## Like fuse, but asks the AI first when the pair has no recipe on record (async: may take a few seconds).
+func fuse_ai(a: String, b: String) -> Dictionary:
+	var ai := _ai()
+	if ai != null and ai.online and needs_ai(a, b):
+		var k := key(a, b)
+		var options := _options(k)
+		var exclude: Array = options.map(func(o): return o.r)
+		var entry := {}
+		if options.is_empty() and not S.aiCache.has(k) and ai.provider == "shared":  # someone may already have settled this pair
+			var lock: Dictionary = await ai.lock_get(k)
+			if not lock.is_empty() and lex.has(lock.r) and forge_allowed(lock.r):
+				entry = {"r": lock.r, "type": lock.get("type", "MEANING"), "why": lock.get("why", "")}
+				S.aiCache[k] = [entry]
+		if entry.is_empty():
+			S.stats.aiCalls += 1
+			var res: Dictionary = await ai.fuse(self, a, b, exclude, forge_cap())
+			if res.ok and forge_allowed(res.result):
+				S.stats.aiAccepted += 1
+				entry = {"r": res.result, "type": res.link, "why": res.why}
+				if not S.aiCache.has(k):
+					S.aiCache[k] = []
+				S.aiCache[k].append(entry)
+				ai.lock_put(k, entry)
+			else:
+				S.stats.aiRejected += 1
+				var reason: String = res.get("reason", "none")
+				if res.ok:
+					reason = "highhsk"
+				if not (reason in ["timeout", "network", "offline", "highhsk"]):
+					if not S.aiCache.has(k):
+						S.aiCache[k] = []
+					S.aiCache[k].append({"inert": true, "reason": reason})
+	return fuse(a, b)
+
+
+## Fuse a + b with offline recipes and cached AI answers. Results: new / route / known / fizzle.
+func fuse(a: String, b: String) -> Dictionary:
+	S.stats.fusions += 1
+	count_move()
+	var k := key(a, b)
+	var options := _options(k)
 	var pick: Variant = null
 	for o in options:
 		if not has(o.r):
@@ -448,14 +516,18 @@ func fuse(a: String, b: String) -> Dictionary:
 			save()
 			if too_high.size() > 0:
 				return {"kind": "fizzle", "a": a, "b": b, "reason": "highhsk", "level": too_high.min(), "cap": forge_cap()}
-			return {"kind": "fizzle", "a": a, "b": b, "reason": "inert"}
+			for x in S.aiCache.get(k, []):
+				if x.get("inert", false):
+					return {"kind": "fizzle", "a": a, "b": b, "reason": x.get("reason", "inert")}
+			return {"kind": "fizzle", "a": a, "b": b, "reason": "none" if ai_online else "offline"}
 		save()
 		return {"kind": "known", "a": a, "b": b, "item": options[0].r, "type": options[0].type,
 			"secrets": total, "found": total}
-	var why := describe_why(a, b, pick.r, pick.type)
-	_record(pick.r, [a, b], pick.type, {"why": why})
-	var res := {"kind": "new", "a": a, "b": b, "item": pick.r, "type": pick.type, "why": why}
-	res.merge(_reward_new(pick.r, pick.type))
+	var is_ai: bool = pick.get("ai", false)
+	var why: String = pick.why if is_ai and pick.get("why", "") != "" else describe_why(a, b, pick.r, pick.type)
+	_record(pick.r, [a, b], pick.type, {"why": why, "ai": is_ai})
+	var res := {"kind": "new", "a": a, "b": b, "item": pick.r, "type": pick.type, "why": why, "ai": is_ai}
+	res.merge(_reward_new(pick.r, pick.type, false, is_ai))
 	var seen := {}
 	for o in options:
 		seen[o.r] = true

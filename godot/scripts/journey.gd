@@ -185,6 +185,7 @@ func _travel(id: String) -> void:
 		toast("%s is closed.  %s" % [Story.LOCATIONS[id].zh, why], Ink.CINNABAR)
 		return
 	Game.S.adv.loc = id
+	Game.S.adv.zone = ""  # arrive at the zone's own entrance
 	Game.save()
 	fx.fade_black(0.0, 1.0, 0.35)
 	await get_tree().create_timer(0.4).timeout

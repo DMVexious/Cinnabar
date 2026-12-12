@@ -56,6 +56,15 @@ func _init() -> void:
 	for loc in Story.LOCATIONS:
 		if g.scene_bg(Story.LOCATIONS[loc].bg) == null:
 			missing.append("stage background: " + loc)
+	for gname in ["grass", "path", "stone", "water", "bridge", "rock", "field", "flower", "sand", "ash", "temple", "lava", "moss", "snow"]:
+		if g._tex("res://art/ground/%s.webp" % gname) == null:
+			missing.append("ground texture: " + gname)
+	for b in ["temple", "school", "home_a", "home_b", "grandma", "hut", "smithy", "academyhall", "pavilion", "gardenhouse", "opera", "snowshrine", "grandforge", "shop_store", "shop_tea", "shop_food", "shop_goods", "city_a", "city_b", "city_c"]:
+		if g._tex("res://art/buildings/%s.webp" % b) == null:
+			missing.append("building: " + b)
+	for pr in ["tree_a", "tree_b", "pine_a", "pine_b", "rock_a", "rock_b", "rock_c", "bamboo_a", "bamboo_b", "lantern", "well", "bigtree", "volcano", "stall_a", "stall_b", "stall_c", "gate", "arch", "mushroom"]:
+		if g._tex("res://art/props/%s.webp" % pr) == null:
+			missing.append("prop: " + pr)
 	print("backgrounds %d, speakers/shown %d" % [bgs.size(), shown.size()])
 	for m in missing:
 		print("MISSING ", m)

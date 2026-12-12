@@ -1,36 +1,63 @@
 extends Node
-## A story location: a painted ink scene where the hero walks (A/D, arrows, or click) and the villagers stand.
-## Talk to them for quests; cutscenes and duels play on top. Rules live in Story / Game; this is presentation.
+## The walking world. Each zone is the web game's own tile map (tiles, scenery, portals: data/world_zones.json) painted in ink:
+## a shader blends the ground textures, buildings / trees / props are y-sorted sprites, collision is the tile grid, lanterns light the dusk.
+## Talk to villagers for quests; cutscenes and duels play on top. Rules live in Story / Game; this is presentation.
 
-const BG_W := 1920.0  # the painted scene (1280 px) shown at 1.5x so the street is wide enough for a crowd
-const VIEW_W := 1280.0
-const BG_Y := -470.0
-const BG_SCALE := 1.5
-const GROUND_Y := 658.0
-const FIG_H := 312.0
-const TALK_RANGE := 125.0
-const SPEED := 340.0
+const TP := 48.0  # pixels per tile (the web game used 32)
+const K := TP / 32.0
+const FIG_H := 122.0
+const TALK_RANGE := 86.0
+const SPEED := 235.0
+const R := 9.0  # collision half-width at the feet
+const GROUNDS := ["grass", "path", "stone", "water", "bridge", "rock", "field", "flower", "sand", "ash", "temple", "lava", "moss", "snow"]
+const TILE_GROUND := {0: "grass", 1: "path", 2: "stone", 3: "water", 4: "bridge", 6: "rock", 8: "field", 9: "flower", 11: "sand", 14: "ash", 15: "temple", 16: "lava", 17: "moss", 18: "snow"}
+const SOLID := [3, 5, 6, 7, 10, 13, 16]  # WATER TREE ROCK WALL BAMBOO GATE LAVA
+const T_GATE := 13
+const BUILDING_ART := {"temple": "temple", "school": "school", "home1": "home_a", "home2": "home_b", "grandma": "grandma", "hut": "hut", "forge": "smithy",
+	"hall": "academyhall", "pavilion": "pavilion", "garden": "gardenhouse", "pagoda": "temple", "stage": "opera", "snowshrine": "snowshrine", "grandforge": "grandforge"}
+const SIGN_ART := {"店": "shop_store", "茶": "shop_tea", "饭": "shop_food", "货": "shop_goods"}
+## kind -> [sprite names, size in tiles, "h" = height / "w" = width]
+const PROPS := {
+	"tree": [["tree_a", "tree_b"], 3.6, "h"], "pine": [["pine_a", "pine_b"], 4.4, "h"], "rock": [["rock_a", "rock_b", "rock_c"], 1.5, "h"],
+	"bamboo": [["bamboo_a", "bamboo_b"], 3.4, "h"], "lantern": [["lantern"], 2.3, "h"], "well": [["well"], 2.6, "h"], "bigtree": [["bigtree"], 8.5, "h"],
+	"volcano": [["volcano"], 11.0, "w"], "stall": [["stall_a", "stall_b", "stall_c"], 3.3, "w"], "gate": [["gate"], 3.4, "w"], "arch": [["arch"], 4.6, "w"],
+	"mushroom": [["mushroom"], 1.5, "h"],
+}
 
+var data: Dictionary
 var loc := "village"
+var Z: Dictionary
+var W := 0
+var H := 0
+var tiles: PackedInt32Array
 var world: Node2D
-var bg: Sprite2D
-var hero: Sprite2D
+var ground: ColorRect
+var ysort: Node2D
+var tags: Node2D
 var cam: Camera2D
+var shade: CanvasModulate
 var hud: CanvasLayer
 var over: CanvasLayer
 var fx: DuelFX
-var actors: Array = []  # {data, node, tag, mark, x}
-var hx := 180.0
-var scroll := 0.0
+var hero: Sprite2D
+var hpos := Vector2.ZERO
+var face_left := false
 var walk_t := 0.0
-var target_x := -1.0
+var actors: Array = []  # {data, node, tag, mark, x, y, tex, k}
+var gate_nodes := {}  # gate id -> Array of nodes to hide when it opens
+var arches: Array = []
+var target := Vector2(-1, -1)
 var target_actor: Dictionary = {}
 var near: Dictionary = {}
 var talking := false
 var busy := false
-var edge_hold := 0.0
 var tex_idle: Texture2D
 var tex_walk: Array[Texture2D] = []
+var _ground_tex: Texture2DArray
+var _noise: NoiseTexture2D
+var _tex_cache := {}
+var _portal_cool := 0.0
+var _moving := false
 
 # hud
 var loc_lbl: Label
@@ -58,24 +85,17 @@ signal advance_pressed
 
 func _ready() -> void:
 	Game.demo = false
+	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/world_zones.json"))
 	loc = Game.S.adv.get("loc", "village")
 	if not Story.unlocked(Game, loc):
 		loc = "village"
 	Game.S.adv.loc = loc
-	_build_world()
-	_build_hud()
-	_build_dialogue()
-	render_hud()
-	_arrive()
-
-
-# ================= building =================
-func _build_world() -> void:
 	world = Node2D.new()
 	add_child(world)
 	cam = Camera2D.new()
+	cam.position_smoothing_enabled = true
+	cam.position_smoothing_speed = 7.0
 	add_child(cam)
-	cam.make_current()
 	hud = CanvasLayer.new()
 	hud.layer = 10
 	add_child(hud)
@@ -85,124 +105,468 @@ func _build_world() -> void:
 	fx = DuelFX.new()
 	add_child(fx)
 	fx.setup(world, over, cam)
+	shade = CanvasModulate.new()
+	add_child(shade)
+	_load_shared()
+	_build_hud()
+	_build_dialogue()
+	enter_zone(loc, Vector2(-1, -1), true)
+	render_hud()
+	cam.make_current()
 
-	var info: Dictionary = Story.LOCATIONS[loc]
-	bg = Sprite2D.new()
-	bg.texture = Game.scene_bg(info.bg)
-	bg.centered = false
-	bg.position = Vector2(0, BG_Y)
-	bg.scale = Vector2.ONE * BG_SCALE
-	bg.z_index = -20
-	world.add_child(bg)
-	var amb_map: Dictionary = load("res://scripts/duel.gd").AMBIENT
-	var amb_key: String = {"village": "market", "forest": "forest", "volcano": "volcano", "academy": "forest", "temple": "temple", "market": "market", "city": "river", "shrine": "snow", "forgehall": "volcano"}[loc]
-	var amb: Dictionary = amb_map.get(amb_key, {})
-	if not amb.is_empty() and fx.tex(amb.tex):
-		var p := CPUParticles2D.new()
-		p.texture = fx.tex(amb.tex)
-		p.position = Vector2(BG_W / 2.0, 760 if amb.up else -30)
-		p.z_index = 20
-		p.amount = 30
-		p.lifetime = 8.0
-		p.preprocess = 8.0
-		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-		p.emission_rect_extents = Vector2(BG_W / 2.0, 8)
-		p.direction = Vector2.UP if amb.up else Vector2.DOWN
-		p.spread = 20.0
-		p.initial_velocity_min = 22.0
-		p.initial_velocity_max = 70.0
-		p.gravity = Vector2.ZERO
-		p.scale_amount_min = amb.scale * 0.6
-		p.scale_amount_max = amb.scale
-		p.angular_velocity_min = -50.0
-		p.angular_velocity_max = 50.0
-		p.color = amb.color
-		world.add_child(p)
 
-	var list := Story.npcs_at(Game, loc)
-	var n := list.size()
-	for i in n:
-		var x: float = 250.0 + (BG_W - 500.0) * (float(i) / maxf(n - 1, 1)) if n > 1 else BG_W * 0.6
-		_add_actor(list[i], x, i % 2 == 1)
+func _tex(kind: String, name: String) -> Texture2D:
+	var key := kind + "/" + name
+	if not _tex_cache.has(key):
+		_tex_cache[key] = Game._tex("res://art/%s/%s.webp" % [kind, name])
+	return _tex_cache[key]
 
-	tex_idle = Game._tex("res://art/fighters/hero1_idle.webp")
+
+func _load_shared() -> void:
+	var imgs: Array[Image] = []
+	for g in GROUNDS:
+		var im: Image = (load("res://art/ground/%s.webp" % g) as Texture2D).get_image()
+		im.convert(Image.FORMAT_RGB8)
+		im.resize(512, 512)
+		imgs.append(im)
+	_ground_tex = Texture2DArray.new()
+	_ground_tex.create_from_images(imgs)
+	var n := FastNoiseLite.new()
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = 0.02
+	n.fractal_octaves = 3
+	_noise = NoiseTexture2D.new()
+	_noise.noise = n
+	_noise.width = 256
+	_noise.height = 256
+	_noise.seamless = true
+	tex_idle = _tex("fighters", "hero1_idle")
 	for w in ["walk1", "walk2"]:
-		tex_walk.append(Game._tex("res://art/fighters/hero1_%s.webp" % w))
+		tex_walk.append(_tex("fighters", "hero1_%s" % w))
+
+
+# ================= building a zone =================
+func _clear_zone() -> void:
+	for c in world.get_children():
+		c.queue_free()
+	actors.clear()
+	gate_nodes.clear()
+	arches.clear()
+	near = {}
+	target = Vector2(-1, -1)
+
+
+func enter_zone(id: String, at_tile: Vector2, first := false) -> void:
+	loc = id
+	Game.S.adv.loc = id
+	Z = data.zones[id]
+	W = int(Z.W)
+	H = int(Z.H)
+	tiles = PackedInt32Array(Z.tiles)
+	if id == "village":  # the export ran with every gate open, so put the gate tiles back (they are walkable only once their quest is done)
+		for gid in data.gates:
+			for t in data.gates[gid].tiles:
+				tiles[int(t[1]) * W + int(t[0])] = T_GATE
+	_clear_zone()
+	_build_ground()
+	ysort = Node2D.new()
+	ysort.y_sort_enabled = true
+	world.add_child(ysort)
+	tags = Node2D.new()
+	tags.z_index = 200
+	world.add_child(tags)
+	_build_objects()
+	_build_actors()
+	_build_hero(at_tile)
+	_build_lights()
+	cam.limit_left = 0
+	cam.limit_top = 0
+	cam.limit_right = int(W * TP)
+	cam.limit_bottom = int(H * TP)
+	cam.position = hpos
+	cam.reset_smoothing()
+	_apply_gates()
+	loc_lbl.text = "%s  %s" % [Z.zh, Z.en]
+	render_hud()
+	if not first:
+		fx.fade_black(1.0, 0.0, 0.5)
+	fx.stamp(Z.zh, Z.en, Ink.CINNABAR, 0.45, 150)
+
+
+func _zone_base() -> int:
+	var counts := {}
+	for t in tiles:
+		if t in [0, 2, 14, 15, 17, 18]:
+			counts[t] = counts.get(t, 0) + 1
+	var best := 0
+	var bn := -1
+	for t in counts:
+		if counts[t] > bn:
+			bn = counts[t]
+			best = t
+	return best
+
+
+func _build_ground() -> void:
+	var base := _zone_base()
+	var img := Image.create(W, H, false, Image.FORMAT_R8)
+	for y in H:
+		for x in W:
+			var t: int = tiles[y * W + x]
+			var gname: String = TILE_GROUND.get(t, TILE_GROUND[base])
+			img.set_pixel(x, y, Color(float(GROUNDS.find(gname)) / 255.0, 0, 0))
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/ground.gdshader")
+	m.set_shader_parameter("ids", ImageTexture.create_from_image(img))
+	m.set_shader_parameter("grounds", _ground_tex)
+	m.set_shader_parameter("noise", _noise)
+	m.set_shader_parameter("grid", Vector2(W, H))
+	m.set_shader_parameter("tile_px", TP)
+	ground = ColorRect.new()
+	ground.size = Vector2(W, H) * TP
+	ground.material = m
+	ground.z_index = -100
+	world.add_child(ground)
+
+
+## bias pushes the y-sort origin south, so a villager standing in a doorway draws in front of that building.
+func _place(tex: Texture2D, feet: Vector2, size_px: float, by_height: bool, flip := false, bias := 0.0) -> Node2D:
+	var holder := Node2D.new()
+	holder.position = feet + Vector2(0, bias)
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.centered = false
+	var sc := size_px / float(tex.get_height() if by_height else tex.get_width())
+	s.scale = Vector2(-sc if flip else sc, sc)
+	s.position = Vector2((tex.get_width() * sc / 2.0) if flip else (-tex.get_width() * sc / 2.0), -tex.get_height() * sc - bias)
+	holder.add_child(s)
+	ysort.add_child(holder)
+	return holder
+
+
+func _build_objects() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1234
+	for o in Z.objects:
+		var kind: String = o.kind
+		var feet := Vector2(float(o.x), float(o.y)) * K
+		if kind == "building":
+			var b: Dictionary = o.b
+			var art: String = BUILDING_ART.get(b.id, "")
+			if art == "":
+				if SIGN_ART.has(b.sign) and str(b.id).begins_with("shop"):
+					art = SIGN_ART[b.sign]
+				elif str(b.id).begins_with("cityhouse"):
+					art = ["city_a", "city_b", "city_c"][int(str(b.id).substr(9)) % 3]
+				else:
+					art = "home_a"
+			var tex := _tex("buildings", art)
+			if tex:
+				var node := _place(tex, feet + Vector2(0, TP * 0.35), float(b.w) * TP * 1.12, false)
+				if b.get("glow", false):
+					_glow_at(feet + Vector2(0, -TP * 1.2), 230.0, Color(1.0, 0.7, 0.35))
+		elif kind == "buddha":
+			continue  # the Stone Buddha is a villager, drawn with the others
+		elif PROPS.has(kind):
+			var spec: Array = PROPS[kind]
+			var names: Array = spec[0]
+			var v := int(o.get("v", rng.randi() % 4))
+			var tex := _tex("props", names[v % names.size()])
+			if tex == null:
+				continue
+			var sz: float = float(spec[1]) * TP * float(o.get("s", 1.0))
+			var node := _place(tex, feet, sz, spec[2] == "h", (int(o.x) + int(o.y)) % 2 == 0 and kind in ["tree", "pine", "bamboo", "rock", "stall"])
+			if kind == "lantern":
+				pass
+			elif kind == "gate":
+				gate_nodes[o.id] = gate_nodes.get(o.id, []) + [node]
+			elif kind == "arch":
+				arches.append({"node": node, "label": o.get("label", ""), "chapter": int(o.get("chapter", 0)), "feet": feet})
+				var l := Label.new()
+				l.text = str(o.get("label", ""))
+				l.add_theme_font_override("font", Ink.font())
+				l.add_theme_font_size_override("font_size", 26)
+				l.add_theme_color_override("font_color", Ink.PAPER)
+				l.add_theme_color_override("font_outline_color", Color(Ink.INK, 0.95))
+				l.add_theme_constant_override("outline_size", 8)
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				l.size = Vector2(160, 36)
+				l.position = feet + Vector2(-80, -sz * 0.62)
+				tags.add_child(l)
+				var lk := Story.chapter_n(Game) < int(o.get("chapter", 0))
+				if lk:
+					node.modulate = Color(0.6, 0.6, 0.66)
+					l.text += "  锁"
+			elif kind == "mushroom":
+				_glow_at(feet + Vector2(0, -TP * 0.5), 120.0, Color(0.4, 0.9, 0.8))
+
+
+func _glow_at(pos: Vector2, radius: float, color: Color) -> void:
+	var l := PointLight2D.new()
+	l.texture = _light_tex()
+	l.position = pos
+	l.texture_scale = radius / 128.0
+	l.color = color
+	l.energy = 0.42
+	world.add_child(l)
+
+
+var _lt: GradientTexture2D
+
+
+func _light_tex() -> GradientTexture2D:
+	if _lt == null:
+		_lt = GradientTexture2D.new()
+		_lt.fill = GradientTexture2D.FILL_RADIAL
+		_lt.fill_from = Vector2(0.5, 0.5)
+		_lt.fill_to = Vector2(1.0, 0.5)
+		_lt.width = 256
+		_lt.height = 256
+		_lt.gradient = Gradient.new()
+		_lt.gradient.set_color(0, Color(1, 1, 1, 1))
+		_lt.gradient.set_color(1, Color(1, 1, 1, 0))
+	return _lt
+
+
+func _build_lights() -> void:
+	# a dusk over the whole zone, then warm pools of light at the lanterns
+	var d: String = Z.dark
+	var m := RegEx.create_from_string("[0-9.]+").search_all(d)
+	var a := 0.45
+	var tint := Color(0.5, 0.55, 0.75)
+	if m.size() >= 4:
+		a = float(m[3].get_string())
+		tint = Color(float(m[0].get_string()) / 255.0, float(m[1].get_string()) / 255.0, float(m[2].get_string()) / 255.0)
+	shade.color = Color.WHITE.lerp(Color(0.25 + tint.r * 1.8, 0.28 + tint.g * 1.6, 0.4 + tint.b * 1.6).clamp(), clampf(a * 1.15, 0.0, 0.8))
+	var n := 0
+	for l in Z.lights:
+		if n > 120:
+			break
+		var col := (l.c as String).split(",")
+		_glow_at(Vector2(float(l.x), float(l.y)) * K, float(l.r) * K * 1.1, Color(float(col[0]) / 255.0, float(col[1]) / 255.0, float(col[2]) / 255.0))
+		n += 1
+
+
+func _build_actors() -> void:
+	for n in Story.npcs_at(Game, loc):
+		var tex := _tex("npcs", n.id)
+		if tex == null:
+			continue
+		var feet := Vector2(float(n.x), float(n.y)) * TP
+		var big: bool = n.id == "buddha"
+		var node := _place(tex, feet, FIG_H * (1.9 if big else 1.0), true, false, TP * 1.6)
+		var sh := _shadow(feet)
+		world.add_child(sh)
+		sh.z_index = -50
+		var tag := Label.new()
+		tag.text = n.name
+		tag.add_theme_font_override("font", Ink.font())
+		tag.add_theme_font_size_override("font_size", 19)
+		tag.add_theme_color_override("font_color", Ink.PAPER)
+		tag.add_theme_color_override("font_outline_color", Color(Ink.INK, 0.95))
+		tag.add_theme_constant_override("outline_size", 7)
+		tag.size = Vector2(160, 26)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var top := FIG_H * (1.9 if big else 1.0)
+		tag.position = feet + Vector2(-80, -top - 28)
+		tags.add_child(tag)
+		var mark := Label.new()
+		mark.add_theme_font_override("font", Ink.font())
+		mark.add_theme_font_size_override("font_size", 28)
+		mark.add_theme_color_override("font_color", Ink.PAPER)
+		mark.add_theme_stylebox_override("normal", Ink.box(Ink.CINNABAR, Ink.PAPER, 20, 6))
+		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mark.size = Vector2(44, 44)
+		mark.position = feet + Vector2(-22, -top - 76)
+		mark.visible = false
+		tags.add_child(mark)
+		actors.append({"data": n, "node": node, "tag": tag, "mark": mark, "x": feet.x, "y": feet.y, "tex": tex, "k": 1.0, "top": top})
+
+
+func _shadow(feet: Vector2) -> Sprite2D:
+	var sp := Sprite2D.new()
+	sp.texture = _light_tex()
+	sp.modulate = Color(Ink.INK, 0.55)
+	sp.position = feet + Vector2(0, -3)
+	sp.scale = Vector2(0.62, 0.16)
+	return sp
+
+
+func _build_hero(at_tile: Vector2) -> void:
+	var p := Vector2.ZERO
+	if at_tile.x >= 0:
+		p = at_tile * TP
+	elif Game.S.adv.get("x") != null and Game.S.adv.get("zone", "") == loc:
+		p = Vector2(float(Game.S.adv.x), float(Game.S.adv.y))
+	elif Z.spawn != null:
+		p = Vector2(float(Z.spawn.x), float(Z.spawn.y)) * K
+	else:
+		p = Vector2(W, H) * TP / 2.0
+	hpos = p
 	hero = Sprite2D.new()
-	hero.texture = tex_idle
 	hero.centered = false
-	hero.z_index = 30
+	hero.texture = tex_idle
 	hero.material = ShaderMaterial.new()
 	(hero.material as ShaderMaterial).shader = load("res://shaders/ink_fx.gdshader")
-	world.add_child(hero)
-	_place_sprite(hero, tex_idle, hx, GROUND_Y, 1.0)
-
-
-## Feet at (x, y); height FIG_H * k. The sprite's origin is its top-left, so offset it.
-func _place_sprite(s: Sprite2D, tex: Texture2D, x: float, y: float, k: float) -> void:
-	var sc := FIG_H * k / float(tex.get_height())
-	s.texture = tex
-	s.scale = Vector2(sc, sc)
-	s.position = Vector2(x - tex.get_width() * sc / 2.0, y - tex.get_height() * sc)
-
-
-func _add_actor(data: Dictionary, x: float, back: bool) -> void:
-	var tex := Game._tex("res://art/npcs/%s.webp" % data.id)
-	if tex == null:
-		return
-	var k := 0.93 if back else 1.0
-	var y := GROUND_Y - (16.0 if back else 0.0)
-	var sp := Sprite2D.new()
-	sp.centered = false
-	sp.z_index = int(y)
-	sp.material = ShaderMaterial.new()
-	(sp.material as ShaderMaterial).shader = load("res://shaders/ink_fx.gdshader")
-	world.add_child(sp)
-	_place_sprite(sp, tex, x, y, k)
-	var sh := _shadow(x, y)
+	var holder := Node2D.new()
+	holder.position = hpos
+	ysort.add_child(holder)
+	holder.add_child(hero)
+	hero.set_meta("holder", holder)
+	_hero_frame(false, 0)
+	var sh := _shadow(hpos)
 	world.add_child(sh)
-	var tag := Label.new()
-	tag.text = data.name
-	tag.add_theme_font_override("font", Ink.font())
-	tag.add_theme_font_size_override("font_size", 20)
-	tag.add_theme_color_override("font_color", Ink.PAPER)
-	tag.add_theme_color_override("font_outline_color", Color(Ink.INK, 0.95))
-	tag.add_theme_constant_override("outline_size", 7)
-	tag.size = Vector2(160, 28)
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag.position = Vector2(x - 80, y - FIG_H * k - 30)
-	tag.z_index = 90
-	world.add_child(tag)
-	var mark := Label.new()
-	mark.add_theme_font_override("font", Ink.font())
-	mark.add_theme_font_size_override("font_size", 30)
-	mark.add_theme_color_override("font_color", Ink.PAPER)
-	mark.add_theme_stylebox_override("normal", Ink.box(Ink.CINNABAR, Ink.PAPER, 20, 6))
-	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mark.size = Vector2(46, 46)
-	mark.position = Vector2(x - 23, y - FIG_H * k - 82)
-	mark.z_index = 90
-	mark.visible = false
-	world.add_child(mark)
-	actors.append({"data": data, "node": sp, "tag": tag, "mark": mark, "x": x, "k": k, "y": y, "tex": tex})
+	sh.z_index = -50
+	hero.set_meta("shadow", sh)
 
 
-func _shadow(x: float, y: float) -> Sprite2D:
-	var g := GradientTexture2D.new()
-	g.fill = GradientTexture2D.FILL_RADIAL
-	g.fill_from = Vector2(0.5, 0.5)
-	g.fill_to = Vector2(1.0, 0.5)
-	g.width = 128
-	g.height = 128
-	g.gradient = Gradient.new()
-	g.gradient.set_color(0, Color(Ink.INK, 0.55))
-	g.gradient.set_color(1, Color(Ink.INK, 0.0))
-	var sp := Sprite2D.new()
-	sp.texture = g
-	sp.position = Vector2(x, y - 4)
-	sp.scale = Vector2(1.5, 0.3)
-	sp.z_index = int(y) - 2
-	return sp
+# ================= collision & portals =================
+func _gate_open(tile_x: int, tile_y: int) -> bool:
+	for gid in data.gates:
+		for t in data.gates[gid].tiles:
+			if int(t[0]) == tile_x and int(t[1]) == tile_y:
+				return Game.S.adv.gates.has(gid)
+	return false
+
+
+func _solid_at(p: Vector2) -> bool:
+	var tx := int(floorf(p.x / TP))
+	var ty := int(floorf(p.y / TP))
+	if tx < 0 or ty < 0 or tx >= W or ty >= H:
+		return true
+	var t: int = tiles[ty * W + tx]
+	if t == T_GATE:
+		return not _gate_open(tx, ty)
+	return t in SOLID
+
+
+func _walkable(p: Vector2) -> bool:
+	return not (_solid_at(p + Vector2(-R, 2)) or _solid_at(p + Vector2(R, 2)) or _solid_at(p + Vector2(-R, -6)) or _solid_at(p + Vector2(R, -6)))
+
+
+func _apply_gates() -> void:
+	for gid in gate_nodes:
+		for n in gate_nodes[gid]:
+			n.visible = not Game.S.adv.gates.has(gid)
+
+
+func _check_portal() -> void:
+	var tx := int(floorf(hpos.x / TP))
+	var ty := int(floorf(hpos.y / TP))
+	for p in Z.portals:
+		if tx >= int(p.x0) and tx <= int(p.x1) and ty >= int(p.y0) and ty <= int(p.y1):
+			var ok := true
+			if str(p.gate) != "" and not Game.S.adv.gates.has(p.gate):
+				ok = false
+			if int(p.chapter) > Story.chapter_n(Game):
+				ok = false
+			if not ok:
+				if _portal_cool <= 0.0:
+					toast("The way to %s is closed for now." % data.zones[p.to].zh, Ink.CINNABAR)
+					_portal_cool = 2.0
+				return
+			busy = true
+			fx.fade_black(0.0, 1.0, 0.3)
+			await get_tree().create_timer(0.35).timeout
+			Game.S.adv.zone = p.to
+			enter_zone(p.to, Vector2(float(p.at[0]), float(p.at[1])))
+			busy = false
+			return
+
+
+# ================= movement =================
+func _process(dt: float) -> void:
+	var now := Time.get_ticks_msec()
+	_portal_cool = maxf(0.0, _portal_cool - dt)
+	if not talking and not busy and hero != null:
+		var dir := Vector2.ZERO
+		dir.x = (1.0 if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) else 0.0)
+		dir.y = (1.0 if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) else 0.0) - (1.0 if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) else 0.0)
+		if dir != Vector2.ZERO:
+			target = Vector2(-1, -1)
+			target_actor = {}
+		elif target.x >= 0.0:
+			var to := target - hpos
+			if to.length() < 8.0:
+				target = Vector2(-1, -1)
+				if not target_actor.is_empty():
+					var a := target_actor
+					target_actor = {}
+					open_talk(a)
+			else:
+				dir = to.normalized()
+		var spd := SPEED * (1.7 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
+		_moving = dir != Vector2.ZERO
+		if _moving:
+			dir = dir.normalized()
+			var step := dir * spd * dt
+			if _walkable(hpos + Vector2(step.x, 0)):
+				hpos.x += step.x
+			if _walkable(hpos + Vector2(0, step.y)):
+				hpos.y += step.y
+			walk_t += dt * (spd / SPEED)
+			if absf(dir.x) > 0.15:
+				face_left = dir.x < 0.0
+			_check_portal()
+	_hero_frame(_moving and not talking and not busy, now)
+	# who is in range
+	near = {}
+	var best := TALK_RANGE
+	for a in actors:
+		var d := Vector2(a.x, a.y).distance_to(hpos)
+		if d < best:
+			best = d
+			near = a
+	for a in actors:
+		var on: bool = a == near and not talking
+		a.tag.scale = a.tag.scale.lerp(Vector2.ONE * (1.15 if on else 1.0), 1.0 - exp(-12.0 * dt))
+		a.tag.pivot_offset = Vector2(80, 13)
+		a.mark.position.y = a.y - a.top - 76.0 + sin(now / 260.0 + a.x) * 4.0
+	var show_prompt := not near.is_empty() and not talking and not busy
+	prompt_lbl.text = "E  ·  Talk to %s   %s" % [near.data.name, near.data.en] if show_prompt else ""
+	hint_lbl.visible = not show_prompt and not talking
+	cam.position = hpos + Vector2(0, -40)
+	Game.S.adv.x = hpos.x
+	Game.S.adv.y = hpos.y
+	Game.S.adv.zone = loc
+
+
+func _hero_frame(moving: bool, now: int) -> void:
+	var tex: Texture2D = tex_idle
+	var bob := 0.0
+	if moving:
+		tex = tex_walk[int(walk_t * 6.0) % 2] if tex_walk.size() == 2 and tex_walk[0] else tex_idle
+		bob = absf(sin(walk_t * 12.0)) * -5.0
+	else:
+		bob = sin(now / 600.0) * 1.2
+	var sc := FIG_H / float(tex.get_height())
+	hero.texture = tex
+	hero.scale = Vector2(-sc if face_left else sc, sc)
+	hero.position = Vector2((tex.get_width() * sc / 2.0) if face_left else (-tex.get_width() * sc / 2.0), -tex.get_height() * sc + bob)
+	var holder: Node2D = hero.get_meta("holder")
+	holder.position = hpos
+	var sh: Sprite2D = hero.get_meta("shadow") if hero.has_meta("shadow") else null
+	if sh:
+		sh.position = hpos + Vector2(0, -3)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if talking or busy:
+		return
+	if e is InputEventKey and e.pressed and not e.echo:
+		if (e.keycode == KEY_E or e.keycode == KEY_SPACE or e.keycode == KEY_ENTER) and not near.is_empty():
+			open_talk(near)
+		elif e.keycode == KEY_M:
+			get_tree().change_scene_to_file("res://scenes/journey.tscn")
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		var wp: Vector2 = cam.get_screen_center_position() + (e.position - Vector2(640, 360))
+		target_actor = {}
+		for a in actors:
+			if Rect2(a.x - 44.0, a.y - a.top - 4.0, 88.0, a.top + 14.0).has_point(wp):
+				target_actor = a
+				target = Vector2(a.x + (-62.0 if hpos.x < a.x else 62.0), a.y + 6.0)
+				return
+		target = wp
 
 
 func _label(text: String, size: int, color := Ink.INK, outline := 0) -> Label:
@@ -270,7 +634,7 @@ func _build_hud() -> void:
 	toast_lbl.modulate.a = 0.0
 	toast_lbl.position = Vector2(100, 590)
 	root.add_child(toast_lbl)
-	hint_lbl = _label("A / D or ← → to walk  ·  Shift to run  ·  click to walk  ·  E to talk", 15, Ink.PAPER, 6)
+	hint_lbl = _label("WASD / arrows to walk  ·  Shift to run  ·  click to walk  ·  E to talk  ·  M for the map", 15, Ink.PAPER, 6)
 	hint_lbl.position = Vector2(240, 692)
 	hint_lbl.size = Vector2(800, 22)
 	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -370,103 +734,6 @@ func _npc_name(id: String) -> String:
 	return Story.npc_name(Game, id)
 
 
-func _arrive() -> void:
-	fx.fade_black(1.0, 0.0, 0.7)
-	if Story.LOCATIONS[loc].has("zh"):
-		fx.stamp(Story.LOCATIONS[loc].zh, Story.LOCATIONS[loc].en, Ink.CINNABAR, 0.5, 150)
-
-
-# ================= movement =================
-func _process(dt: float) -> void:
-	var now := Time.get_ticks_msec()
-	if not talking and not busy:
-		var dir := 0.0
-		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-			dir -= 1.0
-		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-			dir += 1.0
-		if dir != 0.0:
-			target_x = -1.0
-			target_actor = {}
-		elif target_x >= 0.0:
-			if absf(target_x - hx) < 10.0:
-				target_x = -1.0
-				if not target_actor.is_empty():
-					var a := target_actor
-					target_actor = {}
-					open_talk(a)
-			else:
-				dir = signf(target_x - hx)
-		var spd := SPEED * (1.7 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
-		hx = clampf(hx + dir * spd * dt, 70.0, BG_W - 70.0)
-		if dir != 0.0:
-			walk_t += dt * (spd / SPEED)
-			hero.flip_h = dir < 0.0
-		_hero_frame(dir != 0.0, now)
-		# pushing against the edge leaves for the map
-		if (hx <= 72.0 and dir < 0.0) or (hx >= BG_W - 72.0 and dir > 0.0):
-			edge_hold += dt
-			if edge_hold > 0.35:
-				get_tree().change_scene_to_file("res://scenes/journey.tscn")
-		else:
-			edge_hold = 0.0
-	var want := clampf(hx - VIEW_W / 2.0, 0.0, BG_W - VIEW_W)
-	scroll = lerpf(scroll, want, 1.0 - exp(-8.0 * dt))
-	world.position.x = -scroll
-	bg.position.x = scroll * 0.1
-	# who is in range
-	near = {}
-	var best := TALK_RANGE
-	for a in actors:
-		var d := absf(a.x - hx)
-		if d < best:
-			best = d
-			near = a
-	for a in actors:
-		var on: bool = a == near and not talking
-		a.tag.scale = a.tag.scale.lerp(Vector2.ONE * (1.15 if on else 1.0), 1.0 - exp(-12.0 * dt))
-		a.tag.pivot_offset = Vector2(80, 14)
-		(a.node.material as ShaderMaterial).set_shader_parameter("flash", 0.12 if on else 0.0)
-		(a.node.material as ShaderMaterial).set_shader_parameter("flash_color", Color(1, 0.9, 0.5))
-		a.mark.position.y = a.y - FIG_H * a.k - 82.0 + sin(now / 260.0 + a.x) * 4.0
-	var show_prompt := not near.is_empty() and not talking and not busy
-	prompt_lbl.text = "E  ·  Talk to %s   %s" % [near.data.name, near.data.en] if show_prompt else ""
-	hint_lbl.visible = not show_prompt and not talking
-
-
-func _hero_frame(moving: bool, now: int) -> void:
-	var tex: Texture2D = tex_idle
-	var bob := 0.0
-	if moving:
-		tex = tex_walk[int(walk_t * 6.0) % 2] if tex_walk.size() == 2 and tex_walk[0] else tex_idle
-		bob = absf(sin(walk_t * 12.0)) * -6.0
-	else:
-		bob = sin(now / 600.0) * 1.5
-	var sc := FIG_H / float(tex.get_height())
-	hero.texture = tex
-	hero.scale = Vector2(sc, sc)
-	hero.position = Vector2(hx - tex.get_width() * sc / 2.0, GROUND_Y - tex.get_height() * sc + bob)
-
-
-func _unhandled_input(e: InputEvent) -> void:
-	if talking or busy:
-		return
-	if e is InputEventKey and e.pressed and not e.echo:
-		if (e.keycode == KEY_E or e.keycode == KEY_SPACE or e.keycode == KEY_ENTER) and not near.is_empty():
-			open_talk(near)
-		elif e.keycode == KEY_M:
-			get_tree().change_scene_to_file("res://scenes/journey.tscn")
-	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		var wx: float = e.position.x + scroll
-		target_actor = {}
-		for a in actors:
-			if absf(a.x - wx) < 80.0 and e.position.y > GROUND_Y - FIG_H - 30.0 and e.position.y < GROUND_Y + 20.0:
-				target_actor = a
-				target_x = a.x + (-95.0 if hx < a.x else 95.0)
-				return
-		target_x = clampf(wx, 70.0, BG_W - 70.0)
-
-
 # ================= dialogue primitives =================
 func _show_dialogue(a: Dictionary) -> void:
 	dlg.visible = true
@@ -483,7 +750,7 @@ func _show_dialogue(a: Dictionary) -> void:
 func _hide_dialogue() -> void:
 	dlg.visible = false
 	talking = false
-	target_x = -1.0
+	target = Vector2(-1, -1)
 
 
 func _finish_typing() -> void:
@@ -658,7 +925,8 @@ func advance_quest(npc: Dictionary, qid: String) -> void:
 	fx.stamp("完成", "QUEST COMPLETE  ·  %s%s%s" % [q.zh, ("   +%d XP" % int(bonus.xp)) if bonus.has("xp") else "", ("   +%d 香" % int(bonus.incense)) if bonus.has("incense") else ""], Ink.CINNABAR, 1.0, 160)
 	Sfx.cue("quest")
 	if r.gate != "":
-		toast("A new path opens.  Check the map.", Ink.GOLD)
+		_apply_gates()
+		toast("A new path opens.", Ink.GOLD)
 	if npc.id == q.npc:
 		await say(r.done_lines[0], r.done_lines[1])
 	else:

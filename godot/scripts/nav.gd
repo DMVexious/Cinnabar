@@ -2,7 +2,7 @@ class_name Nav
 extends RefCounted
 ## The three top-level screens and the tab buttons that switch between them.
 
-const SCREENS := [["合 Forge", "res://scenes/main.tscn", "forge"], ["旅 Journey", "res://scenes/journey.tscn", "journey"], ["兽 Bestiary", "res://scenes/gallery.tscn", "bestiary"]]
+const SCREENS := [["合 Forge", "res://scenes/main.tscn", "forge"], ["旅 Journey", "res://scenes/stage.tscn", "journey"], ["兽 Bestiary", "res://scenes/gallery.tscn", "bestiary"]]
 
 
 static func tabs(parent: Control, current: String, origin := Vector2(660, 8), size := Vector2(190, 40)) -> void:

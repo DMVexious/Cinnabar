@@ -93,10 +93,9 @@ func _ready() -> void:
 	check(guide.mark.visible and guide.mark.text == "！", "A-Fu has a ! marker")
 
 	# walk to A-Fu with real key input, like a player
-	var ev := InputEventKey.new()
-	stage.target_x = guide.x - 90.0
-	await rt(1.6)
-	check(absf(stage.hx - (guide.x - 90.0)) < 30.0 or stage.talking, "the hero walked to A-Fu (hx %.0f, A-Fu x %.0f)" % [stage.hx, guide.x])
+	stage.target = Vector2(guide.x - 60.0, guide.y + 4.0)
+	await rt(4.0)
+	check(stage.hpos.distance_to(Vector2(guide.x, guide.y)) < 100.0, "the hero walked to A-Fu (%.0f px away)" % stage.hpos.distance_to(Vector2(guide.x, guide.y)))
 	check(not stage.near.is_empty(), "A-Fu is in talking range")
 	await snap("2_near")
 	stage.open_talk(guide)
@@ -119,6 +118,20 @@ func _ready() -> void:
 	await rt(0.5)
 	await snap("6_chapter1")
 	check(actor("farmer").mark.visible and actor("farmer").mark.text == "！", "after chapter 1 the farmer has a quest for you")
+
+	# the forest gate blocks the way until its quest opens it
+	var T: float = stage.TP
+	stage.hpos = Vector2(19.5 * T, 15.6 * T)
+	stage.target = Vector2(19.5 * T, 12.0 * T)
+	await rt(2.5)
+	check(stage.loc == "village" and stage.hpos.y > 14.0 * T, "the closed forest gate stops the hero (y = %.1f tiles)" % (stage.hpos.y / T))
+	Game.S.adv.gates["forest"] = true
+	stage._apply_gates()
+	stage.hpos = Vector2(19.5 * T, 15.6 * T)
+	stage.target = Vector2(19.5 * T, 12.0 * T)
+	await rt(3.0)
+	check(stage.loc == "forest", "with the gate open the portal leads to the forest (now in %s)" % stage.loc)
+	await snap("6b_forest")
 
 	# the map shows the same story state
 	stage.queue_free()

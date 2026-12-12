@@ -99,6 +99,8 @@ func _draw_body() -> void:
 	body.draw_colored_polygon(PackedVector2Array([Vector2(size.x - 6, 7), Vector2(size.x - 12, 13), Vector2(size.x - 6, 19), Vector2(size.x, 13)]), Color(edge_color(), 0.9))
 	if fresh:
 		body.draw_circle(Vector2(9, 11), 5.0, Ink.CINNABAR)
+	if not mini and Game.S.discovered.get(item, {}).get("ai", false):  # made by the AI
+		body.draw_string(Ink.font(), Vector2(size.x / 2.0 - 8.0, 15.0), "AI", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Ink.BLUE)
 
 
 func set_fresh(v: bool) -> void:

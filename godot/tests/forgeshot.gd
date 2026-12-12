@@ -72,6 +72,8 @@ func _ready() -> void:
 	m = load("res://scenes/main.tscn").instantiate()
 	add_child(m)
 	await rt(1.6)
+	Ai.online = false  # deterministic: the live AI is covered by tests/aicheck.tscn
+	Game.ai_online = false
 	await snap("1_start")
 	check(m.tiles.size() == Game.starters.size(), "board starts with the %d starters" % Game.starters.size())
 
@@ -121,7 +123,12 @@ func _ready() -> void:
 	await snap("7_fizzle")
 	check(tile(ab[0]) != null and tile(ab[1]) != null, "a pair with no recipe (%s) fizzles and both tiles survive" % dead)
 
-	# drag from the list spawns a board tile
+	# the word list is a drawer: open it, then dragging from it spawns a board tile
+	check(not m.drawer_open, "the board starts open: the word list drawer is closed")
+	m._toggle_drawer()
+	await rt(0.5)
+	check(m.drawer_open, "the drawer opens")
+	await snap("8a_drawer")
 	var before: int = m.tiles.size()
 	var first: Tile = m.inv_flow.get_child(0)
 	var ip: Vector2 = first.global_position + first.size / 2.0
