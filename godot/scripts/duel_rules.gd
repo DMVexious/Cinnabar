@@ -166,7 +166,8 @@ func wrong() -> int:
 			return 2 if st.anger >= 2 else 1
 		"fox":
 			host.S.adv.incense = maxi(0, int(host.S.adv.get("incense", 0)) - 1)
-			host.save()
+			if not host.demo:
+				host.save()
 		"riverdragon":
 			return 2 if st.tide >= 3 else 1
 		"frostbeast":

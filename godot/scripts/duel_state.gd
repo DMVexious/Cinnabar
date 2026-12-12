@@ -75,7 +75,8 @@ func play(move_id: String, fast := false) -> Dictionary:
 	var m: Dictionary = DuelData.MOVES[move_id]
 	if m.get("cost", "") == "incense":
 		host.S.adv.incense = maxi(0, int(host.S.adv.get("incense", 0)) - 1)
-		host.save()
+		if not host.demo:
+			host.save()
 	var x := rules.react(m, fast)
 	var combo: bool = streak >= COMBO_AT and x.delta > 0
 	var d: int = x.delta + (1 if combo else 0)

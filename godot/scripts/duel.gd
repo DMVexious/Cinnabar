@@ -58,7 +58,7 @@ var q_big: Label
 var q_sub: Label
 var q_ask: Label
 var plates: GridContainer
-var m_box: HFlowContainer
+var m_box: GridContainer
 var info_box: VBoxContainer
 
 var plate_btns: Array[Button] = []
@@ -73,6 +73,7 @@ var targets: Array = []
 var qi := 0
 var ended := false
 var owned_before: Array = []
+var incense_before := 0
 var _last_ms := 0
 
 
@@ -81,6 +82,9 @@ func _ready() -> void:
 	d = DuelData.BOSSES[cid]
 	s = DuelState.new(cid, Game, d.rounds, d.hearts)
 	owned_before = Game.owned_moves()
+	incense_before = int(Game.S.adv.get("incense", 0))
+	if Game.demo:  # practice: give some incense to try Gift with; restored when you leave
+		Game.S.adv.incense = maxi(incense_before, 3)
 	_last_ms = Time.get_ticks_msec()
 	_build_world()
 	_build_hud()
@@ -295,7 +299,7 @@ func _build_hud() -> void:
 	panel.add_theme_stylebox_override("panel", Ink.panel(0.93))
 	root.add_child(panel)
 	var stack := Control.new()
-	stack.custom_minimum_size = Vector2(1170, 148)
+	stack.custom_minimum_size = Vector2(1170, 150)
 	panel.add_child(stack)
 	timer_bar = InkBar.new()
 	timer_bar.size = Vector2(1170, 10)
@@ -313,15 +317,15 @@ func _build_hud() -> void:
 	qv.custom_minimum_size = Vector2(380, 0)
 	qv.alignment = BoxContainer.ALIGNMENT_CENTER
 	q_box.add_child(qv)
-	q_big = _label("", 84)
+	q_big = _label("", 56)
 	q_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	q_big.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	q_big.custom_minimum_size = Vector2(380, 0)
 	qv.add_child(q_big)
-	q_sub = _label("", 22, Ink.CINNABAR)
+	q_sub = _label("", 20, Ink.CINNABAR)
 	q_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	qv.add_child(q_sub)
-	q_ask = _label("", 17, Ink.DIM)
+	q_ask = _label("", 16, Ink.DIM)
 	q_ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	qv.add_child(q_ask)
 	plates = GridContainer.new()
@@ -331,7 +335,8 @@ func _build_hud() -> void:
 	plates.add_theme_constant_override("v_separation", 10)
 	q_box.add_child(plates)
 
-	m_box = HFlowContainer.new()
+	m_box = GridContainer.new()
+	m_box.columns = 7
 	m_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	m_box.add_theme_constant_override("h_separation", 8)
 	m_box.add_theme_constant_override("v_separation", 8)
@@ -462,6 +467,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _leave() -> void:
+	if Game.demo:
+		Game.S.adv.incense = incense_before
 	Engine.time_scale = 1.0
 	leave.emit()
 	get_tree().change_scene_to_file(Game.back_scene)
@@ -577,7 +584,7 @@ func intro() -> void:
 func ask(q: Dictionary, secs: int) -> Dictionary:
 	q_cur = q
 	q_big.text = q.big
-	q_big.add_theme_font_size_override("font_size", 72 if q.big_is_hanzi and q.big.length() <= 3 else (36 if q.big.length() > 14 else 48))
+	q_big.add_theme_font_size_override("font_size", 56 if q.big_is_hanzi and q.big.length() <= 3 else (30 if q.big.length() > 14 else 40))
 	q_sub.text = q.sub
 	q_ask.text = q.ask
 	for c in plates.get_children():
@@ -654,12 +661,15 @@ func pick_move() -> String:
 		var e: Dictionary = list[i]
 		var mv: Dictionary = DuelData.MOVES[e.id]
 		var b := Button.new()
-		b.text = "%s  %s" % [mv.glyph, mv.name] if i >= 9 else "%d  %s  %s" % [i + 1, mv.glyph, mv.name]
+		b.text = ("%s
+%s" % [mv.glyph, mv.name]) if i >= 9 else ("%d  %s
+%s" % [i + 1, mv.glyph, mv.name])  # two lines so no name is clipped
 		b.icon = Game._tex("res://art/icons/%s.webp" % e.id)
 		b.expand_icon = true
-		b.add_theme_constant_override("icon_max_width", 44)
-		b.add_theme_font_size_override("font_size", 19)
-		b.custom_minimum_size = Vector2(164, 62)
+		b.add_theme_constant_override("icon_max_width", 36)
+		b.add_theme_font_size_override("font_size", 16)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(158, 62)
 		b.disabled = e.disabled
 		b.tooltip_text = "needs 1 incense" if e.disabled else ""
 		b.pressed.connect(_on_move.bind(e.id))
@@ -705,7 +715,8 @@ func do_move(mid: String, fast: bool) -> void:
 	for c in info_box.get_children():
 		c.queue_free()
 	say("You use  %s %s!" % [m.glyph, m.name])
-	var flashy: bool = heavy or x.get("crit", false) or x.combo or x.won
+	var landed: bool = x.d > 0 or (m.tag == "strike" and x.mood == "a")  # damage, or an armour plate / shell layer coming off
+	var flashy: bool = (heavy and landed) or x.get("crit", false) or x.combo or x.won
 	if flashy:
 		await fx.cut_in(Game.portrait("you"), m.glyph, m.name)
 	var tgt := foe_hit()
@@ -768,24 +779,36 @@ func impact(x: Dictionary, m: Dictionary) -> void:
 	var color := Color(1, 1, 1, 0.9)
 	if m.anim == "bolt":
 		color = Color(1, 0.7, 0.4, 0.95)
-	if m.tag == "strike":
+	var strike: bool = m.tag == "strike"
+	var landed: bool = x.d > 0 or (strike and x.mood == "a")
+	var chip: bool = strike and x.d == 0 and landed
+	if x.has("sfx"):
+		Sfx.cue(x.sfx)
+	if strike and not landed:  # deflected, missed or absorbed: a small spark, no hit-stop, no knockback
+		fx.ring(pos, 170.0, Color(1, 1, 1, 0.8))
+		fx.burst(pos, "iceshard", Color(1, 1, 1, 0.8), 5, 200.0, 0.4, 0.04)
+		fx.pop_text(pos + Vector2(10, -40), "躲" if cid == "fox" else "挡", Ink.DIM, 44)
+		fx.shake(3.0)
+	elif strike:
 		if x.won:  # the finishing blow: long freeze, then slow motion and a push-in
 			fx.cam_to(foe_center(), 1.4, 0.35)
 			fx.speedlines(1.2, 1.0)
 			await fx.hit_stop(0.22)
 			fx.slowmo(0.2, 0.9)
 		else:
-			await fx.hit_stop(0.12 if heavy else 0.07)
+			await fx.hit_stop(0.05 if chip else (0.12 if heavy else 0.07))
 		fx.flash_sprite(foe, 0.2)
-		fx.burst(pos, "inksplat", color, 16 if heavy else 10, 520.0 if heavy else 380.0, 0.7, 0.14)
-		fx.ring(pos, 460.0 if heavy else 320.0, Color(1, 1, 1, 0.9))
-		fx.splat(pos + Vector2(randf_range(-40, 40), randf_range(-40, 50)), 190.0 if heavy else 130.0, Color(1, 1, 1, 0.6), 1.0)
-		fx.shake(18.0 if heavy else 10.0)
+		var big_hit: bool = heavy and not chip
+		fx.burst(pos, "inksplat", color, 16 if big_hit else (6 if chip else 10), 520.0 if big_hit else 380.0, 0.7, 0.14)
+		fx.ring(pos, 460.0 if big_hit else (220.0 if chip else 320.0), Color(1, 1, 1, 0.9))
+		if not chip:
+			fx.splat(pos + Vector2(randf_range(-40, 40), randf_range(-40, 50)), 190.0 if heavy else 130.0, Color(1, 1, 1, 0.6), 1.0)
+		fx.shake(18.0 if big_hit else (6.0 if chip else 10.0))
 		foe.flinch(0.25)
 		var kb := create_tween()
-		kb.tween_property(foe, "position:x", FOE_HOME.x + (34.0 if heavy else 18.0), 0.06)
+		kb.tween_property(foe, "position:x", FOE_HOME.x + (34.0 if big_hit else (8.0 if chip else 18.0)), 0.06)
 		kb.tween_property(foe, "position:x", FOE_HOME.x, 0.3).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-		Sfx.cue("hit_heavy" if heavy else "hit")
+		Sfx.cue("hit_heavy" if big_hit else "hit")
 	elif x.d != 0 or m.tag == "charm" or m.tag == "praise":
 		fx.burst(pos, "petals", Color.WHITE, 8, 160.0, 0.9, 0.06, 100.0)
 	if crit and not x.won:
