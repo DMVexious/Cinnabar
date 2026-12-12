@@ -548,6 +548,7 @@ func _input(ev: InputEvent) -> void:
 func _process(dt: float) -> void:
 	var cs := Game.combo_state()
 	combo_bar.set_to(cs.frac, false)
+	combo_bar.visible = cs.combo > 1
 	if cs.combo <= 1 and combo_lbl.text != "":
 		combo_lbl.text = ""
 	if drag and is_instance_valid(drag):

@@ -12,6 +12,7 @@ var type_tw: Tween
 var live := false  # input accepted (after the title card)
 var frame: Control
 var bg: TextureRect
+var vid: VideoStreamPlayer  # the generated clip for this scene, when there is one (video/<scene>.ogv)
 var veil: ColorRect
 var slot := {}  # "left"/"right" -> TextureRect
 var who_l: Label
@@ -45,6 +46,16 @@ func _build() -> void:
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.resized.connect(func(): bg.pivot_offset = bg.size / 2.0)
 	frame.add_child(bg)
+	var vpath := "res://video/%s.ogv" % Game.cutscene_id
+	if ResourceLoader.exists(vpath):  # the painted background stays underneath until the clip is running
+		vid = VideoStreamPlayer.new()
+		vid.stream = load(vpath)
+		vid.expand = true
+		vid.loop = true
+		vid.set_anchors_preset(PRESET_FULL_RECT)
+		vid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.add_child(vid)
+		vid.play()
 	for side in ["left", "right"]:
 		var r := TextureRect.new()
 		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -129,6 +140,8 @@ func _set_bg(id: String) -> void:
 	if tex == null:
 		return
 	bg.texture = tex
+	if vid != null:  # the clip is the picture; later beats keep it
+		return
 	bg.scale = Vector2.ONE
 	create_tween().tween_property(bg, "scale", Vector2(1.08, 1.08), 18.0)  # slow push-in
 

@@ -35,6 +35,13 @@ var lex := {}  # word -> {py, g}
 var S: Dictionary  # save state
 
 
+## F11 toggles fullscreen. The game keeps its 16:9 frame and letterboxes any other window shape.
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F11:
+		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
 func _ready() -> void:
 	load_data()
 	load_game()
