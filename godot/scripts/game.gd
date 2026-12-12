@@ -63,6 +63,23 @@ func load_data() -> void:
 		lex[ch] = {"py": fix[ch].get("py", ""), "g": fix[ch].get("g", "")}
 
 
+# ---------- duels ----------
+## Practice mode (Bestiary): every move is owned and the duel tops up its word list, so any creature can be fought.
+var demo := false
+var duel_id := ""
+
+
+## Move unlocks: start (everyone), level (player level), beat (defeat that creature once).
+func owned(move_id: String) -> bool:
+	var u: Dictionary = DuelData.MOVES[move_id].unlock
+	return demo or u.has("start") or (u.has("level") and int(S.level) >= u.level) \
+		or (u.has("beat") and int(S.adv.duels.get(u.beat, 0)) > 0)
+
+
+func owned_moves() -> Array:
+	return DuelData.MOVE_ORDER.filter(func(m): return owned(m))
+
+
 # ---------- art ----------
 func _tex(path: String) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else null
@@ -101,7 +118,7 @@ func fresh() -> Dictionary:
 		d[starters[i]] = {"from": null, "type": "START", "t": i}
 	return {"v": 2, "discovered": d, "order": starters.size(), "routes": {}, "xp": 0, "level": 1,
 		"combo": 0, "lastNew": 0.0, "stats": {"fusions": 0, "splits": 0, "fizzles": 0, "routes": 0},
-		"adv": {"chapter": 0}}
+		"adv": {"chapter": 0, "duels": {}, "incense": 0}}
 
 
 func new_game() -> void:
@@ -114,6 +131,9 @@ func load_game() -> void:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
 		if d is Dictionary and d.has("discovered"):
 			S = d
+			for k in fresh().adv:  # saves from before duels existed
+				if not S.adv.has(k):
+					S.adv[k] = fresh().adv[k]
 
 
 func save() -> void:

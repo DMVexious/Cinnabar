@@ -30,6 +30,21 @@ func _init() -> void:
 	for p in g.PEOPLE:
 		if g._tex("res://art/people/%s.webp" % p) == null:
 			missing.append("person: " + p)
+	for p in ["idle", "attack", "cast", "hurt"]:
+		if g._tex("res://art/fighters/hero1_%s.webp" % p) == null:
+			missing.append("hero pose: " + p)
+	for v in ["inksplat", "flame", "water", "iceshard", "petals", "coins", "rock", "slash", "ring", "speed"]:
+		if g._tex("res://art/vfx/%s.webp" % v) == null:
+			missing.append("vfx: " + v)
+	for m in DuelData.MOVE_ORDER:
+		if g._tex("res://art/icons/%s.webp" % m) == null:
+			missing.append("move icon: " + m)
+	for c in DuelData.ORDER:
+		for suffix in ["", "_idle2", "_attack"]:
+			if g._tex("res://art/creatures/%s%s.webp" % [c, suffix]) == null:
+				missing.append("duel creature art: %s%s" % [c, suffix])
+		if g.scene_bg(DuelData.BOSSES[c].bg) == null:
+			missing.append("duel arena: " + DuelData.BOSSES[c].bg)
 	print("backgrounds %d, speakers/shown %d" % [bgs.size(), shown.size()])
 	for m in missing:
 		print("MISSING ", m)

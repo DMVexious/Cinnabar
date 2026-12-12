@@ -10,6 +10,16 @@ const BLUE := Color("2f6f8f")
 const TYPE_COLOR := {"FORM": CINNABAR, "WORD": BLUE, "MEANING": Color("5b7f2c"), "SPLIT": Color("8a6d3b"), "START": DIM}
 
 
+static var _font: Font
+
+
+static func font() -> Font:
+	if _font == null:
+		var path := "res://fonts/NotoSerifSC-Regular.otf"
+		_font = load(path) if ResourceLoader.exists(path) else SystemFont.new()
+	return _font
+
+
 static func box(bg: Color, border := Color.TRANSPARENT, radius := 10, margin := 10) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg

@@ -10,6 +10,7 @@ var attack_tex: Texture2D
 var t := randf() * 10.0
 var flip_t := 0.0
 var busy := false
+var freeze := false  # a duel choreography is driving the sprite: stop the idle motion
 
 
 func setup(creature: String) -> CreatureSprite:
@@ -27,7 +28,18 @@ func setup(creature: String) -> CreatureSprite:
 	return self
 
 
+## Brief second frame as a flinch when hit.
+func flinch(secs := 0.22) -> void:
+	if idle.size() > 1:
+		texture = idle[1]
+		await get_tree().create_timer(secs).timeout
+		if not busy:
+			texture = idle[0]
+
+
 func _process(dt: float) -> void:
+	if freeze:
+		return
 	t += dt
 	var s := 1.0 + sin(t * 2.0) * 0.012
 	scale = Vector2(s, 1.0 + sin(t * 2.0 + 0.7) * 0.02) if not busy else scale

@@ -6,16 +6,35 @@ background), cropped to the figure. scene_*: resized only. Usage: python tools/p
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
+from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent / "godot"
 RAW, OUT = ROOT / "art_raw", ROOT / "art"
-MAX = {"creature": 768, "person": 512, "scene": 1280}
-DIR = {"creature": "creatures", "person": "people", "scene": "scenes"}
+MAX = {"creature": 768, "person": 512, "scene": 1280, "fighter": 768, "vfx": 512, "icon": 192}
+DIR = {"creature": "creatures", "person": "people", "scene": "scenes", "fighter": "fighters", "vfx": "vfx", "icon": "icons"}
 NOISE = 0.11  # alpha below this is paper texture, not ink
 
 
-def color_to_alpha(img: Image.Image) -> Image.Image:
+BG_DIST = 0.075  # a pixel this close to the paper colour can be background
+
+
+def silhouette(a: np.ndarray, paper: np.ndarray):
+    """1 inside the figure, 0 outside: paper-coloured pixels connected to the image border are background.
+    Pale parts of a figure (a white lion, a white robe) are not near-paper *and* border-connected, so they stay opaque."""
+    near = np.abs(a - paper).max(axis=2) < BG_DIST
+    lab, _ = ndimage.label(near)
+    border = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    bg = np.isin(lab, border[border > 0])
+    fg = ~bg
+    fg = ndimage.binary_opening(fg, iterations=2)  # drop paper-fibre specks
+    fg = ndimage.binary_fill_holes(fg)
+    wide = ndimage.binary_dilation(fg, iterations=6)  # ink strokes always sit inside this; paper texture outside it is dropped
+    return ndimage.gaussian_filter(fg.astype(np.float32), 1.6), ndimage.gaussian_filter(wide.astype(np.float32), 2.0)
+
+
+def color_to_alpha(img: Image.Image, solid=True) -> Image.Image:
+    """solid=True keeps pale areas of the figure opaque (creatures, people, fighters); False is for effects and icons."""
     a = np.asarray(img.convert("RGB"), dtype=np.float32) / 255.0
     border = np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3), a[:, :6].reshape(-1, 3), a[:, -6:].reshape(-1, 3)])
     paper = np.median(border, axis=0)
@@ -26,6 +45,11 @@ def color_to_alpha(img: Image.Image) -> Image.Image:
     alpha = np.clip((alpha - NOISE) / (1 - NOISE), 0, 1)
     safe = np.maximum(alpha, 1e-3)[..., None]
     rgb = np.clip((a - paper) / safe + paper, 0, 1)
+    if solid:
+        soft, wide = silhouette(a, paper)
+        m = soft[..., None]
+        rgb = m * a + (1 - m) * rgb
+        alpha = np.maximum(alpha * wide, soft)
     rgba = np.dstack([rgb, alpha])
     return Image.fromarray((rgba * 255 + 0.5).astype(np.uint8), "RGBA")
 
@@ -46,7 +70,7 @@ def main() -> None:
             continue
         im = Image.open(src)
         if kind != "scene":
-            im = crop_to_figure(color_to_alpha(im))
+            im = crop_to_figure(color_to_alpha(im, solid=kind in ("creature", "person", "fighter")))
         else:
             im = im.convert("RGB")
         im.thumbnail((MAX[kind], MAX[kind]), Image.LANCZOS)

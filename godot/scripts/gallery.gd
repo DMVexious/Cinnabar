@@ -2,6 +2,7 @@ extends Control
 ## Bestiary: every creature (animated, click to attack), the cast, and a button per cutscene to play it.
 
 func _ready() -> void:
+	Game.demo = false
 	theme = Ink.make_theme()
 	var bg := ColorRect.new()
 	bg.color = Ink.PAPER
@@ -48,6 +49,15 @@ func _ready() -> void:
 		l.text = Game.display_name(c)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(l)
+		if DuelData.BOSSES.has(c):
+			var db := Button.new()
+			db.text = "Duel ⚔  practice"
+			db.pressed.connect(func():
+				Game.duel_id = c
+				Game.demo = true  # practice: every move unlocked, word list topped up, nothing is saved
+				Game.back_scene = "res://scenes/gallery.tscn"
+				get_tree().change_scene_to_file("res://scenes/duel.tscn"))
+			cell.add_child(db)
 		cr.add_child(cell)
 
 	col.add_child(_heading("Cast"))
