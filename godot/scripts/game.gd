@@ -8,6 +8,11 @@ const RARITY_XP := [10, 18, 30, 50, 80]
 const RARITIES := ["common", "uncommon", "rare", "epic", "legendary"]
 const COMBO_WINDOW_MS := 25000.0
 
+const CREATURES := ["stonebeast", "firedragon", "scribe", "cloudlion", "fox", "frostbeast", "riverdragon"]
+const PEOPLE := ["afu", "zhou", "smith", "forgemaster", "scholar", "teacher", "apprentice", "boatman", "child", "farmer", "grandma", "guard", "hermit",
+	"keeper", "madam", "merchant", "monk", "oldmonk", "pageboy", "pilgrim", "shepherd", "taoist", "tourist", "traveler", "vendor", "bull",
+	"hero1", "hero2", "hero3", "hero4", "hero5", "hero6"]
+
 var save_path := "user://save.json"
 var recipes: Dictionary
 var splits: Dictionary
@@ -18,6 +23,10 @@ var curated_notes: Dictionary
 var starters: Array
 var chapters: Array
 var root_set := {}
+var cast: Dictionary
+var scenes_data: Dictionary
+var cutscene_id := ""  # which cutscene scenes/cutscene.tscn plays
+var back_scene := "res://scenes/main.tscn"  # where a cutscene returns to
 var lex := {}  # word -> {py, g}
 var S: Dictionary  # save state
 
@@ -40,6 +49,8 @@ func load_data() -> void:
 	curated_notes = _json("curated_notes")
 	starters = _json("starters")
 	chapters = _json("chapters")
+	cast = _json("cast")
+	scenes_data = _json("scenes")
 	for c in chapters:
 		for r in c.get("roots", []):
 			root_set[r] = true
@@ -50,6 +61,37 @@ func load_data() -> void:
 	var fix: Dictionary = _json("pinyin_fix")  # common characters: most common reading first
 	for ch in fix:
 		lex[ch] = {"py": fix[ch].get("py", ""), "g": fix[ch].get("g", "")}
+
+
+# ---------- art ----------
+func _tex(path: String) -> Texture2D:
+	return load(path) if ResourceLoader.exists(path) else null
+
+
+func scene_bg(id: String) -> Texture2D:
+	return _tex("res://art/scenes/%s.webp" % id)
+
+
+## Creature or person art for a cast id ("you" is the first hero). Null if there is none yet.
+func portrait(id: String) -> Texture2D:
+	if id == "you":
+		id = "hero1"
+	var c: Dictionary = cast.get(id, {})
+	var tries: Array = []
+	if c.has("creature"):
+		tries.append("res://art/creatures/%s.webp" % c.creature)
+	if c.get("look") is Dictionary:
+		tries.append("res://art/people/%s.webp" % c.look.sprite)
+	tries.append_array(["res://art/people/%s.webp" % id, "res://art/creatures/%s.webp" % id])
+	for p in tries:
+		var t := _tex(p)
+		if t:
+			return t
+	return null
+
+
+func display_name(id: String) -> String:
+	return "You" if id == "you" else str(cast.get(id, {}).get("en", id))
 
 
 # ---------- state ----------

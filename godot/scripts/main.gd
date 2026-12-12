@@ -1,12 +1,5 @@
 extends Control
-## Vertical slice: pick two items, fuse them; split an item; the result card explains why.
-## Placeholder look (flat colours): the real art comes from the CUHK image pipeline once a style is chosen.
-
-const INK := Color("1b1612")
-const PAPER := Color("efe4cf")
-const CINNABAR := Color("c0392b")
-const GOLD := Color("c9a227")
-const TYPE_COLOR := {"FORM": Color("c0392b"), "WORD": Color("2f6f8f"), "MEANING": Color("6a8f3a"), "SPLIT": Color("8a6d3b"), "START": Color("6b6155")}
+## Forge screen: pick two items, fuse them; split an item; the result card explains why.
 
 var slots: Array[String] = ["", ""]
 var grid: HFlowContainer
@@ -21,33 +14,22 @@ var combo_bar: ProgressBar
 
 
 func _ready() -> void:
-	var font_path := "res://fonts/NotoSerifSC-Regular.otf"
-	var f: Font = load(font_path) if ResourceLoader.exists(font_path) else SystemFont.new()
-	if f is SystemFont:
-		f.font_names = PackedStringArray(["Noto Serif SC", "Microsoft YaHei", "PingFang SC", "SimSun"])
-	theme = Theme.new()
-	theme.default_font = f
-	theme.default_font_size = 20
+	theme = Ink.make_theme()
 	_build()
 	_refresh()
 
 
-func _style(bg: Color, border := Color.TRANSPARENT, r := 10) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.set_corner_radius_all(r)
-	s.set_content_margin_all(10)
-	if border.a > 0:
-		s.set_border_width_all(2)
-		s.border_color = border
-	return s
-
-
 func _build() -> void:
-	var bg := ColorRect.new()
-	bg.color = INK
+	var bg := TextureRect.new()
+	bg.texture = Game.scene_bg("forge")
 	bg.set_anchors_preset(PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(bg)
+	var veil := ColorRect.new()  # keeps the painting calm behind the UI
+	veil.color = Color(Ink.PAPER, 0.74)
+	veil.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(veil)
 	var root := MarginContainer.new()
 	root.set_anchors_preset(PRESET_FULL_RECT)
 	for m in ["left", "right", "top", "bottom"]:
@@ -58,32 +40,36 @@ func _build() -> void:
 	root.add_child(col)
 
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 16)
+	top.add_theme_constant_override("separation", 14)
 	col.add_child(top)
 	var title := Label.new()
 	title.text = "字炉  Hanzi Forge"
-	title.add_theme_font_size_override("font_size", 30)
-	title.add_theme_color_override("font_color", PAPER)
+	title.add_theme_font_size_override("font_size", 32)
 	top.add_child(title)
 	head = Label.new()
-	head.add_theme_color_override("font_color", GOLD)
+	head.add_theme_color_override("font_color", Ink.GOLD)
 	head.size_flags_horizontal = SIZE_EXPAND_FILL
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	top.add_child(head)
-	xp_bar = _bar(CINNABAR, 160)
+	xp_bar = _bar(Ink.CINNABAR, 150)
 	top.add_child(xp_bar)
-	combo_bar = _bar(GOLD, 100)
+	combo_bar = _bar(Ink.GOLD, 90)
 	top.add_child(combo_bar)
+	top.add_child(_nav("Intro ▶", func(): _play("prologue_world")))
+	top.add_child(_nav("Bestiary", func(): get_tree().change_scene_to_file("res://scenes/gallery.tscn")))
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 20)
 	col.add_child(body)
 
+	var left_panel := PanelContainer.new()
+	left_panel.size_flags_horizontal = SIZE_EXPAND_FILL
+	left_panel.add_theme_stylebox_override("panel", Ink.panel(0.7))
+	body.add_child(left_panel)
 	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(scroll)
+	left_panel.add_child(scroll)
 	grid = HFlowContainer.new()
 	grid.size_flags_horizontal = SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 8)
@@ -109,34 +95,44 @@ func _build() -> void:
 			var plus := Label.new()
 			plus.text = "+"
 			plus.add_theme_font_size_override("font_size", 40)
-			plus.add_theme_color_override("font_color", GOLD)
+			plus.add_theme_color_override("font_color", Ink.CINNABAR)
 			slots_row.add_child(plus)
 	var acts := HBoxContainer.new()
 	acts.add_theme_constant_override("separation", 12)
 	side.add_child(acts)
-	fuse_btn = _action("Fuse 融合", CINNABAR, _on_fuse)
-	split_btn = _action("Split 拆分", Color("6b6155"), _on_split)
+	fuse_btn = _action("Fuse 融合", Ink.CINNABAR, _on_fuse)
+	split_btn = _action("Split 拆分", Color("4a3f33"), _on_split)
 	acts.add_child(fuse_btn)
 	acts.add_child(split_btn)
 
 	var panel := PanelContainer.new()
 	panel.size_flags_vertical = SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", _style(Color("2a231c"), Color("5a4a38")))
+	panel.add_theme_stylebox_override("panel", Ink.panel(0.88))
 	side.add_child(panel)
 	var inner := VBoxContainer.new()
 	panel.add_child(inner)
 	big = Label.new()
 	big.add_theme_font_size_override("font_size", 84)
-	big.add_theme_color_override("font_color", PAPER)
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	inner.add_child(big)
 	card = RichTextLabel.new()
 	card.bbcode_enabled = true
-	card.fit_content = false
 	card.size_flags_vertical = SIZE_EXPAND_FILL
-	card.add_theme_color_override("default_color", PAPER)
 	card.text = "Pick two items on the left, then press Fuse.\nOr pick one and press Split."
 	inner.add_child(card)
+
+
+func _nav(text: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.pressed.connect(cb)
+	return b
+
+
+func _play(id: String) -> void:
+	Game.cutscene_id = id
+	Game.back_scene = "res://scenes/main.tscn"
+	get_tree().change_scene_to_file("res://scenes/cutscene.tscn")
 
 
 func _bar(c: Color, w: int) -> ProgressBar:
@@ -144,8 +140,8 @@ func _bar(c: Color, w: int) -> ProgressBar:
 	b.custom_minimum_size = Vector2(w, 18)
 	b.show_percentage = false
 	b.size_flags_vertical = SIZE_SHRINK_CENTER
-	b.add_theme_stylebox_override("fill", _style(c, Color.TRANSPARENT, 6))
-	b.add_theme_stylebox_override("background", _style(Color("3a3026"), Color.TRANSPARENT, 6))
+	b.add_theme_stylebox_override("fill", Ink.box(c, Color.TRANSPARENT, 6))
+	b.add_theme_stylebox_override("background", Ink.box(Color(Ink.INK, 0.18), Color.TRANSPARENT, 6))
 	return b
 
 
@@ -154,10 +150,11 @@ func _action(text: String, c: Color, cb: Callable) -> Button:
 	b.text = text
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
 	b.custom_minimum_size.y = 52
-	b.add_theme_stylebox_override("normal", _style(c))
-	b.add_theme_stylebox_override("hover", _style(c.lightened(0.15)))
-	b.add_theme_stylebox_override("pressed", _style(c.darkened(0.2)))
-	b.add_theme_stylebox_override("disabled", _style(Color("3a3026")))
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		var col := c if st == "normal" else (c.lightened(0.15) if st == "hover" else (c.darkened(0.2) if st == "pressed" else Color(Ink.INK, 0.2)))
+		b.add_theme_stylebox_override(st, Ink.box(col))
+	for cc in ["font_color", "font_hover_color", "font_pressed_color"]:
+		b.add_theme_color_override(cc, Ink.PAPER)
 	b.pressed.connect(cb)
 	return b
 
@@ -178,9 +175,7 @@ func _refresh() -> void:
 		b.custom_minimum_size = Vector2(64, 64)
 		b.add_theme_font_size_override("font_size", 28)
 		b.tooltip_text = "%s  %s\n%s" % [Game.pinyin(w), "★".repeat(Game.rarity_index(w) + 1), Game.gloss(w)]
-		b.add_theme_stylebox_override("normal", _style(Color("2a231c"), TYPE_COLOR.get(t, Color("6b6155"))))
-		b.add_theme_stylebox_override("hover", _style(Color("3a3026"), GOLD))
-		b.add_theme_stylebox_override("pressed", _style(Color("3a3026"), CINNABAR))
+		b.add_theme_stylebox_override("normal", Ink.box(Color(1, 0.97, 0.9, 0.92), Ink.TYPE_COLOR.get(t, Ink.DIM)))
 		b.pressed.connect(_pick.bind(w))
 		grid.add_child(b)
 	for i in 2:
@@ -188,7 +183,7 @@ func _refresh() -> void:
 	fuse_btn.disabled = slots[0] == "" or slots[1] == ""
 	split_btn.disabled = slots[0] == "" and slots[1] == ""
 	var lv: int = int(Game.S.level)
-	head.text = "Lv %d   ·   %d items   ·   HSK cap %d" % [lv, Game.S.discovered.size(), Game.forge_cap()]
+	head.text = "Lv %d  ·  %d items  ·  HSK cap %d" % [lv, Game.S.discovered.size(), Game.forge_cap()]
 	xp_bar.max_value = Game.xp_need(lv)
 	xp_bar.value = Game.S.xp
 
@@ -209,7 +204,7 @@ func _show_item(w: String) -> void:
 	big.text = w
 	var d: Dictionary = Game.S.discovered[w]
 	var why: String = d.get("why", "A starting building block.")
-	card.text = "[center][color=#c9a227]%s[/color]  %s[/center]\n%s\n\n[color=#a89c86]%s[/color]" % [Game.pinyin(w), "★".repeat(Game.rarity_index(w) + 1), Game.gloss(w), why]
+	card.text = "[center][color=#9a7b16]%s[/color]  %s[/center]\n%s\n\n[color=#6b5d4a]%s[/color]" % [Game.pinyin(w), "★".repeat(Game.rarity_index(w) + 1), Game.gloss(w), why]
 
 
 func _show_result(r: Dictionary) -> void:
@@ -218,19 +213,19 @@ func _show_result(r: Dictionary) -> void:
 	match r.kind:
 		"new":
 			big.text = r.item
-			head_txt = "[color=#c0392b]NEW  %s[/color]   +%d xp   combo ×%d%s" % [r.type, r.xp, r.combo, "   [color=#c9a227]LEVEL UP![/color]" if r.levelUp else ""]
-			body = "%s  %s\n%s\n\n[color=#a89c86]%s[/color]\n\n%d of %d results of this pair found." % [Game.pinyin(r.item), "★".repeat(r.tier + 1), Game.gloss(r.item), r.why, r.found, r.secrets]
+			head_txt = "[color=#c0392b]NEW  %s[/color]   +%d xp   combo ×%d%s" % [r.type, r.xp, r.combo, "   [color=#9a7b16]LEVEL UP![/color]" if r.levelUp else ""]
+			body = "%s  %s\n%s\n\n[color=#6b5d4a]%s[/color]\n\n%d of %d results of this pair found." % [Game.pinyin(r.item), "★".repeat(r.tier + 1), Game.gloss(r.item), r.why, r.found, r.secrets]
 		"route":
 			big.text = r.item
 			head_txt = "[color=#2f6f8f]NEW ROUTE[/color]   +%d xp" % r.xp
-			body = "You already own %s, but this is another way to make it (%d paths).\n\n[color=#a89c86]%s[/color]" % [r.item, r.paths, r.why]
+			body = "You already own %s, but this is another way to make it (%d paths).\n\n[color=#6b5d4a]%s[/color]" % [r.item, r.paths, r.why]
 		"known":
 			big.text = r.item
-			head_txt = "[color=#8a7d6a]ALREADY KNOWN[/color]"
+			head_txt = "[color=#6b5d4a]ALREADY KNOWN[/color]"
 			body = "%s + %s makes %s again. %d/%d results of this pair found." % [r.a, r.b, r.item, r.found, r.secrets]
 		"fizzle":
 			big.text = "✕"
-			head_txt = "[color=#8a7d6a]NOTHING HAPPENS[/color]"
+			head_txt = "[color=#6b5d4a]NOTHING HAPPENS[/color]"
 			body = "These two don't combine yet." if r.reason != "highhsk" else "They would make something of HSK %d. Your forge reaches HSK %d for now." % [r.level, r.cap]
 		"split":
 			big.text = r.item
@@ -238,7 +233,7 @@ func _show_result(r: Dictionary) -> void:
 			body = "\n".join(r.parts.map(func(p): return "%s  %s%s" % [p.item, Game.gloss(p.item).get_slice(";", 0), "   [color=#c0392b]NEW +%d xp[/color]" % p.xp if p.isNew else ""]))
 		"unsplittable":
 			big.text = r.item
-			head_txt = "[color=#8a7d6a]CAN'T SPLIT[/color]"
+			head_txt = "[color=#6b5d4a]CAN'T SPLIT[/color]"
 			body = "%s is already a basic building block." % r.item
 	card.text = "[center]%s[/center]\n\n%s" % [head_txt, body]
 

@@ -26,3 +26,5 @@ mobile/PHONE-TEST.md
 # Godot
 godot/.godot/
 godot/shots/
+godot/art_raw/
+godot/art_styles/*.png
