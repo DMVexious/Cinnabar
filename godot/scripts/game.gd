@@ -640,3 +640,45 @@ func by_meaning(q: String, n := 12) -> Array:
 			hits.append(w)
 	hits.sort_custom(func(x, y): return int(freq_rank.get(x, 1000000000)) < int(freq_rank.get(y, 1000000000)))
 	return hits.slice(0, n)
+
+
+# ---------- daily challenge and review boss (js/daily.js) ----------
+var duel_words: Array = []  # a fight built from these words (the review boss); empty = the usual quiz for the level
+var duel_mode := ""  # "daily" or "review" while that fight is on: its reward is paid when it is won
+var last_reward := ""  # shown on the forge after a fight
+
+
+func day_key() -> String:
+	return _day_key(Time.get_unix_time_from_system())
+
+
+func daily_done() -> bool:
+	return str(S.adv.get("daily", "")) == day_key()
+
+
+## The words you got wrong on flashcards and have not mastered: the review boss is built from them (most missed first).
+func missed_words() -> Array:
+	var out: Array = []
+	for w in S.discovered:
+		var c: Variant = card_of(w)
+		if c and int(c.wrong) > 0 and int(c.box) <= 2:
+			out.append(w)
+	out.sort_custom(func(a, b): return int(card_of(a).wrong) > int(card_of(b).wrong))
+	return out.slice(0, 12)
+
+
+## Pays the reward for a won daily or review fight, once a day each, then clears the fight.
+func pay_duel_reward() -> void:
+	if duel_mode == "daily" and not daily_done():
+		var day := _touch_streak()
+		S.adv["daily"] = day_key()
+		S.adv["incense"] = int(S.adv.get("incense", 0)) + 2
+		var up := _add_xp(60 + mini(int(day.count), 10) * 5)
+		last_reward = "🔥 Daily challenge won · day %d in a row · +2 香" % int(day.count) + (" · LEVEL UP" if up else "")
+	elif duel_mode == "review" and str(S.adv.get("review", "")) != day_key():
+		S.adv["review"] = day_key()
+		_add_xp(40)
+		last_reward = "✓ Review boss beaten · +40 XP"
+	save()
+	duel_mode = ""
+	duel_words = []

@@ -107,6 +107,19 @@ func _ready() -> void:
 	reset.pressed.connect(func(): reset_dialog.popup_centered())
 	row.add_child(reset)
 
+	var drow := HBoxContainer.new()
+	drow.add_theme_constant_override("separation", 10)
+	vb.add_child(drow)
+	var dly := Button.new()
+	dly.text = "⚔ Daily challenge" + ("  ✓ done" if Game.daily_done() else "")
+	dly.disabled = Game.daily_done()
+	dly.pressed.connect(_start_duel.bind("daily"))
+	drow.add_child(dly)
+	var rev := Button.new()
+	rev.text = "🔁 Review boss"
+	rev.pressed.connect(_start_duel.bind("review"))
+	drow.add_child(rev)
+
 	reset_dialog = ConfirmationDialog.new()
 	reset_dialog.dialog_text = "Start the game again from the beginning? Your words, quests and story progress will be lost."
 	reset_dialog.ok_button_text = "Reset"
@@ -176,6 +189,24 @@ func _test_ai() -> void:
 	await Ai.probe()
 	ai_lbl.text = Ai.label
 	status_lbl.text = "Connected." if Ai.online else "Not connected (%s). The game is fully playable without it." % Ai.last_error
+
+
+## Starts the daily challenge (a rotating boss, once a day) or the review boss (the words you keep missing on flashcards).
+func _start_duel(mode: String) -> void:
+	if mode == "review" and Game.missed_words().size() < 5:
+		status_lbl.text = "Miss a few flashcards first. The review boss is built from the words you got wrong."
+		return
+	var cur := get_tree().current_scene
+	Game.back_scene = cur.scene_file_path if cur and cur.scene_file_path != "" else "res://scenes/main.tscn"
+	Game.demo = false
+	Game.duel_mode = mode
+	if mode == "daily":
+		Game.duel_words = []
+		Game.duel_id = DuelData.ORDER[Time.get_datetime_dict_from_system().day % DuelData.ORDER.size()]
+	else:
+		Game.duel_id = "teacher"
+		Game.duel_words = Game.missed_words()
+	get_tree().change_scene_to_file("res://scenes/duel.tscn")
 
 
 func _replay_tutorial() -> void:

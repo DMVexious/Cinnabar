@@ -70,6 +70,9 @@ func _ready() -> void:
 	add_child(tut_layer)
 	tut_layer.add_child(tut)
 	tut.start_if_new()
+	if Game.last_reward != "":  # a won daily or review fight pays out on the way back
+		toast(Game.last_reward, Ink.GOLD)
+		Game.last_reward = ""
 	Sfx.music("forge")
 	_spawn_starters()
 	render_inventory()

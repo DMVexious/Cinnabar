@@ -475,16 +475,18 @@ func _leave() -> void:
 	if embedded:
 		queue_free()
 		return
+	Game.duel_mode = ""
+	Game.duel_words = []
 	get_tree().change_scene_to_file(Game.back_scene)
 
 
 # ================= the fight =================
 func run() -> void:
 	var p := Quiz.pool(Game, d.level)
-	if not Game.demo and p.ready.size() < Quiz.NEED:
+	if Game.duel_words.is_empty() and not Game.demo and p.ready.size() < Quiz.NEED:
 		_not_ready(p)
 		return
-	targets = p.picks.duplicate()
+	targets = Game.duel_words.duplicate() if not Game.duel_words.is_empty() else p.picks.duplicate()
 	if targets.is_empty():
 		_not_ready(p)
 		return
@@ -530,7 +532,7 @@ func _not_ready(p: Dictionary) -> void:
 
 func next_question(p: Dictionary) -> Dictionary:
 	if qi >= targets.size():
-		targets = Quiz.pool(Game, d.level).picks
+		targets = Game.duel_words.duplicate() if not Game.duel_words.is_empty() else Quiz.pool(Game, d.level).picks
 		qi = 0
 	var t: String = targets[qi]
 	qi += 1
@@ -969,6 +971,8 @@ func hurt_hero(cost: int) -> void:
 
 # ================= the end =================
 func finish(won: bool) -> void:
+	if won:
+		Game.pay_duel_reward()  # the daily challenge or the review boss, if this was one
 	ended = true
 	foe.freeze = true
 	if won:
