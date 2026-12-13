@@ -15,6 +15,8 @@ var streak := 0
 var best := 0
 var right := 0
 var timer_s := 0
+var perk := "hero1"
+var free_used := false  # Calm: the first wrong answer costs nothing
 
 
 func _init(creature_id: String, game, rounds: int, hearts_: int) -> void:
@@ -24,6 +26,9 @@ func _init(creature_id: String, game, rounds: int, hearts_: int) -> void:
 	v = 0 if rules.dir() > 0 else max_v  # Madam Liu's heart starts empty and fills
 	hearts = hearts_
 	mine = hearts_
+	perk = str(game.S.adv.get("avatar", {}).get("sprite", "hero1"))  # your hero's duel perk (avatar.gd)
+	if perk == "hero1":
+		mine += 1  # Sturdy: +1 HP
 
 
 func frac() -> float:
@@ -49,6 +54,8 @@ func answered_right() -> void:
 	streak += 1
 	best = maxi(best, streak)
 	rules.on_right(streak)
+	if perk == "hero6" and streak % 3 == 0 and mine < hearts:  # Second wind
+		mine += 1
 
 
 ## Wrong answer or timeout: returns the HP cost, already taken off.
@@ -56,6 +63,11 @@ func answered_wrong() -> int:
 	streak = 0
 	var cost := rules.wrong()
 	v = clampi(v + rules.wrong_bar() * rules.dir(), 0, max_v)
+	if perk == "hero2" and not free_used:  # Calm
+		cost = 0
+		free_used = true
+	elif perk == "hero5" and randf() < 0.25:  # Lucky
+		cost = 0
 	mine = maxi(0, mine - cost)
 	return cost
 
@@ -79,8 +91,8 @@ func play(move_id: String, fast := false) -> Dictionary:
 		if not host.demo:
 			host.save()
 	var x := rules.react(m, fast)
-	var combo: bool = streak >= COMBO_AT and x.delta > 0
-	var d: int = x.delta + (1 if combo else 0)
+	var combo: bool = streak >= (2 if perk == "hero3" else COMBO_AT) and x.delta > 0  # Scholar starts combos at ×2
+	var d: int = x.delta + (1 if combo else 0) + (1 if perk == "hero4" and x.delta > 0 else 0)  # Fierce: +1 per hit
 	v = clampi(v + rules.dir() * d, 0, max_v)
 	x.d = d
 	x.combo = combo

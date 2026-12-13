@@ -120,6 +120,10 @@ func _ready() -> void:
 	rev.text = "🔁 Review boss"
 	rev.pressed.connect(_start_duel.bind("review"))
 	drow.add_child(rev)
+	var av := Button.new()
+	av.text = "🎭 Avatar"
+	av.pressed.connect(func(): get_parent().add_child(preload("res://scripts/avatar.gd").new()))
+	drow.add_child(av)
 
 	reset_dialog = ConfirmationDialog.new()
 	reset_dialog.dialog_text = "Start the game again from the beginning? Your words, quests and story progress will be lost."
