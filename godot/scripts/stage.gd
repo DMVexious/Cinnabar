@@ -1091,8 +1091,29 @@ func run_cloze(npc: Dictionary, qid: String, st: Dictionary) -> void:
 	await advance_quest(npc, qid)
 
 
-## Mini-games not ported yet (exam, listen, haggle, navigate, ritual, track, and duels with the human bosses).
+const MINIGAMES := ["exam", "listen", "haggle", "navigate", "track", "ritual"]
+
+
+## Mini-games (minigame.gd) run as an overlay; the duel with Teacher Wang is still a placeholder.
 func run_placeholder(npc: Dictionary, qid: String, st: Dictionary) -> void:
+	if MINIGAMES.has(st.type):
+		busy = true
+		_hide_dialogue()
+		var layer := CanvasLayer.new()
+		layer.layer = 40
+		add_child(layer)
+		var g: Control = preload("res://scripts/minigame.gd").new()
+		g.step = st
+		layer.add_child(g)
+		var ok: bool = await g.done
+		layer.queue_free()
+		busy = false
+		_show_dialogue(_actor_of(npc))
+		if ok:
+			await advance_quest(npc, qid)
+		else:
+			await say("再试一次吧。", "Try again when you are ready.")
+		return
 	await say("（%s）" % st.type, "This challenge is being rebuilt in ink and cannot be played yet.\nYou may skip it for now.")
 	var i := await choose(["Skip it  ▸", "↩ Back"])
 	if i == 0:
