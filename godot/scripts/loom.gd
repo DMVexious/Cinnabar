@@ -2,7 +2,7 @@ extends Control
 ## 句 Sentence Loom: weave forged words into sentences. Port of js/loom.js.
 ## Challenges are graded against their answer keys, and free sentences that match a hand-checked example. Anything else is
 ## saved unverified. shortcut: no AI judge yet (the web version asks the local AI about other phrasings), no drag to reorder
-## (click a word in the thread to take it out).
+## (click a word in the thread to take it out). Woven sentences are read aloud with the system voice.
 
 const PUNCT := ["，", "。", "！", "？", "、", ",", ".", "!", "?"]
 const MAX_WORDS := 14
@@ -555,3 +555,4 @@ func _succeed(sentence: String, p: String, ch: Dictionary, v: Dictionary) -> voi
 	if levelup:
 		line += "   LEVEL UP"
 	result_lbl.text = line
+	Voice.say(p)

@@ -202,6 +202,7 @@ func _listen() -> bool:
 		var it: Dictionary = step.items[i]
 		var hint := false
 		var wrong: Array = []
+		Voice.say(it.say)  # the word is read once, when the question appears
 		while true:
 			_clear()
 			body.add_child(_text("Listen. Which word is it?", 18, Ink.DIM))
@@ -209,8 +210,9 @@ func _listen() -> bool:
 			body.add_child(row)
 			var play := Button.new()
 			play.text = "🔊"
-			play.disabled = true
-			play.tooltip_text = "Voice is not in the game yet"
+			play.disabled = not Voice.available()
+			play.tooltip_text = "Play the word" if Voice.available() else "No Chinese voice on this PC"
+			play.pressed.connect(Voice.say.bind(it.say))
 			row.add_child(play)
 			var hb := Button.new()
 			hb.text = "No sound? Show pinyin"

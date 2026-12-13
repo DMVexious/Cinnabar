@@ -6,7 +6,7 @@ extends Control
 ##   type   type the pinyin, tones optional, tones given earn an Easy
 ##   tone   pick the right tones from four readings
 ##   write  trace the character stroke by stroke (graded by how clean it was)
-## shortcut: listen has no voice yet (no TTS in the game), so it shows the character and the meaning is on the back.
+## Chinese is read aloud with the system voice (voice.gd) where one is installed.
 
 const MODES := [["read", "Read"], ["recall", "Recall"], ["listen", "Listen"], ["quiz", "Quiz"], ["type", "Type"], ["tone", "Tones"], ["write", "Write"]]
 const SELF := ["read", "recall", "listen"]
@@ -302,8 +302,12 @@ func _render() -> void:
 			front.add_child(_cl(gl, 30))
 			front.add_child(_cl("Recall the %s" % ("word" if cur.length() > 1 else "character"), 18, Ink.DIM))
 		"listen":
-			front.add_child(_big("🔊", 90))
-			front.add_child(_cl("Listen. The voice is not in the game yet, so flip the card to see the word.", 18, Ink.DIM))
+			var lb := _btn("🔊  play", 36)
+			lb.custom_minimum_size = Vector2(260, 88)
+			lb.pressed.connect(Voice.say.bind(cur))
+			front.add_child(lb)
+			front.add_child(_cl("Listen, then flip the card to see the word." if Voice.available() else "No Chinese voice on this PC. Flip the card to see the word.", 18, Ink.DIM))
+			Voice.say(cur)
 		"quiz":
 			front.add_child(_cl(gl, 26))
 			front.add_child(_cl("Which %s is it?" % ("word" if cur.length() > 1 else "character"), 18, Ink.DIM))
@@ -454,6 +458,8 @@ func _flip() -> void:
 	back.visible = flipped
 	front.visible = not flipped
 	grades.visible = flipped
+	if flipped and view != "listen":
+		Voice.say(cur)
 
 
 func _pick_option(choice: String, w: String) -> void:
