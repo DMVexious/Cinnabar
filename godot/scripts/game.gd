@@ -625,3 +625,18 @@ func review(w: String, grade: int) -> Dictionary:
 	var levelup := award_xp(xp) if xp > 0 else false
 	save()
 	return c.merged({"xp": xp, "levelUp": levelup})
+
+
+## Dictionary words whose English gloss contains the keyword, most common first (port of Lexicon.byMeaning).
+func by_meaning(q: String, n := 12) -> Array:
+	var key := q.strip_edges().to_lower()
+	var hits: Array = []
+	if key == "":
+		return hits
+	var re := RegEx.create_from_string("\\b" + key + "\\b")  # the English word anywhere in the gloss
+	for w in lex:
+		var gloss := String(lex[w].get("g", "")).to_lower()
+		if gloss.contains(key) and re.search(gloss) != null:
+			hits.append(w)
+	hits.sort_custom(func(x, y): return int(freq_rank.get(x, 1000000000)) < int(freq_rank.get(y, 1000000000)))
+	return hits.slice(0, n)

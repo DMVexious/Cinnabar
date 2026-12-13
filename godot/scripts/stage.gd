@@ -880,6 +880,14 @@ func menu_loop(a: Dictionary) -> void:
 				items.append(["！ %s  %s" % [q.zh, q.title], ["start", qid]])
 		if npc.id == "guide" and Story.chapter_ready(Game):
 			items.append(["第 Finish the chapter", ["finish"]])
+		var special: String = npc.get("special", "")
+		if special == "wish":
+			items.append(["求 Ask for a word  (1 香)", ["wish"]])
+		if special == "teach":
+			items.append(["上 Lesson  (say the next sentence)", ["lesson"]])
+			items.append(["教 Teach me a word  (1 课)", ["teach"]])
+		if special == "trade":
+			items.append(["卖 Sell a word", ["sell"]])
 		items.append(["聊 Chat", ["chat"]])
 		items.append(["Leave", ["leave"]])
 		var i := await choose(items.map(func(x): return x[0]), disabled)
@@ -890,6 +898,14 @@ func menu_loop(a: Dictionary) -> void:
 			"chat":
 				var l: Array = Game.npcs.filter(func(n): return n.id == npc.id)[0].get("hello", ["你好！", "Hello!"])
 				await say(l[0], l[1])
+			"wish":
+				await do_wish(npc)
+			"lesson":
+				await do_lesson(npc)
+			"teach":
+				await do_teach(npc)
+			"sell":
+				await do_sell(npc)
 			"hint":
 				var st := Story.current_step(Game, act[1])
 				await say(st.prompt[0], "%s\n%s" % [st.prompt[1], st.get("hint", "")])
@@ -1140,3 +1156,199 @@ func run_placeholder(npc: Dictionary, qid: String, st: Dictionary) -> void:
 	if i == 0:
 		toast("Challenge skipped (placeholder).", Ink.DIM)
 		await advance_quest(npc, qid)
+
+
+# ================= side activities (talk.js: the Buddha, the teacher, the merchant) =================
+## Asks for a line of text in the dialogue box. Returns the trimmed, lower-case text.
+func _ask_text(placeholder: String) -> String:
+	for c in opts_box.get_children():
+		c.queue_free()
+	var row := HBoxContainer.new()
+	var le := LineEdit.new()
+	le.placeholder_text = placeholder
+	le.custom_minimum_size = Vector2(380, 40)
+	le.add_theme_font_size_override("font_size", 18)
+	row.add_child(le)
+	var go := Button.new()
+	go.text = "Ask  ▸"
+	go.add_theme_font_size_override("font_size", 17)
+	go.custom_minimum_size = Vector2(110, 40)
+	row.add_child(go)
+	opts_box.add_child(row)
+	le.call_deferred("grab_focus")
+	go.pressed.connect(func(): picked.emit(0))
+	le.text_submitted.connect(func(_t): picked.emit(0))
+	await picked
+	var out := le.text.strip_edges().to_lower()
+	for c in opts_box.get_children():
+		c.queue_free()
+	return out
+
+
+func _adv() -> Dictionary:
+	return Game.S.adv
+
+
+func _loom_state() -> Dictionary:
+	if not Game.S.has("loom"):
+		Game.S["loom"] = {"done": {}, "seen": {}, "log": []}
+	return Game.S.loom
+
+
+func _sentences() -> Array:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/sentences.json"))
+	return d if d is Array else []
+
+
+func _all_owned(words: Array) -> bool:
+	for w in words:
+		if not Game.has(w):
+			return false
+	return true
+
+
+## The Buddha: ask for a word by its English meaning, pay 1 香 and take one of the matches.
+## shortcut: the web version has you persuade him in a sentence (AI-judged); here the incense is the price.
+func do_wish(npc: Dictionary) -> void:
+	if int(_adv().get("incense", 0)) < 1:
+		await say("你没有香了。", "You have no incense left.")
+		toast("Earn 香 incense from quests, or sell rare words to the merchant at the market.", Ink.GOLD)
+		return
+	var wish := await _ask_text("an English meaning, like dragon or friend")
+	var re := RegEx.create_from_string("^[a-z][a-z' -]{1,29}$")
+	if re.search(wish) == null:
+		toast("Type an English meaning, like “dragon” or “friend”.", Ink.CINNABAR)
+		return
+	var found: Array = Game.by_meaning(wish, 12).filter(func(w): return Game.forge_allowed(w))
+	if found.is_empty():
+		var stop := ["the", "a", "an", "to", "of", "and", "very", "big", "small", "good", "my", "some", "for", "with", "word", "that", "means"]
+		for k in wish.split(" ", false):
+			if k.length() > 2 and not stop.has(k):
+				for w in Game.by_meaning(k, 6):
+					if Game.forge_allowed(w) and not found.has(w):
+						found.append(w)
+	if found.is_empty():
+		await say("此字不在经中。换一个说法吧。", "There is no word for “%s” in the scriptures. Try saying it more simply." % wish)
+		return
+	var fresh: Array = found.filter(func(w): return not Game.has(w)).slice(0, 8)
+	if fresh.is_empty():
+		await say("你已经有这个字了。", "You already own every word for “%s”." % wish)
+		return
+	await say("说吧。你要哪一个字？", "Speak. Which of these words do you want?")
+	var labels: Array = fresh.map(func(w): return "%s  %s  %s" % [w, Game.pinyin(w), Game.gloss(w)])
+	labels.append("↩ Back")
+	var i := await choose(labels)
+	if i >= fresh.size():
+		return
+	var w: String = fresh[i]
+	_adv().incense = int(_adv().get("incense", 0)) - 1
+	Game.grant(w, npc.name, "The Buddha granted this word.")
+	Game.save()
+	await say("好吧。这个字给你。", "Very well. Here is the word.")
+	toast("Granted %s %s" % [w, Game.pinyin(w)], Ink.GOLD)
+	render_hud()
+
+
+## The teacher's lesson: say the next Loom sentence in Chinese. Passing earns a credit and 1 香 the first time.
+## shortcut: offline only, the answer keys decide (the web version also asks the AI about other phrasings).
+func do_lesson(npc: Dictionary) -> void:
+	var sents := _sentences()
+	var lo := _loom_state()
+	var next := -1
+	for i in sents.size():
+		if not lo.done.has(str(i)) and _all_owned(sents[i].need):
+			next = i
+			break
+	if next < 0:
+		for i in sents.size():
+			if not lo.done.has(str(i)):
+				var miss := ""
+				for w in sents[i].need:
+					if not Game.has(w):
+						miss = w
+						break
+				await say("先去学“%s”这个字。" % miss, "First go and forge the word “%s” (in 合 Forge), then come back." % miss)
+				return
+		await say("你都学会了！真棒！", "You've learned everything! Amazing!")
+		return
+	var ch: Dictionary = sents[next]
+	await say("请用中文说：“%s”" % ch.en, "Please say in Chinese: “%s”" % ch.en)
+	var typed := await _ask_text("the sentence in Chinese")
+	var p := typed
+	for mark in ["，", "。", "！", "？", "、", ",", ".", "!", "?", " "]:
+		p = p.replace(mark, "")
+	if not ch.refs.has(p):
+		await say("不太对。再试一次。", "Not quite. Try again.")
+		return
+	var first: bool = not lo.done.has(str(next))
+	lo.done[str(next)] = 3
+	if first:
+		_adv().credits = int(_adv().get("credits", 0)) + 1
+		_adv().incense = int(_adv().get("incense", 0)) + 1
+		Game.award_xp(40)
+		toast("📖 Lesson passed ★★★ · +1 课 credit · +1 香", Ink.GOLD)
+	Game.save()
+	await say("很好！你学得很快。", "Very good! You learn fast.")
+	render_hud()
+
+
+## Teach me a word: the teacher offers new words of the chapter's level; one credit buys the one you choose.
+func do_teach(npc: Dictionary) -> void:
+	if int(_adv().get("credits", 0)) < 1:
+		await say("先上课，再学新词。", "Take a lesson first, then you can learn new words.")
+		return
+	var level: int = int(Story.chapter(Game).get("hsk", 1))
+	var cands: Array = []
+	for w in Game.hsk_level:
+		if int(Game.hsk_level[w]) == level and not Game.has(w):
+			cands.append(w)
+	cands.sort_custom(func(a, b): return int(Game.freq_rank.get(a, 1000000000)) < int(Game.freq_rank.get(b, 1000000000)))
+	cands = cands.slice(0, 8)
+	if cands.is_empty():
+		await say("HSK%d级的词你都认识了！" % level, "You already know every HSK %d word!" % level)
+		return
+	var labels: Array = cands.map(func(w): return "%s  %s  %s" % [w, Game.pinyin(w), Game.gloss(w)])
+	labels.append("↩ Back")
+	var i := await choose(labels)
+	if i >= cands.size():
+		return
+	var w: String = cands[i]
+	_adv().credits = int(_adv().credits) - 1
+	Game.grant(w, npc.name, "Taught by %s." % npc.name)
+	Game.save()
+	await say("今天学“%s”。" % w, "Today we learn “%s”." % w)
+	render_hud()
+
+
+## The merchant: sell a word you own. Rarer words pay more incense; each word sells once.
+func do_sell(npc: Dictionary) -> void:
+	if not _adv().has("sold"):
+		_adv()["sold"] = {}
+	var sold: Dictionary = _adv().sold
+	var values := [0, 1, 2, 3, 5]
+	var offers: Array = []
+	for w in Game.S.discovered:
+		var v: int = values[clampi(Game.rarity_index(w), 0, 4)]
+		if v > 0 and not sold.has(w):
+			offers.append([w, v])
+	offers.sort_custom(func(a, b): return a[1] > b[1])
+	offers = offers.slice(0, 10)
+	if offers.is_empty():
+		await say("我现在没有兴趣买字。", "I'm not interested in buying words right now.")
+		return
+	var labels: Array = offers.map(func(o): return "%s  %s  →  %d 香" % [o[0], Game.pinyin(o[0]), o[1]])
+	labels.append("↩ Back")
+	var i := await choose(labels)
+	if i >= offers.size():
+		return
+	var w: String = offers[i][0]
+	var value: int = offers[i][1]
+	sold[w] = 1
+	_adv().incense = int(_adv().get("incense", 0)) + value
+	Game.save()
+	toast("+%d 香" % value, Ink.GOLD)
+	if value >= 3:
+		await say("哇！“%s”是好字！给你%d炷香。" % [w, value], "Wow! “%s” is a fine word! Here are %d incense." % [w, value])
+	else:
+		await say("好，“%s”我要了。给你香。" % w, "Fine, I'll take “%s”. Here's incense." % w)
+	render_hud()
