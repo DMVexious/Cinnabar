@@ -35,7 +35,13 @@ static func _book_menu(parent: Control, anchor: Control) -> void:
 	if paths.is_empty():
 		menu.add_item("Coming soon", 0)
 		menu.set_item_disabled(0, true)
-	menu.id_pressed.connect(func(id: int): parent.get_tree().change_scene_to_file(paths[id]))
+	menu.add_item("☰ Settings", paths.size())
+	paths.append("__settings__")
+	menu.id_pressed.connect(func(id: int):
+		if paths[id] == "__settings__":
+			parent.add_child(preload("res://scripts/settings.gd").new())
+		else:
+			parent.get_tree().change_scene_to_file(paths[id]))
 	parent.add_child(menu)
 	menu.popup(Rect2i(Vector2i(anchor.get_global_rect().position) + Vector2i(0, int(anchor.size.y)), Vector2i(220, 0)))
 	menu.popup_hide.connect(func(): menu.queue_free())
