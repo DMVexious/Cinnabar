@@ -17,6 +17,8 @@ func setup(creature: String) -> CreatureSprite:
 	expand_mode = EXPAND_IGNORE_SIZE
 	stretch_mode = STRETCH_KEEP_ASPECT_CENTERED
 	var base := Game._tex("res://art/creatures/%s.webp" % creature)
+	if not base:  # people (Teacher Wang) have a portrait instead of creature art
+		base = Game._tex("res://art/people/%s.webp" % creature)
 	if base:
 		idle.append(base)
 	var alt := Game._tex("res://art/creatures/%s_idle2.webp" % creature)

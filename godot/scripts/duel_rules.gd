@@ -40,6 +40,8 @@ func turn() -> int:
 			st.lure = 0
 		"riverdragon":
 			st.tide = mini(3, st.tide + 1)
+		"teacher":
+			return 10
 	return 0
 
 
@@ -142,6 +144,20 @@ func react(m: Dictionary, fast := false) -> Dictionary:
 					return _r(0, "冰壳挡住了。", "The ice shell turns it aside.", "n", {"sfx": "clink"})
 				return _r(3 if big else 2, "啊！", "Aah!", "h", {"sfx": "hit"})
 			return _r(1 if st.armor == 0 else 0, "嗯。", "Hm.", "n")
+		"teacher":  # manners beat muscle; a fast answer earns a bonus
+			var r: Dictionary
+			if tag == "praise":
+				r = _r(2, "有礼貌，不错。", "Polite. Good.", "s")
+			elif tag == "strike":
+				r = _r(1, "课堂上不许打架！", "No fighting in my classroom!", "a")
+			elif tag == "jab":
+				r = _r(0, "不许顶嘴！", "Don't talk back!", "a")
+			else:
+				r = _r(1, "…专心点。", "...Focus.", "n")
+			if fast and r.delta:
+				r.delta += 1
+				r.crit = true
+			return r
 	return _r(1, "嗯。", "Hm.")
 
 
@@ -217,4 +233,6 @@ func chips() -> Array:
 			out.append({"text": "潮 Tide %s%s%s" % ["■".repeat(st.tide), "□".repeat(3 - st.tide), " FLOOD" if st.tide >= 3 else ""], "tone": "bad" if st.tide >= 3 else "warn"})
 		"frostbeast":
 			out.append({"text": "冰 Ice shell ×%d" % st.armor, "tone": "warn"})
+		"teacher":
+			out.append({"text": "⏱ 10s per question", "tone": "warn"})
 	return out

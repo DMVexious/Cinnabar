@@ -1,7 +1,7 @@
 class_name DuelData
 ## Creature roster and move list for duels. Port of js/fighters.js (BOSSES creatures, MOVES).
 ## level / rounds / hearts come from the quest steps in data/quests.json (boss1..boss6, riddle1).
-## The four human bosses (bull, madam, merchant, teacher) are not ported yet.
+## Human bosses: teacher is ported (Teacher Wang); bull, madam and merchant are not yet.
 
 const BOSSES := {
 	"stonebeast": {"zh": "石兽", "en": "Stone Beast", "title": "A carved guardian sitting on a stolen root", "bar": "STONE", "stage": "forest", "bg": "forest",
@@ -28,6 +28,10 @@ const BOSSES := {
 		"hint": "The tide rises every turn. At full tide your wrong answers cost 2 until you land a heavy hit (3 or more) to dam it. Light hits are swallowed by the water; fire only makes steam.",
 		"intro": ["河水……不听我的了。", "The river... no longer listens to me."], "win": ["水，又静了。", "The water is calm again."], "lose": ["小心，水很深。", "Careful. The water is deep."], "atk": ["哗！", "Splash!"],
 		"level": 3, "rounds": 6, "hearts": 3, "attack": "water"},
+	"teacher": {"zh": "王老师", "en": "Teacher Wang", "title": "Strict. Answer fast.", "bar": "PATIENCE", "stage": "class", "bg": "academy",
+		"hint": "You only have 10 seconds per question. Quick answers hit harder, and he respects manners (Compliment) more than muscle.",
+		"intro": ["上课！坐好！", "Class begins! Sit up!"], "win": ["很好…你毕业了。", "Very good... you graduate."], "lose": ["下课！回去复习。", "Class dismissed! Go and review."], "atk": ["不专心！", "Not paying attention!"],
+		"level": 2, "rounds": 4, "hearts": 3, "attack": "dash"},
 	"frostbeast": {"zh": "霜兽", "en": "Frost Beast", "title": "Ice that the mountain temple could not melt", "bar": "ICE", "stage": "snow", "bg": "shrine",
 		"hint": "Its ice shell turns every blow aside. Only fire melts it (Fireball or Dragon Flame, a big one takes two layers). Once the shell is gone, strikes work. A wrong answer freezes a layer back.",
 		"intro": ["山上……好冷。你不冷吗？", "It is so cold on the mountain. Aren't you cold?"], "win": ["冰……化了。", "The ice... has melted."], "lose": ["冷，就睡吧。", "Cold. Go to sleep."], "atk": ["冻！", "Freeze!"],

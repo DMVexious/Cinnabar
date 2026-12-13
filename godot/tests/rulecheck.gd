@@ -31,6 +31,7 @@ func _init() -> void:
 	_river()
 	_scribe()
 	_lion()
+	_teacher()
 	_fights()
 	_quiz()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.save_path))
@@ -83,6 +84,17 @@ func _fox() -> void:
 	r.wrong()
 	check(g.S.adv.incense == before - 1, "fox: a wrong answer costs 1 incense")
 
+
+func _teacher() -> void:
+	var r := DuelRules.new("teacher", g)
+	check(r.turn() == 10, "teacher: every question is timed at 10 seconds")
+	check(r.react(M("compliment")).delta == 2 and r.react(M("compliment")).mood == "s", "teacher: manners (praise) are worth 2")
+	check(r.react(M("punch")).delta == 1, "teacher: a strike is worth 1")
+	check(r.react(M("taunt")).delta == 0, "teacher: talking back is worth 0")
+	check(r.react(M("compliment"), true).delta == 3 and r.react(M("compliment"), true).crit, "teacher: a fast answer adds 1 and crits")
+	check(r.react(M("punch"), true).delta == 2, "teacher: a fast strike also earns the bonus")
+	check(r.chips().size() == 1 and r.chips()[0].text.begins_with("⏱"), "teacher: the timer chip shows on the HUD")
+	check(r.wrong() == 1, "teacher: a wrong answer costs one heart")
 
 func _frostbeast() -> void:
 	var r := DuelRules.new("frostbeast", g)

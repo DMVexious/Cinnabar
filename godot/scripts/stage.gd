@@ -1094,7 +1094,7 @@ func run_cloze(npc: Dictionary, qid: String, st: Dictionary) -> void:
 const MINIGAMES := ["exam", "listen", "haggle", "navigate", "track", "ritual"]
 
 
-## Mini-games (minigame.gd) run as an overlay; the duel with Teacher Wang is still a placeholder.
+## Quest challenges that are not a duel or cloze: they run as an overlay (minigame.gd).
 func run_placeholder(npc: Dictionary, qid: String, st: Dictionary) -> void:
 	if MINIGAMES.has(st.type):
 		busy = true
