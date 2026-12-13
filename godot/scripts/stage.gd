@@ -71,6 +71,7 @@ var obj_panel: Panel
 var dim: ColorRect
 var toast_lbl: Label
 var toast_tw: Tween
+var mini: Minimap  # the corner minimap (N toggles it)
 # dialogue
 var dlg: Control
 var portrait: TextureRect
@@ -161,6 +162,8 @@ func enter_zone(id: String, at_tile: Vector2, first := false) -> void:
 	loc = id
 	Game.S.adv.loc = id
 	Z = data.zones[id]
+	if mini:
+		mini.set_zone(Z, TILE_GROUND, SOLID, T_GATE)
 	W = int(Z.W)
 	H = int(Z.H)
 	tiles = PackedInt32Array(Z.tiles)
@@ -478,7 +481,18 @@ func _check_portal() -> void:
 
 
 # ================= movement =================
+func _update_minimap() -> void:
+	if mini == null or Z == null:
+		return
+	var dots: Array = []
+	for a in actors:
+		dots.append([Vector2(a.x, a.y) / TP, false])
+	var center := cam.get_screen_center_position()
+	mini.set_state(hpos / TP, Rect2((center - Vector2(640, 360)) / TP, Vector2(1280, 720) / TP), dots)
+
+
 func _process(dt: float) -> void:
+	_update_minimap()
 	var now := Time.get_ticks_msec()
 	_portal_cool = maxf(0.0, _portal_cool - dt)
 	if not talking and not busy and hero != null:
@@ -579,6 +593,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			open_talk(near)
 		elif e.keycode == KEY_M:
 			get_tree().change_scene_to_file("res://scenes/journey.tscn")
+		elif e.keycode == KEY_N and mini:
+			mini.on = not mini.on
+			mini.queue_redraw()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		var wp: Vector2 = cam.get_screen_center_position() + (e.position - Vector2(640, 360))
 		target_actor = {}
@@ -608,6 +625,11 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = Ink.make_theme()
 	hud.add_child(root)
+	mini = Minimap.new()
+	mini.position = Vector2(1280 - 172, 68)
+	mini.size = Vector2(168, 120)
+	mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(mini)
 	var bar := Panel.new()
 	bar.size = Vector2(1280, 56)
 	bar.add_theme_stylebox_override("panel", Ink.box(Color(Ink.INK, 0.88), Color.TRANSPARENT, 0, 0))
@@ -655,7 +677,7 @@ func _build_hud() -> void:
 	toast_lbl.modulate.a = 0.0
 	toast_lbl.position = Vector2(100, 590)
 	root.add_child(toast_lbl)
-	hint_lbl = _label("WASD / arrows to walk  ·  Shift to run  ·  click to walk  ·  E to talk  ·  M for the map", 15, Ink.PAPER, 6)
+	hint_lbl = _label("WASD / arrows to walk  ·  Shift to run  ·  click to walk  ·  E to talk  ·  N minimap  ·  M map", 15, Ink.PAPER, 6)
 	hint_lbl.position = Vector2(240, 692)
 	hint_lbl.size = Vector2(800, 22)
 	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
