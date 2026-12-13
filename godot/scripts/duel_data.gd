@@ -1,7 +1,7 @@
 class_name DuelData
 ## Creature roster and move list for duels. Port of js/fighters.js (BOSSES creatures, MOVES).
 ## level / rounds / hearts come from the quest steps in data/quests.json (boss1..boss6, riddle1).
-## Human bosses: teacher is ported (Teacher Wang); bull, madam and merchant are not yet.
+## Human bosses: the teacher, the bull, madam and merchant are the side and sparring duels.
 
 const BOSSES := {
 	"stonebeast": {"zh": "石兽", "en": "Stone Beast", "title": "A carved guardian sitting on a stolen root", "bar": "STONE", "stage": "forest", "bg": "forest",
@@ -28,6 +28,18 @@ const BOSSES := {
 		"hint": "The tide rises every turn. At full tide your wrong answers cost 2 until you land a heavy hit (3 or more) to dam it. Light hits are swallowed by the water; fire only makes steam.",
 		"intro": ["河水……不听我的了。", "The river... no longer listens to me."], "win": ["水，又静了。", "The water is calm again."], "lose": ["小心，水很深。", "Careful. The water is deep."], "atk": ["哗！", "Splash!"],
 		"level": 3, "rounds": 6, "hearts": 3, "attack": "water"},
+	"bull": {"zh": "张铁牛", "en": "Iron Bull Zhang", "title": "A big man with a fragile ego", "bar": "EGO", "stage": "ring", "bg": "village",
+		"hint": "Hit him and he rages. Praise calms him (and puffs him up); a Taunt on a puffed-up Bull is devastating.",
+		"intro": ["我是铁牛！谁敢跟我打？", "I'm Iron Bull! Who dares fight me?"], "win": ["呜呜…我不是最强的吗？", "Waaah... aren't I the strongest?"], "lose": ["哈哈！回家练练吧！", "Hah! Go home and train!"], "atk": ["看拳！", "Take this!"],
+		"level": 1, "rounds": 4, "hearts": 3, "attack": "charge"},
+	"madam": {"zh": "柳如烟", "en": "Madam Liu", "title": "She can only be won over", "bar": "HEART", "stage": "pavilion", "bg": "academy",
+		"hint": "Violence and insults put her off. Charm her: give her the thing she is in the mood for (poem, dance or gift).",
+		"intro": ["哦？你想认识我吗？", "Oh? You want to get to know me?"], "win": ["你赢了我的心。", "You've won my heart."], "lose": ["无趣。再见。", "How dull. Goodbye."], "atk": ["真无趣！", "How tiresome!"],
+		"level": 1, "rounds": 4, "hearts": 3, "attack": "dash"},
+	"merchant": {"zh": "钱老板", "en": "Boss Qian", "title": "Everything has a price", "bar": "WALLET", "stage": "market", "bg": "market",
+		"hint": "Words don't move him, money does. A Gift (1 incense) empties his wallet; fire and ink make him pay for damages.",
+		"intro": ["想过关？先交钱！", "Want to pass? Pay up first!"], "win": ["我的钱包…空了！", "My wallet... it's empty!"], "lose": ["生意就是生意。", "Business is business."], "atk": ["给我滚！", "Scram!"],
+		"level": 1, "rounds": 4, "hearts": 3, "attack": "charge"},
 	"teacher": {"zh": "王老师", "en": "Teacher Wang", "title": "Strict. Answer fast.", "bar": "PATIENCE", "stage": "class", "bg": "academy",
 		"hint": "You only have 10 seconds per question. Quick answers hit harder, and he respects manners (Compliment) more than muscle.",
 		"intro": ["上课！坐好！", "Class begins! Sit up!"], "win": ["很好…你毕业了。", "Very good... you graduate."], "lose": ["下课！回去复习。", "Class dismissed! Go and review."], "atk": ["不专心！", "Not paying attention!"],

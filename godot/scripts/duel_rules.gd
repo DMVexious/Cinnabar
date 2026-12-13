@@ -20,6 +20,8 @@ func _init(creature_id: String, game) -> void:
 		"fox": st = {"hidden": 0, "lure": 0}
 		"riverdragon": st = {"tide": 0}
 		"frostbeast": st = {"armor": 3}
+		"bull": st = {"rage": 0, "shield": 0, "puffed": 0}
+		"madam": st = {"taste": "poem"}
 
 
 static func _r(delta: int, zh: String, en: String, mood := "n", extra := {}) -> Dictionary:
@@ -40,6 +42,8 @@ func turn() -> int:
 			st.lure = 0
 		"riverdragon":
 			st.tide = mini(3, st.tide + 1)
+		"madam":
+			st.taste = ["poem", "dance", "gift"].pick_random()
 		"teacher":
 			return 10
 	return 0
@@ -144,6 +148,45 @@ func react(m: Dictionary, fast := false) -> Dictionary:
 					return _r(0, "冰壳挡住了。", "The ice shell turns it aside.", "n", {"sfx": "clink"})
 				return _r(3 if big else 2, "啊！", "Aah!", "h", {"sfx": "hit"})
 			return _r(1 if st.armor == 0 else 0, "嗯。", "Hm.", "n")
+		"bull":
+			if tag == "strike":
+				st.rage = 2
+				return _r(2 if big else 1, "哼！挠痒痒吗？", "Hmph! That tickles!", "a")
+			if tag == "jab":
+				var pu: bool = st.puffed == 1
+				st.puffed = 0
+				st.rage = 2
+				if pu:
+					return _r(5, "我的…我的自尊！", "My... my pride!", "h", {"crit": true})
+				return _r(3, "你说什么?!", "What did you say?!", "a")
+			if tag == "praise":
+				st.rage = 0
+				st.shield = 1
+				st.puffed = 1
+				return _r(0, "哈哈！你眼光不错！", "Ha! You've got good taste!", "s")
+			return _r(0, "啥？别来这套！", "Huh? Don't try that on me!", "n")
+		"madam":  # her bar is her heart: it fills, and insults cost progress (see wrong_bar)
+			if tag == "strike":
+				return _r(-2, "粗鲁！", "How crude!", "a")
+			if tag == "jab":
+				return _r(-3, "你太过分了！", "How dare you!", "a")
+			if tag == "praise":
+				return _r(1, "嘴真甜。", "Sweet talker.", "s")
+			if m.get("kind", "") == st.taste:
+				return _r(3, "哎呀…你怎么知道我喜欢这个？", "Oh... how did you know I love this?", "s", {"crit": true})
+			return _r(1, "嗯，还不错。", "Hm, not bad.", "n")
+		"merchant":
+			if m.get("kind", "") == "gift":
+				return _r(4, "哈哈，好说好说！", "Ha! Now we're talking!", "s", {"crit": true})
+			if anim == "bolt":
+				return _r(3, "我的货！！", "My goods!!", "h")
+			if anim == "ink":
+				return _r(2, "我的绸缎！", "My silk!", "h")
+			if tag == "strike":
+				return _r(1, "别打脸！", "Not the face!", "a")
+			if tag == "jab":
+				return _r(1, "你才穷！", "You're the poor one!", "a")
+			return _r(0, "好话不值钱。", "Kind words are cheap.", "n")
 		"teacher":  # manners beat muscle; a fast answer earns a bonus
 			var r: Dictionary
 			if tag == "praise":
@@ -188,7 +231,25 @@ func wrong() -> int:
 			return 2 if st.tide >= 3 else 1
 		"frostbeast":
 			st.armor = mini(3, st.armor + 1)
+		"bull":
+			if st.shield == 1:
+				st.shield = 0
+				st.rage = maxi(0, st.rage - 1)
+				return 0
+			var cost := 2 if st.rage > 0 else 1
+			st.rage = maxi(0, st.rage - 1)
+			return cost
 	return 1
+
+
+## Which way the creature's bar moves: -1 empties it (you win at 0), +1 fills it (Madam Liu's heart).
+func dir() -> int:
+	return 1 if id == "madam" else -1
+
+
+## Bar change for a wrong answer, on top of the HP cost (Madam Liu loses heart when you get one wrong).
+func wrong_bar() -> int:
+	return -1 if id == "madam" else 0
 
 
 func on_right(streak: int) -> void:
@@ -235,4 +296,16 @@ func chips() -> Array:
 			out.append({"text": "冰 Ice shell ×%d" % st.armor, "tone": "warn"})
 		"teacher":
 			out.append({"text": "⏱ 10s per question", "tone": "warn"})
+		"bull":
+			if st.rage > 0:
+				out.append({"text": "😡 RAGING ×%d" % st.rage, "tone": "bad"})
+			if st.shield:
+				out.append({"text": "🛡 Flattered", "tone": "good"})
+			if st.puffed:
+				out.append({"text": "🎈 Puffed up", "tone": "warn"})
+		"madam":
+			var kind := {"poem": "📜 poetry", "dance": "💃 a dance", "gift": "🎁 a gift"}
+			out.append({"text": "She is in the mood for %s" % kind[st.taste], "tone": "warn"})
+		"merchant":
+			out.append({"text": "🪔 Incense ×%d" % int(host.S.adv.get("incense", 0)), "tone": "good"})
 	return out

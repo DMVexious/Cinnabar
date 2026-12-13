@@ -888,6 +888,9 @@ func menu_loop(a: Dictionary) -> void:
 			items.append(["教 Teach me a word  (1 课)", ["teach"]])
 		if special == "trade":
 			items.append(["卖 Sell a word", ["sell"]])
+		if npc.has("spar"):
+			var sparred: bool = _adv().get("spar", {}).has(npc.spar)
+			items.append(["切磋 Spar%s" % ("" if sparred else "  (first win: +1 香)"), ["spar"]])
 		items.append(["聊 Chat", ["chat"]])
 		items.append(["Leave", ["leave"]])
 		var i := await choose(items.map(func(x): return x[0]), disabled)
@@ -906,6 +909,8 @@ func menu_loop(a: Dictionary) -> void:
 				await do_teach(npc)
 			"sell":
 				await do_sell(npc)
+			"spar":
+				await do_spar(npc)
 			"hint":
 				var st := Story.current_step(Game, act[1])
 				await say(st.prompt[0], "%s\n%s" % [st.prompt[1], st.get("hint", "")])
@@ -1352,3 +1357,26 @@ func do_sell(npc: Dictionary) -> void:
 	else:
 		await say("好，“%s”我要了。给你香。" % w, "Fine, I'll take “%s”. Here's incense." % w)
 	render_hud()
+
+
+## Sparring: a friendly duel with one of the human bosses. The first win pays 1 香 and 40 XP.
+func do_spar(npc: Dictionary) -> void:
+	var id: String = npc.spar
+	if not _adv().has("spar"):
+		_adv()["spar"] = {}
+	var sp: Dictionary = _adv().spar
+	busy = true
+	_hide_dialogue()
+	var won := await fight(id)
+	busy = false
+	_show_dialogue(_actor_of(npc))
+	if won and not sp.has(id):
+		sp[id] = 1
+		_adv().incense = int(_adv().get("incense", 0)) + 1
+		Game.award_xp(40)
+		toast("⚔ First sparring win · +1 香 · +40 XP", Ink.GOLD)
+	Game.save()
+	if won:
+		await say("不错！下次再来。", "Not bad! Come back another time.")
+	else:
+		await say("还差得远呢。", "You still have a long way to go.")

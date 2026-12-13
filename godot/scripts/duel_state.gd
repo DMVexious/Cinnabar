@@ -21,7 +21,7 @@ func _init(creature_id: String, game, rounds: int, hearts_: int) -> void:
 	host = game
 	rules = DuelRules.new(creature_id, game)
 	max_v = rounds * 2
-	v = max_v
+	v = 0 if rules.dir() > 0 else max_v  # Madam Liu's heart starts empty and fills
 	hearts = hearts_
 	mine = hearts_
 
@@ -31,7 +31,7 @@ func frac() -> float:
 
 
 func won() -> bool:
-	return v <= 0
+	return v >= max_v if rules.dir() > 0 else v <= 0
 
 
 func lost() -> bool:
@@ -55,6 +55,7 @@ func answered_right() -> void:
 func answered_wrong() -> int:
 	streak = 0
 	var cost := rules.wrong()
+	v = clampi(v + rules.wrong_bar() * rules.dir(), 0, max_v)
 	mine = maxi(0, mine - cost)
 	return cost
 
@@ -80,7 +81,7 @@ func play(move_id: String, fast := false) -> Dictionary:
 	var x := rules.react(m, fast)
 	var combo: bool = streak >= COMBO_AT and x.delta > 0
 	var d: int = x.delta + (1 if combo else 0)
-	v = clampi(v - d, 0, max_v)
+	v = clampi(v + rules.dir() * d, 0, max_v)
 	x.d = d
 	x.combo = combo
 	x.won = won()
