@@ -378,7 +378,11 @@ func hero_hand() -> Vector2:
 
 
 func set_pose(p: String) -> void:
-	var t := Game._tex("res://art/fighters/hero1_%s.webp" % p)
+	# your chosen hero's poses (avatar.gd); hero1's poses if that hero has none yet
+	var sprite := str(Game.S.adv.get("avatar", {}).get("sprite", "hero1"))
+	var t := Game._tex("res://art/fighters/%s_%s.webp" % [sprite, p])
+	if t == null:
+		t = Game._tex("res://art/fighters/hero1_%s.webp" % p)
 	hero.texture = t if t else Game.portrait("you")
 
 
