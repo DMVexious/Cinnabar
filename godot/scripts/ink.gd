@@ -28,6 +28,10 @@ static func _add_latin(f: Font) -> void:
 		var fb := [load(p)]
 		if ResourceLoader.exists("res://fonts/NotoSerifSC-Punct.otf"):
 			fb.append(load("res://fonts/NotoSerifSC-Punct.otf"))
+		if ResourceLoader.exists("res://fonts/NotoSansSymbols2-Sub.ttf"):
+			fb.append(load("res://fonts/NotoSansSymbols2-Sub.ttf"))
+		if ResourceLoader.exists("res://fonts/NotoEmoji-Sub.ttf"):
+			fb.append(load("res://fonts/NotoEmoji-Sub.ttf"))
 		f.fallbacks = fb
 
 

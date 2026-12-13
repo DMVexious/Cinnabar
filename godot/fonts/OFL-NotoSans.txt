@@ -5,3 +5,9 @@ release at https://github.com/notofonts/notofonts.github.io (fonts/NotoSans/OFL.
 
 NotoSerifSC-Punct.otf is a subset of Noto Serif CJK SC (Source Han Serif, notofonts/noto-cjk), for
 the Chinese punctuation (「」『』《》（）、；) the web build needs. It is licensed under the SIL Open Font License 1.1.
+
+NotoEmoji-Sub.ttf is a subset of Noto Emoji (monochrome, Google), used for the symbols in the interface.
+It is licensed under the SIL Open Font License 1.1.
+
+NotoSansSymbols2-Sub.ttf is a subset of Noto Sans Symbols 2 (Google), for stars, check marks and dots.
+It is licensed under the SIL Open Font License 1.1.
