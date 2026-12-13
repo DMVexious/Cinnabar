@@ -3,7 +3,7 @@ extends RefCounted
 ## The top-level screens and the tab buttons that switch between them. "书 Book" opens the word screens from a menu.
 
 const SCREENS := [["合 Forge", "res://scenes/main.tscn", "forge"], ["旅 Journey", "res://scenes/stage.tscn", "journey"], ["兽 Bestiary", "res://scenes/gallery.tscn", "bestiary"]]
-const BOOK := [["卡 Cards", "res://scenes/cards.tscn", "cards"], ["句 Sentences", "res://scenes/loom.tscn", "loom"], ["星 Constellation", "res://scenes/constellation.tscn", "constellation"]]
+const BOOK := [["卡 Cards", "res://scenes/cards.tscn", "cards"], ["句 Sentences", "res://scenes/loom.tscn", "loom"], ["星 Constellation", "res://scenes/constellation.tscn", "constellation"], ["书 HSK Book", "res://scenes/book.tscn", "book"]]
 
 
 static func tabs(parent: Control, current: String, origin := Vector2(660, 8), size := Vector2(140, 40)) -> void:
