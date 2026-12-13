@@ -67,6 +67,7 @@ func drag(from: Vector2, to: Vector2, steps := 14, hold := 0.0) -> void:
 
 
 func _ready() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://tutorial.json"))  # start the guide from step one, as a new player would
 	Game.save_path = "user://forgeshot.json"
 	Game.new_game()
 	m = load("res://scenes/main.tscn").instantiate()

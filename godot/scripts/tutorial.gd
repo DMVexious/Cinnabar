@@ -87,7 +87,16 @@ func _ready() -> void:
 	next_b = Button.new()
 	next_b.pressed.connect(_next)
 	foot.add_child(next_b)
+	_pass_clicks(self)  # only the buttons take clicks, so the tiles under the card stay usable
 	visible = false
+
+
+## Clicks go through the card's panel and text to the board; its buttons still work.
+func _pass_clicks(n: Node) -> void:
+	for c in n.get_children():
+		if c is Control and not c is BaseButton:
+			c.mouse_filter = MOUSE_FILTER_IGNORE
+		_pass_clicks(c)
 
 
 ## Shows the card from the saved step, unless it was finished before.
