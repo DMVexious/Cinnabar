@@ -4,6 +4,7 @@ Run it with ACE-Step's own environment:
     cd C:/Users/davem/audio-gen/ace-step && uv run python <repo>/tools/gen_music.py [track ...]
 DiT-only (thinking=False) so it fits an 8 GB GPU. Tracks are instrumental, ~75 s; the game loops them.
 """
+import subprocess
 import sys
 from pathlib import Path
 
@@ -43,6 +44,9 @@ def main() -> None:
     tmp = ACE / "out_tmp"
     tmp.mkdir(exist_ok=True)
     for tid in want:
+        if (OUT / f"{tid}.ogg").exists() and (OUT / f"{tid}.ogg").stat().st_size > 50000:
+            print("have", tid, flush=True)  # made on an earlier run
+            continue
         caption, bpm = TRACKS[tid]
         params = GenerationParams(caption=caption, lyrics="[Instrumental]", instrumental=True, bpm=bpm, duration=DURATION, thinking=False, seed=20261212 + len(tid))
         cfg = GenerationConfig(batch_size=1, audio_format="flac")
@@ -51,9 +55,9 @@ def main() -> None:
             print("FAILED", tid, res.error)
             continue
         src = res.audios[0]["path"]
-        data, sr = sf.read(src)
-        sf.write(str(OUT / f"{tid}.ogg"), data, sr, format="OGG", subtype="VORBIS")
-        print("wrote", OUT / f"{tid}.ogg")
+        # libsndfile's Vorbis writer overflows its stack on Windows, so ffmpeg makes the Ogg from the FLAC
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-c:a", "libvorbis", "-q:a", "4", str(OUT / f"{tid}.ogg")], check=True)
+        print("wrote", OUT / f"{tid}.ogg", flush=True)
 
 
 if __name__ == "__main__":

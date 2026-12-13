@@ -317,8 +317,9 @@ func _build_hud() -> void:
 	var qv := VBoxContainer.new()
 	qv.custom_minimum_size = Vector2(380, 0)
 	qv.alignment = BoxContainer.ALIGNMENT_CENTER
+	qv.add_theme_constant_override("separation", 0)
 	q_box.add_child(qv)
-	q_big = _label("", 56)
+	q_big = _label("", 52)  # a touch smaller: the fallback fonts have taller lines
 	q_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	q_big.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	q_big.custom_minimum_size = Vector2(380, 0)
