@@ -57,11 +57,19 @@ var reveal_root: Control
 var reveal_closed := false
 signal reveal_done
 
+var tut: Control  # the opening guide card (tutorial.gd)
+
 
 func _ready() -> void:
 	Game.demo = false
 	_build_world()
 	_build_hud()
+	tut = preload("res://scripts/tutorial.gd").new()
+	var tut_layer := CanvasLayer.new()
+	tut_layer.layer = 30
+	add_child(tut_layer)
+	tut_layer.add_child(tut)
+	tut.start_if_new()
 	Sfx.music("forge")
 	_spawn_starters()
 	render_inventory()
@@ -375,6 +383,7 @@ func _set_len(n: int, refresh := true) -> void:
 
 
 func _open_journey() -> void:
+	tut.notify("journey")
 	if ResourceLoader.exists("res://scenes/journey.tscn"):
 		get_tree().change_scene_to_file("res://scenes/stage.tscn")
 	else:
@@ -462,6 +471,7 @@ func _on_inv_pressed(t: Tile, _ev) -> void:
 
 
 func _show_card(t: Tile) -> void:
+	tut.notify("codex")
 	var w := t.item
 	var d: Dictionary = Game.S.discovered.get(w, {})
 	toast("%s  %s  ·  %s  ·  %s" % [w, Game.pinyin(w), Quiz.gloss(Game, w), d.get("why", "")], Ink.INK)
@@ -713,6 +723,8 @@ func do_fuse(a: Tile, b: Tile) -> void:
 
 
 func _after(res: Dictionary) -> void:
+	if res.has("combo") and res.get("item", "") == "明":
+		tut.notify("fuse")
 	if res.get("levelUp", false):
 		fx.stamp("升级", "LEVEL UP  ·  Lv %d" % int(Game.S.level), Ink.GOLD, 0.8, 190)
 		Sfx.cue("levelup")
@@ -729,6 +741,8 @@ func do_split(t: Tile) -> void:
 	if busy or t.busy:
 		return
 	var res := Game.split(t.item)
+	if t.item == "明" and res.kind != "unsplittable":
+		tut.notify("split")
 	var ctr := center(t)
 	if res.kind == "unsplittable":
 		t.shake_it()
