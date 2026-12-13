@@ -231,11 +231,7 @@ func _build_hud() -> void:
 	combo_bar.position = Vector2(480, 48)
 	combo_bar.size = Vector2(110, 8)
 	root.add_child(combo_bar)
-	var tabs := [["合 Forge", null], ["旅 Journey", _open_journey], ["兽 Bestiary", func(): get_tree().change_scene_to_file("res://scenes/gallery.tscn")]]
-	for i in tabs.size():
-		var b := _btn(tabs[i][0], Vector2(660 + i * 200, 12), Vector2(190, 44), tabs[i][1] if tabs[i][1] != null else func(): pass, 20)
-		b.disabled = tabs[i][1] == null
-		root.add_child(b)
+	Nav.tabs(root, "forge")
 
 	# the word list is a drawer: closed by default so the board is open; Tab or the button slides it in
 	drawer = Control.new()

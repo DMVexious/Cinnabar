@@ -566,3 +566,62 @@ func split(item: String) -> Dictionary:
 			results.append(r)
 	save()
 	return {"kind": "split", "item": item, "parts": results}
+
+
+# ---------- flashcards: Leitner boxes over everything you've discovered (port of js/engine.js) ----------
+const BOX_MS := [60000.0, 600000.0, 86400000.0, 259200000.0, 604800000.0, 1814400000.0]
+
+
+func now_ms() -> float:
+	return Time.get_unix_time_from_system() * 1000.0
+
+
+func _cards() -> Dictionary:
+	if not S.has("cards"):
+		S.cards = {}
+	return S.cards
+
+
+## Words in the deck. `filter` is a Callable(word) -> bool. Returns {due, fresh, total, learned}.
+func card_queue(filter := Callable()) -> Dictionary:
+	var cards := _cards()
+	var now := now_ms()
+	var list: Array = []
+	for w in S.discovered:
+		if filter.is_valid() and not filter.call(w):
+			continue
+		if S.discovered[w].get("type", "") == "ROOT" and not hsk_level.has(w):  # root parts that are not HSK words stay out
+			continue
+		list.append(w)
+	var due: Array = list.filter(func(w): return cards.has(w) and float(cards[w].due) <= now)
+	due.sort_custom(func(a, b): return float(cards[a].due) < float(cards[b].due))
+	var fresh: Array = list.filter(func(w): return not cards.has(w))
+	fresh.sort_custom(func(a, b): return int(S.discovered[a].get("t", 0)) < int(S.discovered[b].get("t", 0)))
+	var learned := 0
+	for w in list:
+		if cards.has(w) and int(cards[w].box) >= 3:
+			learned += 1
+	return {"due": due, "fresh": fresh, "total": list.size(), "learned": learned}
+
+
+func card_of(w: String) -> Variant:
+	return _cards().get(w)
+
+
+## grade: 0 again, 1 hard, 2 good, 3 easy. Returns the card with xp and levelUp.
+func review(w: String, grade: int) -> Dictionary:
+	var cards := _cards()
+	var was_due: bool = not cards.has(w) or float(cards[w].due) <= now_ms()
+	var c: Dictionary = cards.get(w, {"box": 0, "due": 0.0, "right": 0, "wrong": 0})
+	c.box = 0 if grade == 0 else (maxi(1, int(c.box)) if grade == 1 else mini(5, int(c.box) + grade - 1))
+	c.due = now_ms() + BOX_MS[c.box] * (0.5 if grade == 1 else 1.0)
+	if grade > 0:
+		c.right = int(c.right) + 1
+	else:
+		c.wrong = int(c.wrong) + 1
+	cards[w] = c
+	S.stats["reviews"] = int(S.stats.get("reviews", 0)) + 1
+	var xp: int = [1, 2, 4, 5][grade] if was_due else 0
+	var levelup := award_xp(xp) if xp > 0 else false
+	save()
+	return c.merged({"xp": xp, "levelUp": levelup})
