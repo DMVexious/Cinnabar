@@ -1,0 +1,7 @@
+NotoSans-Latin-Sub.ttf is a subset of Noto Sans Regular (Google / notofonts project),
+used for pinyin with tone marks in the web build. Noto Sans is licensed under the SIL Open Font
+License, Version 1.1 (https://openfontlicense.org). The full licence text is in the Noto Sans
+release at https://github.com/notofonts/notofonts.github.io (fonts/NotoSans/OFL.txt).
+
+NotoSerifSC-Punct.otf is a subset of Noto Serif CJK SC (Source Han Serif, notofonts/noto-cjk), for
+the Chinese punctuation (「」『』《》（）、；) the web build needs. It is licensed under the SIL Open Font License 1.1.

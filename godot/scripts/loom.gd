@@ -31,6 +31,7 @@ var len_btns: Dictionary = {}
 
 
 func _ready() -> void:
+	theme = Ink.make_theme()  # the game's font (with Chinese and pinyin) for everything on this screen
 	position = Vector2.ZERO
 	size = get_viewport_rect().size
 	var bg := ColorRect.new()

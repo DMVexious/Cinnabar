@@ -25,6 +25,7 @@ var foot: Label
 
 
 func _ready() -> void:
+	theme = Ink.make_theme()  # the game's font (with Chinese and pinyin) for everything on this screen
 	# under a CanvasLayer there is no parent rect to anchor to, so take the viewport size directly
 	position = Vector2.ZERO
 	size = get_viewport_rect().size

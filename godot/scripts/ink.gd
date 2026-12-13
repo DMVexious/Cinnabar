@@ -17,7 +17,18 @@ static func font() -> Font:
 	if _font == null:
 		var path := "res://fonts/NotoSerifSC-Regular.otf"
 		_font = load(path) if ResourceLoader.exists(path) else SystemFont.new()
+		_add_latin(_font)
 	return _font
+
+
+## Pinyin tone marks and Latin letters: the CJK subset has none, so they fall back to a Latin subset of Noto Sans.
+static func _add_latin(f: Font) -> void:
+	var p := "res://fonts/NotoSans-Latin-Sub.ttf"
+	if f is FontFile and ResourceLoader.exists(p):
+		var fb := [load(p)]
+		if ResourceLoader.exists("res://fonts/NotoSerifSC-Punct.otf"):
+			fb.append(load("res://fonts/NotoSerifSC-Punct.otf"))
+		f.fallbacks = fb
 
 
 static func box(bg: Color, border := Color.TRANSPARENT, radius := 10, margin := 10) -> StyleBoxFlat:
@@ -41,6 +52,9 @@ static func make_theme() -> Theme:
 	var f: Font = load(path) if ResourceLoader.exists(path) else SystemFont.new()
 	if f is SystemFont:
 		f.font_names = PackedStringArray(["Noto Serif SC", "Microsoft YaHei", "PingFang SC", "SimSun"])
+	if f is FontFile and ResourceLoader.exists("res://fonts/NotoSans-Latin-Sub.ttf"):
+		f.fallbacks = [load("res://fonts/NotoSans-Latin-Sub.ttf")]
+	_add_latin(f)
 	t.default_font = f
 	t.default_font_size = 20
 	for cls in ["Label", "RichTextLabel"]:
