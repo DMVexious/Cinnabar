@@ -115,6 +115,20 @@ func notify(task: String) -> void:
 		_next()
 
 
+## The tiles the current step is about, so the forge can light them up (the web tutorial highlights them too).
+func highlight_words() -> Array:
+	if not open:
+		return []
+	match STEPS[i].task:
+		"fuse":
+			return ["日", "月"]
+		"split":
+			return ["明"]
+		"codex":
+			return ["日"]
+	return []
+
+
 func _render() -> void:
 	var s: Dictionary = STEPS[i]
 	advancing = false

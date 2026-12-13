@@ -57,7 +57,7 @@ var reveal_root: Control
 var reveal_closed := false
 signal reveal_done
 
-var tut: Control  # the opening guide card (tutorial.gd)
+var tut  # the opening guide card (tutorial.gd)
 
 
 func _ready() -> void:
@@ -474,6 +474,16 @@ func _show_card(t: Tile) -> void:
 
 
 # ================= board =================
+## Lights the tiles the tutorial's current step is about; the rest go back to normal.
+func _tut_glow() -> void:
+	var want: Array = tut.highlight_words() if tut else []
+	var pulse := 0.92 + 0.08 * sin(Time.get_ticks_msec() / 220.0)
+	for t in tiles:
+		var c := Color(1.0, pulse, 0.6) if want.has(t.item) else Color.WHITE
+		if t.modulate != c:
+			t.modulate = c
+
+
 func make_tile(item: String, pos: Vector2, pop := true, is_fresh := false) -> Tile:
 	var t := Tile.new().setup(item, false, is_fresh)
 	t.position = _clamp_pos(pos)
@@ -552,6 +562,7 @@ func _input(ev: InputEvent) -> void:
 
 
 func _process(dt: float) -> void:
+	_tut_glow()
 	var cs := Game.combo_state()
 	combo_bar.set_to(cs.frac, false)
 	combo_bar.visible = cs.combo > 1
