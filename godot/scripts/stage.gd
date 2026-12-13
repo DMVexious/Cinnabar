@@ -740,8 +740,7 @@ func render_hud() -> void:
 		chap_lbl.text = "%s  %s   ·   HSK %d words  %d / %d" % [c.zh, c.title, c.hsk, have, c.goal]
 		chap_bar.set_to(float(have) / float(c.goal), false)
 	var lines := Story.objectives(Game)
-	obj_lbl.text = "
-".join(lines.slice(0, 4)) if not lines.is_empty() else "Nothing pressing. Explore, forge, or take on the next chapter."
+	obj_lbl.text = "\n".join(lines.slice(0, 4)) if not lines.is_empty() else "Nothing pressing. Explore, forge, or take on the next chapter."
 	obj_panel.size.y = clampf(26.0 + obj_lbl.get_line_count() * 21.0, 52.0, 150.0)
 	for a in actors:
 		var m: Variant = Story.marker(Game, a.data)
