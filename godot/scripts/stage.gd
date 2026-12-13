@@ -1282,11 +1282,18 @@ func do_lesson(npc: Dictionary) -> void:
 	var p := typed
 	for mark in ["，", "。", "！", "？", "、", ",", ".", "!", "?", " "]:
 		p = p.replace(mark, "")
-	if not ch.refs.has(p):
+	var passed: bool = ch.refs.has(p)
+	var stars := 3
+	if not passed and Ai.online:  # other phrasings are graded by the AI, as in the web lesson
+		var j: Dictionary = await Judge.grade(p + "。", str(ch.en))
+		if j.ok:
+			passed = j.grammatical and (j.score >= 4 or (j.score == 3 and j.correction == "")) and j.matches
+			stars = maxi(1, int(j.score) - 2)
+	if not passed:
 		await say("不太对。再试一次。", "Not quite. Try again.")
 		return
 	var first: bool = not lo.done.has(str(next))
-	lo.done[str(next)] = 3
+	lo.done[str(next)] = stars
 	if first:
 		_adv().credits = int(_adv().get("credits", 0)) + 1
 		_adv().incense = int(_adv().get("incense", 0)) + 1

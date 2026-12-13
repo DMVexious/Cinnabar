@@ -481,16 +481,33 @@ func _weave() -> void:
 	elif ch.is_empty() and _example_hit(p) != null:
 		var hit: Array = _example_hit(p)
 		verdict = {"ok": true, "pass": true, "score": 5, "stars": 2 if hint_used else 3, "translation": hit[1], "feedback": "This matches a hand-checked example sentence."}
+	elif Ai.online:
+		busy = true
+		result_lbl.text = "The AI is reading your sentence…"
+		var j: Dictionary = await Judge.grade(sentence, str(ch.get("en", "")))
+		busy = false
+		if not j.ok:
+			_fail("The AI could not grade this (%s). Try again." % j.reason)
+			return
+		var passed: bool = j.grammatical and (j.score >= 4 or (j.score == 3 and j.correction == "")) and (ch.is_empty() or j.matches)
+		verdict = {"ok": true, "ai": true, "pass": passed, "score": j.score, "stars": mini(2 if hint_used else 3, maxi(1, int(j.score) - 2)),
+			"translation": j.translation, "feedback": j.feedback, "correction": j.correction}
 	elif not ch.is_empty():
 		var best := ""
 		for r in ch.refs:
 			if best == "" or String(r).length() < best.length():
 				best = r
-		verdict = {"ok": false, "reason": "That doesn't match the answer key (%d characters long). The AI can grade other phrasings once it is ported." % best.length()}
+		verdict = {"ok": false, "reason": "That doesn't match the answer key (%d characters long). Connect an AI in the settings to grade other phrasings." % best.length()}
 	else:
-		verdict = {"ok": true, "pass": false, "unverified": true, "score": 0, "translation": "", "feedback": "Saved unverified. The AI will grade free sentences once it is ported."}
+		verdict = {"ok": true, "pass": false, "unverified": true, "score": 0, "translation": "", "feedback": "Saved unverified. Connect an AI in the settings to have free sentences graded."}
 	if not verdict.ok:
 		_fail(verdict.reason)
+		return
+	if not verdict.get("pass", false) and not verdict.get("unverified", false):
+		var fb := "The AI reads it as “%s”. %s" % [verdict.translation, verdict.feedback]
+		if verdict.get("correction", "") != "":
+			fb += "  Try: %s" % verdict.correction
+		_fail(fb)
 		return
 	_succeed(sentence, p, ch, verdict)
 

@@ -396,6 +396,41 @@ func _fill_back(py: String, gl: String) -> void:
 		l.add_theme_font_override("font", Ink.font())
 		back.add_child(l)
 		back.add_child(_cl(String(ex[1]), 14, Ink.DIM))
+	if Ai.online:  # the web's "✨ AI example sentence", checked like its guardrail
+		var ab := _btn("✨ %s example sentence" % ("another" if ex else "AI"), 15)
+		ab.pressed.connect(_ai_example.bind(cur, ab))
+		back.add_child(ab)
+
+
+## Asks the AI for one short sentence that uses the word. Only Chinese characters, the word in it, up to 24 characters.
+func _ai_example(w: String, btn: Button) -> void:
+	btn.disabled = true
+	btn.text = "✨ %s is writing…" % Ai.model
+	var msgs := [
+		{"role": "system", "content": "You write one short, natural Simplified Chinese example sentence for a beginner. Use only common words. Reply with JSON: {\"sentence\": \"...\", \"translation\": \"...\"}."},
+		{"role": "user", "content": "Word: %s (%s: %s)" % [w, Game.pinyin(w), _gloss(w)]},
+	]
+	var raw := await Ai.complete(msgs, 0.4, 200, 30.0)
+	var obj: Variant = JSON.parse_string(raw)
+	var s := ""
+	var tr := ""
+	if obj is Dictionary:
+		s = str(obj.get("sentence", ""))
+		tr = str(obj.get("translation", ""))
+	var ok := s.contains(w) and s.length() <= 24 and s.length() > w.length()
+	for i in s.length():
+		if not (s.unicode_at(i) >= 0x3400 and s.unicode_at(i) <= 0x9fff) and not "，。！？".contains(s.substr(i, 1)):
+			ok = false
+	if w != cur:
+		return
+	if not ok:
+		btn.text = "No usable example this time"
+		return
+	btn.queue_free()
+	var l := _cl(s, 20)
+	l.add_theme_font_override("font", Ink.font())
+	back.add_child(l)
+	back.add_child(_cl("%s  AI" % tr, 14, Ink.DIM))
 
 
 func _from_line(w: String) -> String:
