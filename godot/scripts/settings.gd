@@ -1,7 +1,7 @@
 extends Control
 ## 设置 Settings: sound and music levels, speaking words aloud, the AI status with a connection test, your progress,
-## reset and the tutorial. Port of the web menu (index.html #menu), without the provider picker: the Godot AI takes its
-## settings from user://ai.json (see ai.gd). Reset asks first.
+## reset and the tutorial. Port of the web menu (index.html #menu). The AI provider is saved to user://ai.json (see ai.gd).
+## Reset asks first.
 
 signal closed
 
@@ -9,6 +9,12 @@ var status_lbl: Label
 var ai_lbl: Label
 var stats_lbl: Label
 var reset_dialog: ConfirmationDialog
+var provider_opt: OptionButton
+var url_edit: LineEdit
+var key_edit: LineEdit
+
+## [config name, label]: auto tries this PC's model, then the campus shared AI; custom is any OpenAI-compatible server.
+const PROVIDERS := [["auto", "Automatic (this PC, then shared)"], ["local", "This PC (Extensa server on 127.0.0.1)"], ["shared", "Free shared AI (campus)"], ["custom", "Other OpenAI-compatible server"]]
 
 
 func _ready() -> void:
@@ -53,6 +59,28 @@ func _ready() -> void:
 	ai_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ai_lbl.custom_minimum_size = Vector2(520, 0)
 	vb.add_child(ai_lbl)
+	var prow := HBoxContainer.new()
+	vb.add_child(prow)
+	prow.add_child(_lbl("Provider", 16))
+	provider_opt = OptionButton.new()
+	for p in PROVIDERS:
+		provider_opt.add_item(p[1])
+	provider_opt.select(maxi(0, PROVIDERS.map(func(p): return p[0]).find(str(Ai.cfg.get("provider", "auto")))))
+	provider_opt.size_flags_horizontal = SIZE_EXPAND_FILL
+	prow.add_child(provider_opt)
+	url_edit = LineEdit.new()
+	url_edit.placeholder_text = "server address, e.g. https://api.example.com/v1"
+	url_edit.text = str(Ai.cfg.get("url", ""))
+	vb.add_child(url_edit)
+	key_edit = LineEdit.new()
+	key_edit.placeholder_text = "API key (only for a custom server)"
+	key_edit.secret = true
+	key_edit.text = str(Ai.cfg.get("key", ""))
+	vb.add_child(key_edit)
+	var apply := Button.new()
+	apply.text = "Use this AI"
+	apply.pressed.connect(_apply_ai)
+	vb.add_child(apply)
 	var test := Button.new()
 	test.text = "Test connection"
 	test.pressed.connect(_test_ai)
@@ -128,6 +156,19 @@ func _refresh_stats() -> void:
 	var words: int = s.discovered.size()
 	stats_lbl.text = "Level %d · %d words forged · %d fusions · %d sentences woven · %d cards reviewed" % [
 		int(s.level), words, int(s.stats.get("fusions", 0)), int(s.stats.get("sentences", 0)), int(s.stats.get("reviews", 0))]
+
+
+## Saves the chosen provider to the AI config and checks it at once.
+func _apply_ai() -> void:
+	var idx: int = provider_opt.selected
+	Ai.cfg["provider"] = PROVIDERS[idx][0]
+	Ai.cfg["url"] = url_edit.text.strip_edges()
+	Ai.cfg["key"] = key_edit.text.strip_edges()
+	Ai.save_cfg()
+	status_lbl.text = "Checking…"
+	await Ai.probe()
+	ai_lbl.text = Ai.label
+	status_lbl.text = "Connected." if Ai.online else "Not connected (%s). The game is fully playable without it." % Ai.last_error
 
 
 func _test_ai() -> void:
