@@ -46,6 +46,7 @@ func _ready() -> void:
 
 
 func _go() -> void:
+	Ai.online = false  # the offline merit rules, so the plea is deterministic
 	Game.save_path = "user://sidecheck.json"
 	Game.new_game()
 	st = preload("res://scenes/stage.tscn").instantiate()
@@ -73,12 +74,16 @@ func _go() -> void:
 	# the Buddha: ask for a word by its meaning; costs 1 incense
 	Game.S.adv.incense = 2
 	var before: int = int(Game.S.adv.incense)
+	Ai.online = false
 	st.call_deferred("do_wish", buddha)
 	await _type("dragon")
 	await get_tree().create_timer(1.2).timeout
 	var granted := await _press(func(t): return t.find("龙") >= 0 or t.find("  ") >= 0)
 	await get_tree().create_timer(1.5).timeout
 	check(granted, "the Buddha offers words that mean dragon")
+	await get_tree().create_timer(2.5).timeout
+	await _type("请你给我龙")
+	await get_tree().create_timer(4.0).timeout
 	check(int(Game.S.adv.incense) == before - 1, "a granted word costs one incense")
 
 	# the teacher: a lesson passes on the Loom sentence 你好 and earns a credit

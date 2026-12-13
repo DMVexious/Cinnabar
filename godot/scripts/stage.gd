@@ -1246,10 +1246,41 @@ func do_wish(npc: Dictionary) -> void:
 	if i >= fresh.size():
 		return
 	var w: String = fresh[i]
+	var plea := await _ask_text("say it in Chinese, politely: 请… 谢谢")
+	var merit := 0
+	var line: Array = []
+	var verdict := "offline rules"
+	var p := {"ok": false}
+	if Ai.online:
+		var buddha_persona := ""
+		for n in Game.npcs:
+			if n.id == "buddha":
+				buddha_persona = str(n.get("persona", ""))
+		p = await Judge.persuade(buddha_persona, npc.name, npc.get("en", ""), plea, wish)
+	if p.ok:
+		merit = int(p.sincerity) + (2 if p.polite else 0) + (1 if p.grammatical else -2) + (1 if plea.contains("请") else 0)
+		var passed := merit >= 8
+		line = [p.zh, p.en] if p.zh != "" else []
+		verdict = "sincerity %d/10%s → merit %d (need 8)" % [p.sincerity, " · polite" if p.polite else "", merit]
+		if not passed:
+			await say(line[0] if line.size() == 2 else "你的心还不够诚。再试一次。", line[1] if line.size() == 2 else "Your heart is not sincere enough. Try again.")
+			toast("🙏 " + verdict, Ink.GOLD)
+			return
+	else:
+		var o := Judge.offline_merit(plea, plea.length())
+		verdict = "merit %d/10 (need 6, offline rules: 请 +4, 谢谢 +2, 3+ characters +2)" % o.merit
+		if not o.pass:
+			await say("你的心还不够诚。再试一次。", "Your heart is not sincere enough. Try again.")
+			toast("🙏 " + verdict, Ink.GOLD)
+			return
 	_adv().incense = int(_adv().get("incense", 0)) - 1
-	Game.grant(w, npc.name, "The Buddha granted this word.")
+	_adv()["wishes"] = int(_adv().get("wishes", 0)) + 1
+	Game.grant(w, npc.name, "Granted by the Stone Buddha when you asked for “%s”." % wish)
 	Game.save()
-	await say("好吧。这个字给你。", "Very well. Here is the word.")
+	toast("🙏 " + verdict, Ink.GOLD)
+	if line.size() == 2:
+		await say(line[0], line[1])
+	await say("“%s”赐给你。好好用。" % w, "“%s” (%s) is yours. Use it well." % [w, Game.pinyin(w)])
 	toast("Granted %s %s" % [w, Game.pinyin(w)], Ink.GOLD)
 	render_hud()
 

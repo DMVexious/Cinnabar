@@ -139,3 +139,43 @@ static func _is_chinese_words(s: String) -> bool:
 		if not matched:
 			return false
 	return true
+
+
+## The Buddha weighs a plea (Ollama.persuade). Returns {ok, grammatical, polite, sincerity, zh, en} or {ok: false, reason}.
+static func persuade(persona: String, npc_name: String, npc_en: String, sentence: String, wish: String) -> Dictionary:
+	if not Ai.online:
+		return {"ok": false, "reason": "offline"}
+	var system := "You are %s (%s), %s. A beginner Chinese learner kneels before you, offers incense and asks, in Chinese, to be granted the word for \"%s\". They can only use a few word tiles.\nJudge their request: grammatical (is it acceptable Chinese?), polite (do they ask respectfully, e.g. with 请 or 谢谢?), sincerity 0-10 (how earnest and fitting the plea is; a bare command is 2, a polite heartfelt request is 8+).\nThen reply in character in VERY simple Simplified Chinese (at most 16 characters), plus an English translation.\nReply with the JSON object only." % [npc_name, npc_en, persona, wish]
+	var messages := [{"role": "system", "content": system}, {"role": "user", "content": "The learner says: %s" % sentence}]
+	for attempt in 2:
+		var raw := await Ai.complete(messages, 0.2 if attempt == 0 else 0.5, 200, 30.0)
+		if raw == "":
+			return {"ok": false, "reason": "network"}
+		var obj: Variant = JSON.parse_string(raw)
+		if not obj is Dictionary:
+			continue
+		var sincerity := clampi(roundi(float(obj.get("sincerity", 0))), 0, 10)
+		var zh := _chinese_only(str(obj.get("zh", obj.get("chinese", ""))))
+		return {"ok": true, "grammatical": obj.get("grammatical", true) != false, "polite": obj.get("polite", false) == true,
+			"sincerity": sincerity, "zh": zh.substr(0, 16), "en": str(obj.get("en", obj.get("english", ""))).strip_edges()}
+	return {"ok": false, "reason": "malformed"}
+
+
+## The rules without the AI (talk.js offlineMerit): 请 +4, 谢谢 +2, three or more words +2, 想/要/给 +1, 佛/你/您 +1. Pass at 6.
+static func offline_merit(sentence: String, words: int) -> Dictionary:
+	var m := 0
+	if sentence.contains("请"):
+		m += 4
+	if sentence.contains("谢谢"):
+		m += 2
+	if words >= 3:
+		m += 2
+	for c in ["想", "要", "给"]:
+		if sentence.contains(c):
+			m += 1
+			break
+	for c in ["佛", "你", "您"]:
+		if sentence.contains(c):
+			m += 1
+			break
+	return {"merit": m, "pass": m >= 6, "max": 10}
