@@ -2,7 +2,7 @@
 // In the page console on a demo save:  await (await fetch("tests/duel-solver.js")).text().then(eval);
 //   Boss.fight({ boss: "stonebeast", level: 1, rounds: 5, hearts: 3 });
 //   const r = await window.__solve((chips, moves) => "punch");   // returns the move id to use; chips = the foe's status chips text
-//   -> { result: "VICTORY" | "DEFEATED", turns }       window.__log lists each turn.
+//   -> { result: "You did it!" | "Not quite, try again", turns }       window.__log lists each turn.
 window.__solve = async (pickMove) => {
   const gl = (w) => { const g = Lexicon.get(w)?.g || ""; let o = "", d = 0; for (const c of g) { if (c === "(") d++; else if (c === ")") d = Math.max(0, d - 1); else if (!d) o += c; } return o.split(/[;,]/).map(x => x.trim()).find(Boolean) || g.replace(/[()]/g, ""); };
   const $ = (s) => document.querySelector(s), sleep = (ms) => new Promise(r => setTimeout(r, ms));

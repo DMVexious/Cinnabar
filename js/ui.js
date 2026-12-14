@@ -16,7 +16,7 @@
   try { Object.assign(opts, JSON.parse(localStorage.getItem("hf.opts") || "{}")); } catch {}
   const saveOpts = () => { try { localStorage.setItem("hf.opts", JSON.stringify(opts)); } catch {} };
   window.HF_OPTS = opts;   // boss.js reads opts.relaxed
-  const applyView = () => { document.body.classList.toggle("no-py", !opts.pinyin); document.documentElement.dataset.fs = opts.fs; };
+  const applyView = () => { document.body.classList.toggle("no-py", !opts.pinyin); document.documentElement.dataset.fs = opts.fs; dispatchEvent(new Event("resize")); };   // the board lays its tiles out again
   applyView();
   function applyFx() {
     const reduced = opts.fx === "reduced";
