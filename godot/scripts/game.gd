@@ -43,6 +43,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _ready() -> void:
+	get_tree().root.theme = Ink.make_theme()  # popups, dialogs, tooltips and any screen without its own theme
 	load_data()
 	load_game()
 

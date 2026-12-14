@@ -186,7 +186,7 @@ func _label(text: String, size: int, color := Ink.INK, outline := 0) -> Label:
 func _btn(text: String, pos: Vector2, sz: Vector2, cb: Callable, size := 18) -> Button:
 	var b := Button.new()
 	if sz.y < 36.0:  # small chips: tighter padding so they fit their row
-		for st in ["normal", "hover", "pressed", "disabled"]:
+		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 			var base: StyleBoxFlat = Ink.make_theme().get_stylebox(st, "Button").duplicate()
 			base.set_content_margin_all(3)
 			b.add_theme_stylebox_override(st, base)

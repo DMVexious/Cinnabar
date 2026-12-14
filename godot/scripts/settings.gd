@@ -127,6 +127,7 @@ func _ready() -> void:
 
 	reset_dialog = ConfirmationDialog.new()
 	reset_dialog.dialog_text = "Start the game again from the beginning? Your words, quests and story progress will be lost."
+	reset_dialog.title = "Reset progress"
 	reset_dialog.ok_button_text = "Reset"
 	reset_dialog.confirmed.connect(_reset)
 	add_child(reset_dialog)
