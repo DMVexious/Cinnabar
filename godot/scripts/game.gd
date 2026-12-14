@@ -450,13 +450,12 @@ func _options(k: String) -> Array:
 	return options
 
 
-## True when this pair has nothing new or unrecorded left to give, so the AI may be asked for one more.
+## True only for a truly unknown pair: no recipe and no AI answer on record (as the web engine). A pair whose
+## results you already own resolves at once from the offline data and never waits for the network.
 func needs_ai(a: String, b: String) -> bool:
 	var k := key(a, b)
-	var options := _options(k)
-	for o in options:
-		if not has(o.r) or not _route_known(o.r, k):
-			return false
+	if not _options(k).is_empty():
+		return false
 	for x in S.aiCache.get(k, []):
 		if x.get("inert", false):
 			return false

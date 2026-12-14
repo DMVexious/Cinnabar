@@ -67,7 +67,7 @@ func _ready() -> void:
 	var m: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(m)
 	await rt(1.4)
-	Ai.online = false
+	Ai.set_offline()
 
 	# every stroke outline must be drawable (cubic "C" segments used to be skipped and garbled half of them)
 	var bad := 0

@@ -676,6 +676,8 @@ func do_fuse(a: Tile, b: Tile) -> void:
 				why = "No recipe for this pair, and no AI is connected."
 			"not_a_word":
 				why = "The AI invented a fake word, and the guardrail rejected it."
+			"implausible":
+				why = "The AI's word had no clear link to %s or %s, so the forge held back." % [a.item, b.item]
 			"timeout", "network":
 				why = "The AI didn't answer in time. Try again."
 		toast(why, Ink.CINNABAR)

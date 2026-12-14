@@ -433,7 +433,7 @@ func _ai_example(w: String, btn: Button) -> void:
 		{"role": "system", "content": "You write one short, natural Simplified Chinese example sentence for a beginner. Use only common words. Reply with JSON: {\"sentence\": \"...\", \"translation\": \"...\"}."},
 		{"role": "user", "content": "Word: %s (%s: %s)" % [w, Game.pinyin(w), _gloss(w)]},
 	]
-	var raw := await Ai.complete(msgs, 0.4, 200, 30.0)
+	var raw := await Ai.complete(msgs, 0.2, 200, 6.0, randi() % 1000)  # a new seed: "another example" should differ
 	var obj: Variant = JSON.parse_string(raw)
 	var s := ""
 	var tr := ""

@@ -25,7 +25,7 @@ static func grade(sentence: String, target: String) -> Dictionary:
 		{"role": "user", "content": "Sentence: %s\nTarget meaning: %s" % [sentence, ("\"%s\"" % target) if target != "" else "(free sentence, none)"]},
 	]
 	for attempt in 2:
-		var raw := await Ai.complete(messages, 0.0 if attempt == 0 else 0.4, 300, 30.0)
+		var raw := await Ai.complete(messages, 0.0 if attempt == 0 else 0.2, 300)
 		if raw == "":
 			return {"ok": false, "reason": "network"}
 		var v := _check(raw, sentence, target != "")
@@ -148,7 +148,7 @@ static func persuade(persona: String, npc_name: String, npc_en: String, sentence
 	var system := "You are %s (%s), %s. A beginner Chinese learner kneels before you, offers incense and asks, in Chinese, to be granted the word for \"%s\". They can only use a few word tiles.\nJudge their request: grammatical (is it acceptable Chinese?), polite (do they ask respectfully, e.g. with 请 or 谢谢?), sincerity 0-10 (how earnest and fitting the plea is; a bare command is 2, a polite heartfelt request is 8+).\nThen reply in character in VERY simple Simplified Chinese (at most 16 characters), plus an English translation.\nReply with the JSON object only." % [npc_name, npc_en, persona, wish]
 	var messages := [{"role": "system", "content": system}, {"role": "user", "content": "The learner says: %s" % sentence}]
 	for attempt in 2:
-		var raw := await Ai.complete(messages, 0.2 if attempt == 0 else 0.5, 200, 30.0)
+		var raw := await Ai.complete(messages, 0.1 if attempt == 0 else 0.2, 200)
 		if raw == "":
 			return {"ok": false, "reason": "network"}
 		var obj: Variant = JSON.parse_string(raw)

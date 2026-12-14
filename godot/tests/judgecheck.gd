@@ -15,7 +15,10 @@ func _ready() -> void:
 
 func _go() -> void:
 	await Ai.probe()
-	await get_tree().create_timer(1.0).timeout
+	for i in 40:  # a check already running at start-up makes probe() return at once
+		if not Ai._probing:
+			break
+		await get_tree().create_timer(0.25).timeout
 	if not Ai.online:
 		print("SKIP: no AI online (%s)" % Ai.last_error)
 		get_tree().quit(0)

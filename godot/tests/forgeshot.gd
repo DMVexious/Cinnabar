@@ -73,7 +73,7 @@ func _ready() -> void:
 	m = load("res://scenes/main.tscn").instantiate()
 	add_child(m)
 	await rt(1.6)
-	Ai.online = false  # deterministic: the live AI is covered by tests/aicheck.tscn
+	Ai.set_offline()  # deterministic: the live AI is covered by tests/aicheck.tscn
 	Game.ai_online = false
 	await snap("1_start")
 	check(m.tiles.size() == Game.starters.size(), "board starts with the %d starters" % Game.starters.size())

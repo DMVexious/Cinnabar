@@ -15,7 +15,7 @@ func _ready() -> void:
 
 
 func _go() -> void:
-	Ai.online = false  # the offline rules: answer keys and the checked examples
+	Ai.set_offline()  # the offline rules: answer keys and the checked examples
 	Game.save_path = "user://loomshot.json"
 	Game.new_game()
 	for w in ["你", "好", "我", "爱", "明", "日", "月", "人", "山"]:
@@ -38,7 +38,7 @@ func _go() -> void:
 	await lm._weave()
 	check(lm._loom().done.get("0", 0) == 3, "a wrong order does not change the stars")
 	check(lm.result_lbl.text.begins_with("✂"), "a wrong order shows the snapped thread")
-	Ai.online = false
+	Ai.set_offline()
 	lm._set_mode("free")
 	await get_tree().create_timer(0.1).timeout
 	lm._clear_thread()

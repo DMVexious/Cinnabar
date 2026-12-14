@@ -1,17 +1,19 @@
 extends Node
 ## AI forging: when a pair has no recipe on record, a language model proposes a word and the Guardrail checks it.
-## Backends (tried in this order unless you pick one in user://ai.json):
-##   local   an OpenAI-compatible server on this PC (127.0.0.1:8087, your own model)
-##   shared  the website's free proxy (a small Vercel function holds the key; limited per hour)
-##   custom  any OpenAI-compatible URL + model (+ key)
+## Backends (user://ai.json "provider"):
+##   shared  default: the website free Groq proxy (https://cinnabar-snowy.vercel.app/api/shared; the key stays on Vercel)
+##   custom  advanced: any OpenAI-compatible URL + model (+ key)
+## Old saves that picked "auto" or "local" (this-PC server) are moved to shared. Every call is capped at CALL_SEC.
 ## Autoload "Ai". Game finds it by name, so tests that load game.gd alone still run without it.
 
 signal status_changed
 signal thinking(a: String, b: String)
 
-const LOCAL_URL := "http://127.0.0.1:8087/v1"
 const SHARED_URL := "https://cinnabar-snowy.vercel.app/api/shared"
 const CFG_PATH := "user://ai.json"
+const PROVIDERS := ["shared", "custom"]
+const CALL_SEC := 6.0  # the whole AI answer (all retries) must arrive within this, or the pair just fizzles
+const MAX_TEMP := 0.2  # low temperature: the same pair should give the same, sensible word
 const SYSTEM := """You are the spirit of a Chinese character forge in a word-crafting game. The player combines two Chinese items. Reply with ONE real, common Simplified Chinese character or word (1-4 hanzi) that is the most satisfying, logical result of combining them, like a crafting game: 水+冷=冰, 云+水=雨, 日+月=明, 火+山=火山.
 Link types: FORM (components of a real character), WORD (they form a real compound word), MEANING (the ideas combine into a related concept), SOUND (pun/homophone).
 Rules:
@@ -24,16 +26,18 @@ Reply with the JSON object only. Do not explain or reason step by step."""
 const SCHEMA_HINT := "\nRespond with a single JSON object that matches this JSON schema:\n{\"type\":\"object\",\"properties\":{\"result\":{\"type\":\"string\",\"description\":\"1-4 Simplified Chinese characters\"},\"link_type\":{\"type\":\"string\",\"enum\":[\"FORM\",\"WORD\",\"MEANING\",\"SOUND\"]},\"explanation\":{\"type\":\"string\",\"description\":\"one short English sentence\"}},\"required\":[\"result\",\"link_type\",\"explanation\"]}"
 
 var online := false
-var provider := ""  # local | shared | custom
+var provider := ""  # shared | custom
 var model := ""
 var base := ""
 var api_key := ""
 var label := "AI: checking..."
-var cfg := {"provider": "auto", "url": "", "model": "", "key": ""}
+var cfg := {"provider": "shared", "url": "", "model": "", "key": ""}
 var last_error := ""
 var _by_char: Dictionary
 var _probing := false
-var warmed := false
+var held_off := false  # tests: set_offline() keeps a late connection check from switching the AI back on
+var proxy_host := ""
+var proxy_port := 0
 
 
 func _ready() -> void:
@@ -41,7 +45,63 @@ func _ready() -> void:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(CFG_PATH))
 		if d is Dictionary:
 			cfg.merge(d, true)
+	if migrate(cfg):
+		save_cfg()
+	_find_proxy()
 	probe()
+
+
+## Older builds could pick "auto" or "local" (an AI server on this PC). Both now mean the shared AI. True if changed.
+static func migrate(c: Dictionary) -> bool:
+	if c.get("provider", "") in PROVIDERS:
+		return false
+	c["provider"] = "shared"
+	return true
+
+
+## Use the same proxy as the browser: ai.json "proxy", then HTTPS_PROXY / HTTP_PROXY, then the Windows system proxy.
+## Where the website is only reachable through a proxy, Godot would otherwise never reach the shared AI.
+func _find_proxy() -> void:
+	var p := str(cfg.get("proxy", ""))
+	for v in ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"]:
+		if p == "":
+			p = OS.get_environment(v)
+	if p == "" and OS.get_name() == "Windows":
+		var out: Array = []
+		OS.execute("reg", ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings"], out)
+		var txt: String = "\n".join(PackedStringArray(out))
+		if RegEx.create_from_string("ProxyEnable\\s+REG_DWORD\\s+0x1\\b").search(txt):
+			p = parse_proxy_server(txt)
+	var hp := split_proxy(p)
+	proxy_host = hp[0]
+	proxy_port = hp[1]
+
+
+## "ProxyServer    REG_SZ    127.0.0.1:10808" or "...    http=h:1;https=h:2" -> the https (or only) address.
+static func parse_proxy_server(reg_text: String) -> String:
+	for line in reg_text.split("\n"):
+		if line.strip_edges().begins_with("ProxyServer"):
+			var v := line.strip_edges().get_slice("REG_SZ", 1).strip_edges()
+			for part in v.split(";"):
+				if part.begins_with("https="):
+					return part.trim_prefix("https=")
+			var first: String = v.split(";")[0]
+			return first.get_slice("=", 1) if first.contains("=") else first
+	return ""
+
+
+## "http://127.0.0.1:10808/" -> ["127.0.0.1", 10808]; anything unusable -> ["", 0].
+static func split_proxy(p: String) -> Array:
+	p = p.strip_edges()
+	if p.contains("://"):
+		if p.begins_with("socks"):
+			return ["", 0]  # Godot speaks HTTP proxies only
+		p = p.get_slice("://", 1)
+	p = p.trim_suffix("/")
+	var i := p.rfind(":")
+	if i <= 0 or not p.substr(i + 1).is_valid_int():
+		return ["", 0]
+	return [p.substr(0, i), p.substr(i + 1).to_int()]
 
 
 func save_cfg() -> void:
@@ -54,6 +114,9 @@ func save_cfg() -> void:
 func _http(url: String, method: int, body := "", headers: PackedStringArray = [], timeout := 8.0) -> Dictionary:
 	var req := HTTPRequest.new()
 	req.timeout = timeout
+	if proxy_host != "" and not (url.contains("://127.") or url.contains("://localhost")):  # a server on this PC needs no proxy
+		req.set_http_proxy(proxy_host, proxy_port)
+		req.set_https_proxy(proxy_host, proxy_port)
 	add_child(req)
 	var err := req.request(url, headers, method, body)
 	if err != OK:
@@ -65,7 +128,18 @@ func _http(url: String, method: int, body := "", headers: PackedStringArray = []
 	return {"ok": r[0] == HTTPRequest.RESULT_SUCCESS and code >= 200 and code < 300, "status": code, "text": (r[3] as PackedByteArray).get_string_from_utf8()}
 
 
+## Tests: no AI from now on, even if a connection check is still running (it would switch it back on).
+func set_offline() -> void:
+	held_off = true
+	online = false
+	var g := get_node_or_null("/root/Game")
+	if g:
+		g.ai_online = false
+
+
 func _use_backend(prov: String, url: String, mdl: String, key := "") -> void:
+	if held_off:
+		return
 	provider = prov
 	base = url
 	model = mdl
@@ -85,26 +159,14 @@ func probe() -> void:
 	online = false
 	label = "AI: checking..."
 	status_changed.emit()
-	var order: Array = ["local", "shared"] if cfg.provider == "auto" else [cfg.provider]
-	for p in order:
-		if p == "local":
-			var r := await _http(LOCAL_URL + "/models", HTTPClient.METHOD_GET, "", [], 2.5)
-			if r.ok:
-				var j: Variant = JSON.parse_string(r.text)
-				var id := ""
-				if j is Dictionary and j.get("data") is Array and j.data.size() > 0:
-					id = str(j.data[0].get("id", ""))
-				_use_backend("local", LOCAL_URL, cfg.model if cfg.model != "" else id)
-				warm()  # a local server unloads its model when idle; load it now so the first fusion is fast
-				break
-		elif p == "shared":
-			var r := await _http(SHARED_URL + "/models", HTTPClient.METHOD_GET, "", [], 5.0)
-			if r.ok:
-				_use_backend("shared", SHARED_URL, "")
-				break
-		elif p == "custom" and cfg.url != "":
-			_use_backend("custom", cfg.url, cfg.model, cfg.key)
-			break
+	if cfg.provider == "custom" and str(cfg.url) != "":
+		_use_backend("custom", str(cfg.url).strip_edges().trim_suffix("/"), str(cfg.model), str(cfg.key))
+	else:
+		var r := await _http(SHARED_URL + "/models", HTTPClient.METHOD_GET, "", [], 5.0)
+		if r.ok:
+			_use_backend("shared", SHARED_URL, "")
+		else:
+			last_error = "HTTP %d" % r.status if r.status > 0 else "no answer in time"
 	if not online:
 		label = "AI offline"
 		var g := get_node_or_null("/root/Game")
@@ -114,30 +176,20 @@ func probe() -> void:
 	_probing = false
 
 
-## A tiny request so the local model is loaded before the player needs it.
-func warm() -> void:
-	if provider != "local" or warmed:
-		return
-	await complete([{"role": "user", "content": "ok"}], 0.0, 4, 150.0)
-	warmed = true
-
-
 ## One chat completion; returns the model's text (JSON). "" on any failure (last_error says why).
-func complete(messages: Array, temperature := 0.3, max_tokens := 300, timeout := 30.0) -> String:
+## Temperature is capped at MAX_TEMP and the wait at CALL_SEC, so a stalled server never holds the game.
+func complete(messages: Array, temperature := 0.0, max_tokens := 300, timeout := CALL_SEC, seed := 7) -> String:
 	var msgs: Array = messages.duplicate(true)
-	if msgs.size() > 0 and msgs[0].role == "system":
+	if msgs.size() > 0 and msgs[0].role == "system" and msgs[0].content == SYSTEM:  # the fuse schema only: the judge has its own fields
 		msgs[0].content += SCHEMA_HINT
-	var body := {"messages": msgs, "temperature": temperature, "max_tokens": max_tokens}
-	if provider == "local":
-		body["chat_template_kwargs"] = {"enable_thinking": false}  # a reasoning model takes ~50 s otherwise, 3 s with this
-	else:
-		body["response_format"] = {"type": "json_object"}
+	var body := {"messages": msgs, "temperature": minf(temperature, MAX_TEMP), "max_tokens": max_tokens, "seed": seed,
+		"response_format": {"type": "json_object"}}
 	if model != "":
 		body["model"] = model
 	var headers: PackedStringArray = ["Content-Type: application/json"]
 	if api_key != "":
 		headers.append("Authorization: Bearer " + api_key)
-	var r := await _http(base + "/chat/completions", HTTPClient.METHOD_POST, JSON.stringify(body), headers, timeout)
+	var r := await _http(base + "/chat/completions", HTTPClient.METHOD_POST, JSON.stringify(body), headers, minf(timeout, CALL_SEC))
 	if not r.ok:
 		last_error = "HTTP %d" % r.status if r.status > 0 else "no answer in time"
 		return ""
@@ -193,24 +245,44 @@ func fuse(g, a: String, b: String, exclude: Array = [], level := 0) -> Dictionar
 	if not exclude.is_empty():
 		user += "\nAlready discovered from this pair (give something different): %s" % ", ".join(exclude)
 	var messages: Array = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
-	var last := {"ok": false, "reason": "none", "detail": ""}
-	for attempt in 3:
-		var raw := await complete(messages, 0.0 if attempt == 0 else 0.6, 300, 30.0)
+	var last := {"ok": false, "reason": "timeout", "detail": "the AI took too long"}
+	var t0 := Time.get_ticks_msec()
+	for attempt in 3:  # like the web: one time budget for all tries, then the pair fizzles
+		var left := CALL_SEC - (Time.get_ticks_msec() - t0) / 1000.0
+		if attempt > 0 and left < 1.5:
+			break
+		var raw := await complete(messages, 0.0 if attempt == 0 else MAX_TEMP, 300, maxf(1.5, left))
 		if raw == "":
 			return {"ok": false, "reason": "timeout" if last_error.contains("time") else "network", "detail": last_error}
-		var v := Guardrail.validate(g, raw, a, b, exclude)
+		var v := check(g, raw, a, b, exclude, level)
 		if v.ok:
 			v.attempts = attempt + 1
 			return v
 		last = v
+		if v.reason == "none":  # the model says nothing fits: trust that, the pair simply fizzles
+			break
 		messages.append({"role": "assistant", "content": raw.substr(0, 400)})
-		messages.append({"role": "user", "content": "Rejected: %s. Answer again with a different REAL, common Simplified Chinese word that exists in a standard dictionary." % v.detail})
+		messages.append({"role": "user", "content": "Rejected: %s. Answer again with a different REAL, common Simplified Chinese word that exists in a standard dictionary and clearly comes from combining A and B, or reply {\"result\":\"none\"}." % v.detail})
 	return last
+
+
+## The guardrail plus two checks: the word must be allowed at the player level (single characters always are,
+## as forge_allowed) and plausibly made from the two parts (Guardrail.plausible). Otherwise it is refused.
+static func check(g, raw: String, a: String, b: String, exclude: Array, level: int) -> Dictionary:
+	var v := Guardrail.validate(g, raw, a, b, exclude)
+	if not v.ok:
+		return v
+	var r: String = v.result
+	if level > 0 and level < 9 and r.length() > 1 and int(g.hsk_level.get(r, 99)) > level:
+		return {"ok": false, "reason": "highhsk", "detail": "\"%s\" is above HSK %d" % [r, level], "level": int(g.hsk_level.get(r, 9))}
+	if not Guardrail.plausible(g, a, b, r, v.link):
+		return {"ok": false, "reason": "implausible", "detail": "\"%s\" has no clear link to %s or %s" % [r, a, b]}
+	return v
 
 
 # ---- shared recipe lock: the first accepted answer for a pair is stored on the website so every player gets the same result ----
 func lock_get(k: String) -> Dictionary:
-	var r := await _http("%s/recipe?k=%s" % [SHARED_URL, k.uri_encode()], HTTPClient.METHOD_GET, "", [], 2.5)
+	var r := await _http("%s/recipe?k=%s" % [SHARED_URL, k.uri_encode()], HTTPClient.METHOD_GET, "", [], 2.0)
 	if not r.ok:
 		return {}
 	var j: Variant = JSON.parse_string(r.text)

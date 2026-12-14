@@ -13,8 +13,9 @@ var provider_opt: OptionButton
 var url_edit: LineEdit
 var key_edit: LineEdit
 
-## [config name, label]: auto tries this PC's model, then the campus shared AI; custom is any OpenAI-compatible server.
-const PROVIDERS := [["auto", "Automatic (this PC, then shared)"], ["local", "This PC (Extensa server on 127.0.0.1)"], ["shared", "Free shared AI (campus)"], ["custom", "Other OpenAI-compatible server"]]
+## [config name, label]: shared is the free Groq-backed AI on the game website (the default); custom is any
+## OpenAI-compatible server you run or pay for (advanced). See ai.gd.
+const PROVIDERS := [["shared", "Free shared AI (default)"], ["custom", "Advanced: my own OpenAI-compatible server"]]
 
 
 func _ready() -> void:
@@ -66,7 +67,7 @@ func _ready() -> void:
 	provider_opt = OptionButton.new()
 	for p in PROVIDERS:
 		provider_opt.add_item(p[1])
-	provider_opt.select(maxi(0, PROVIDERS.map(func(p): return p[0]).find(str(Ai.cfg.get("provider", "auto")))))
+	provider_opt.select(maxi(0, PROVIDERS.map(func(p): return p[0]).find(str(Ai.cfg.get("provider", "shared")))))
 	provider_opt.size_flags_horizontal = SIZE_EXPAND_FILL
 	prow.add_child(provider_opt)
 	url_edit = LineEdit.new()
@@ -78,14 +79,24 @@ func _ready() -> void:
 	key_edit.secret = true
 	key_edit.text = str(Ai.cfg.get("key", ""))
 	vb.add_child(key_edit)
+	var show_custom := func(i: int):
+		url_edit.visible = PROVIDERS[i][0] == "custom"
+		key_edit.visible = url_edit.visible
+	provider_opt.item_selected.connect(show_custom)
+	show_custom.call(provider_opt.selected)
+	var arow := HBoxContainer.new()
+	arow.add_theme_constant_override("separation", 10)
+	vb.add_child(arow)
 	var apply := Button.new()
 	apply.text = "Use this AI"
+	apply.size_flags_horizontal = SIZE_EXPAND_FILL
 	apply.pressed.connect(_apply_ai)
-	vb.add_child(apply)
+	arow.add_child(apply)
 	var test := Button.new()
 	test.text = "Test connection"
+	test.size_flags_horizontal = SIZE_EXPAND_FILL
 	test.pressed.connect(_test_ai)
-	vb.add_child(test)
+	arow.add_child(test)
 	status_lbl = _lbl("", 14, Ink.DIM)
 	vb.add_child(status_lbl)
 

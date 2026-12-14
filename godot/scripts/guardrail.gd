@@ -82,3 +82,49 @@ static func validate(g, raw: String, a: String, b: String, exclude: Array = []) 
 	if why == "":
 		why = "%s and %s come together as %s." % [a, b, r]
 	return {"ok": true, "result": r, "link": link, "why": why, "corrected": link != claimed, "claimed": claimed}
+
+
+const STOP := ["the", "and", "for", "with", "from", "that", "this", "one", "used", "also", "sth", "someone", "something",
+	"variant", "surname", "see", "kind", "make", "made", "have", "has", "not", "are", "was", "its", "into", "out", "abbr",
+	"classifier", "old", "etc", "very", "all", "who", "which", "such", "being", "thing", "things", "may"]
+
+
+## Is the result plausibly made from a and b? FORM, WORD and SOUND links were already proven by verify_link.
+## A MEANING link is only an idea, so it must be a common word whose English gloss shares a content word with
+## the gloss of a, b or one of their characters. An unrelated guess shares nothing and is refused.
+static func plausible(g, a: String, b: String, r: String, link: String) -> bool:
+	if link != "MEANING":
+		return true
+	if r.length() > 1 and not g.freq_rank.has(r):
+		return false
+	var mine := _gloss_words(g, r)
+	for x in [a, b]:
+		var theirs := _gloss_words(g, x)
+		if x.length() > 1:
+			for c in x:
+				theirs.merge(_gloss_words(g, c))
+		for w in mine:
+			if theirs.has(w):
+				return true
+	return false
+
+
+static func _gloss_words(g, x: String) -> Dictionary:
+	var out := {}
+	var gl: String = str(g.lex.get(x, {}).get("g", "")).to_lower()
+	var word := ""
+	for ch in gl + " ":
+		if ch >= "a" and ch <= "z":
+			word += ch
+			continue
+		if word.length() >= 3 and not STOP.has(word):
+			out[_stem(word)] = true
+		word = ""
+	return out
+
+
+static func _stem(w: String) -> String:
+	for suf in ["ing", "ed", "es", "s"]:
+		if w.length() > suf.length() + 3 and w.ends_with(suf):
+			return w.substr(0, w.length() - suf.length())
+	return w

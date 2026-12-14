@@ -46,7 +46,7 @@ func _ready() -> void:
 
 
 func _go() -> void:
-	Ai.online = false  # the offline merit rules, so the plea is deterministic
+	Ai.set_offline()  # the offline merit rules, so the plea is deterministic
 	Game.save_path = "user://sidecheck.json"
 	Game.new_game()
 	st = preload("res://scenes/stage.tscn").instantiate()
@@ -74,7 +74,7 @@ func _go() -> void:
 	# the Buddha: ask for a word by its meaning; costs 1 incense
 	Game.S.adv.incense = 2
 	var before: int = int(Game.S.adv.incense)
-	Ai.online = false
+	Ai.set_offline()
 	st.call_deferred("do_wish", buddha)
 	await _type("dragon")
 	await get_tree().create_timer(1.2).timeout
