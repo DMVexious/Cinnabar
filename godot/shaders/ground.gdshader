@@ -7,6 +7,7 @@ uniform sampler2D noise : repeat_enable;
 uniform vec2 grid = vec2(72.0, 50.0);
 uniform float tile_px = 48.0;
 uniform float tex_tiles = 8.0;                          // one ground texture spans this many tiles
+uniform float water_id = -1.0;                          // this ground flows and is washed blue, with an ink line on the banks
 varying vec2 world_pos;
 
 // mirrored repeat: continuous across texture edges, so no seams every few tiles
@@ -32,12 +33,21 @@ void fragment() {
 	vec2 uvb = mirror(vec2(uv.y, uv.x) * 0.61 + vec2(0.37, 0.11));  // a second, rotated and rescaled look hides the repeat
 	uv = mirror(uv);
 	vec3 c = vec3(0.0);
+	float ww = 0.0;  // how much of this pixel is water
 	for (int i = 0; i < 4; i++) {
 		vec2 off = vec2(float(i & 1), float(i >> 1));
 		ivec2 cell = ivec2(clamp(base + off, vec2(0.0), grid - 1.0));
 		float id = floor(texelFetch(ids, cell, 0).r * 255.0 + 0.5);
 		float w = (off.x < 0.5 ? 1.0 - f.x : f.x) * (off.y < 0.5 ? 1.0 - f.y : f.y);
-		c += w * mix(texture(grounds, vec3(uv, id)).rgb, texture(grounds, vec3(uvb, id)).rgb, 0.45);
+		if (abs(id - water_id) < 0.5) {
+			vec2 flow = vec2(TIME * 0.018, sin(TIME * 0.6 + t.x * 0.4) * 0.004);
+			vec3 wc = mix(texture(grounds, vec3(mirror(uv * 2.0 + flow), id)).rgb, texture(grounds, vec3(uvb - flow, id)).rgb, 0.45);
+			c += w * wc * vec3(0.52, 0.66, 0.80);
+			ww += w;
+		} else {
+			c += w * mix(texture(grounds, vec3(uv, id)).rgb, texture(grounds, vec3(uvb, id)).rgb, 0.45);
+		}
 	}
+	c *= 1.0 - 0.55 * smoothstep(0.0, 1.0, ww * (1.0 - ww) * 4.0);  // dark ink where water meets land
 	COLOR = vec4(c, 1.0);
 }

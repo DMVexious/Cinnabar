@@ -227,6 +227,7 @@ func _build_ground() -> void:
 	m.set_shader_parameter("noise", _noise)
 	m.set_shader_parameter("grid", Vector2(W, H))
 	m.set_shader_parameter("tile_px", TP)
+	m.set_shader_parameter("water_id", float(GROUNDS.find("water")))
 	ground = ColorRect.new()
 	ground.size = Vector2(W, H) * TP
 	ground.material = m
