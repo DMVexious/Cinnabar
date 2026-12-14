@@ -219,7 +219,8 @@ static func objectives(g) -> Array:
 			if st.type == "deliver":
 				lines.append("货 %s: take it to %s" % [g.quests[qid].zh, npc_name(g, st.to)])
 			else:
-				var line := "？ %s: %s" % [g.quests[qid].zh, st.prompt[1] if st.has("prompt") else ""]
+				# a plain bullet: a leading ？ read like a broken glyph in the quest log
+				var line := "▸ %s: %s" % [g.quests[qid].zh, st.prompt[1] if st.has("prompt") else ""]
 				if st.has("hint") and not step_ready(g, st):
 					line += "
    " + str(st.hint)
