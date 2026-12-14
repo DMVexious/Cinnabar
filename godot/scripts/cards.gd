@@ -54,53 +54,61 @@ func _ready() -> void:
 	bg.color = Ink.PAPER
 	bg.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(bg)
+	# one column that stacks every row at its real height, so nothing overlaps at any window size
+	var col := VBoxContainer.new()
+	col.set_anchors_preset(PRESET_FULL_RECT)
+	col.offset_left = 28
+	col.offset_top = 14
+	col.offset_right = -28
+	col.offset_bottom = -10
+	col.add_theme_constant_override("separation", 8)
+	add_child(col)
+	var head := VBoxContainer.new()
+	head.add_theme_constant_override("separation", 0)
+	col.add_child(head)
 	var title := _label("卡  Flashcards", 30, Ink.INK)
 	title.add_theme_font_override("font", Ink.font())
-	title.position = Vector2(28, 14)
-	add_child(title)
+	head.add_child(title)
 	stats_lbl = _label("", 16, Ink.DIM)
-	stats_lbl.position = Vector2(28, 58)
-	add_child(stats_lbl)
+	head.add_child(stats_lbl)
 
-	var mrow := HBoxContainer.new()
-	mrow.position = Vector2(28, 92)
-	mrow.add_theme_constant_override("separation", 6)
-	add_child(mrow)
+	var rows := HFlowContainer.new()  # modes, then the length filters; wraps instead of overlapping
+	rows.add_theme_constant_override("h_separation", 6)
+	rows.add_theme_constant_override("v_separation", 6)
+	col.add_child(rows)
 	for m in MODES:
 		var b := _btn(m[1], 17)
 		b.toggle_mode = true
 		b.pressed.connect(func(): _set_mode(m[0]))
-		mrow.add_child(b)
+		rows.add_child(b)
 		mode_btns[m[0]] = b
-	var lrow := HBoxContainer.new()
-	lrow.position = Vector2(28, 134)
-	lrow.add_theme_constant_override("separation", 6)
-	add_child(lrow)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(18, 0)
+	rows.add_child(gap)
 	for pair in [["All", 0], ["1", 1], ["2", 2], ["3+", 3]]:
 		var b := _btn("All words" if pair[1] == 0 else pair[0] + "-char", 15)
 		b.toggle_mode = true
 		b.pressed.connect(func(): _set_len(pair[1]))
-		lrow.add_child(b)
+		rows.add_child(b)
 		len_btns[pair[1]] = b
 	var cram_b := _btn("Practice anyway (no XP)", 15)
 	cram_b.pressed.connect(func():
 		cram = true
 		_render())
-	lrow.add_child(cram_b)
+	rows.add_child(cram_b)
 
 	var center := CenterContainer.new()
-	center.position = Vector2(0, 176)
-	center.size = Vector2(1280, 470)
-	add_child(center)
+	center.size_flags_vertical = SIZE_EXPAND_FILL
+	col.add_child(center)
 	card = PanelContainer.new()
 	card.add_theme_stylebox_override("panel", Ink.panel(0.97))
-	card.custom_minimum_size = Vector2(760, 420)
+	card.custom_minimum_size = Vector2(760, 380)
 	center.add_child(card)
 	var inner := VBoxContainer.new()
-	inner.add_theme_constant_override("separation", 12)
+	inner.add_theme_constant_override("separation", 10)
 	card.add_child(inner)
 	front = VBoxContainer.new()
-	front.add_theme_constant_override("separation", 12)
+	front.add_theme_constant_override("separation", 10)
 	front.size_flags_vertical = SIZE_EXPAND_FILL
 	inner.add_child(front)
 	back = VBoxContainer.new()
@@ -108,19 +116,26 @@ func _ready() -> void:
 	back.visible = false
 	inner.add_child(back)
 
+	var foot := HBoxContainer.new()
+	foot.custom_minimum_size = Vector2(0, 46)
+	foot.add_theme_constant_override("separation", 12)
+	col.add_child(foot)
+	hint_lbl = _label("", 15, Ink.DIM)
+	hint_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+	hint_lbl.size_flags_vertical = SIZE_SHRINK_END
+	foot.add_child(hint_lbl)
 	grades = HBoxContainer.new()
-	grades.position = Vector2(340, 652)
 	grades.add_theme_constant_override("separation", 12)
 	grades.visible = false
-	add_child(grades)
+	foot.add_child(grades)
 	for g in [["Again", 0], ["Hard", 1], ["Good", 2], ["Easy", 3]]:
 		var b := _btn("%s" % g[0], 18)
+		b.custom_minimum_size = Vector2(96, 44)
 		b.pressed.connect(func(): _grade(g[1]))
 		grades.add_child(b)
-
-	hint_lbl = _label("", 15, Ink.DIM)
-	hint_lbl.position = Vector2(28, 690)
-	add_child(hint_lbl)
+	var right := Control.new()  # keeps the grades under the card, right of centre
+	right.custom_minimum_size = Vector2(200, 0)
+	foot.add_child(right)
 	Nav.tabs(self, "cards")
 	call_deferred("_after_ready")
 
@@ -360,7 +375,8 @@ func _render() -> void:
 		"write":
 			front.add_child(_cl("%s   %s" % [gl, py], 18, Ink.DIM))
 			trace = Trace.new()
-			trace.custom_minimum_size = Vector2(330, 330)
+			trace.custom_minimum_size = Vector2(280, 280)
+			trace.size_flags_horizontal = SIZE_SHRINK_CENTER
 			trace.setup(written, _rcol(cur), self)
 			front.add_child(trace)
 			trace_msg = _cl("Stroke 1 of %d" % written.s.size(), 16, Ink.DIM)

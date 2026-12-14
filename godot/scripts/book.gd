@@ -37,47 +37,59 @@ func _ready() -> void:
 	for l in LEVELS:
 		by_level[l].sort_custom(func(a, b): return int(Game.freq_rank.get(a, 1000000000)) < int(Game.freq_rank.get(b, 1000000000)))
 
+	var col := VBoxContainer.new()  # stacks the rows at their real heights: no overlap at any size
+	col.set_anchors_preset(PRESET_FULL_RECT)
+	col.offset_left = 28
+	col.offset_top = 14
+	col.offset_right = -28
+	col.offset_bottom = -14
+	col.add_theme_constant_override("separation", 8)
+	add_child(col)
+	var head := VBoxContainer.new()
+	head.add_theme_constant_override("separation", 0)
+	col.add_child(head)
 	var title := Label.new()
 	title.text = "书  HSK Book"
 	title.add_theme_font_override("font", Ink.font())
 	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", Ink.INK)
-	title.position = Vector2(28, 14)
-	add_child(title)
+	head.add_child(title)
 	progress_lbl = _lbl("", 16, Ink.DIM)
-	progress_lbl.position = Vector2(28, 58)
-	add_child(progress_lbl)
+	head.add_child(progress_lbl)
 
-	var trow := HBoxContainer.new()
-	trow.position = Vector2(28, 92)
-	trow.add_theme_constant_override("separation", 6)
-	add_child(trow)
+	var rows := HFlowContainer.new()
+	rows.add_theme_constant_override("h_separation", 6)
+	rows.add_theme_constant_override("v_separation", 6)
+	col.add_child(rows)
 	for l in LEVELS:
 		var b := _btn("HSK %d" % l, 16)
 		b.toggle_mode = true
 		b.pressed.connect(_set_level.bind(l))
-		trow.add_child(b)
+		rows.add_child(b)
 		tab_btns[l] = b
-	var frow := HBoxContainer.new()
-	frow.position = Vector2(28, 134)
-	frow.add_theme_constant_override("separation", 6)
-	add_child(frow)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(18, 0)
+	rows.add_child(gap)
 	for pair in [["all", "All"], ["own", "Known"], ["forge", "Forgeable now"], ["miss", "Not yet"]]:
 		var b2 := _btn(pair[1], 15)
 		b2.toggle_mode = true
 		b2.pressed.connect(_set_filter.bind(pair[0]))
-		frow.add_child(b2)
+		rows.add_child(b2)
 		filter_btns[pair[0]] = b2
 	query_edit = LineEdit.new()
 	query_edit.placeholder_text = "search…"
-	query_edit.custom_minimum_size = Vector2(200, 36)
+	query_edit.custom_minimum_size = Vector2(220, 40)
 	query_edit.text_changed.connect(func(t): query = t; _render())
-	frow.add_child(query_edit)
+	rows.add_child(query_edit)
 
+	var bottom := HBoxContainer.new()
+	bottom.size_flags_vertical = SIZE_EXPAND_FILL
+	bottom.add_theme_constant_override("separation", 22)
+	col.add_child(bottom)
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(28, 178)
-	scroll.size = Vector2(760, 510)
-	add_child(scroll)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = SIZE_EXPAND_FILL
+	bottom.add_child(scroll)
 	grid = GridContainer.new()
 	grid.columns = 7
 	grid.add_theme_constant_override("h_separation", 6)
@@ -86,9 +98,8 @@ func _ready() -> void:
 
 	var dpanel := PanelContainer.new()
 	dpanel.add_theme_stylebox_override("panel", Ink.panel(0.9))
-	dpanel.position = Vector2(810, 178)
-	dpanel.size = Vector2(440, 510)
-	add_child(dpanel)
+	dpanel.custom_minimum_size = Vector2(440, 0)
+	bottom.add_child(dpanel)
 	detail = VBoxContainer.new()
 	detail.add_theme_constant_override("separation", 8)
 	dpanel.add_child(detail)

@@ -40,24 +40,37 @@ func _ready() -> void:
 	add_child(bg)
 	sentences = _load_json("res://data/sentences.json")
 	glue = _load_json("res://data/glue.json")
+	# one column that stacks every row at its real height: the thread can grow without covering the buttons
+	var col := VBoxContainer.new()
+	col.set_anchors_preset(PRESET_FULL_RECT)
+	col.offset_left = 28
+	col.offset_top = 14
+	col.offset_right = -28
+	col.offset_bottom = -12
+	col.add_theme_constant_override("separation", 8)
+	add_child(col)
+	var head := VBoxContainer.new()
+	head.add_theme_constant_override("separation", 0)
+	col.add_child(head)
 	var title := _lbl("句  Sentence Loom", 30)
 	title.add_theme_font_override("font", Ink.font())
-	title.position = Vector2(28, 14)
-	add_child(title)
+	head.add_child(title)
 	prog_lbl = _lbl("", 16, Ink.DIM)
-	prog_lbl.position = Vector2(28, 58)
-	add_child(prog_lbl)
+	head.add_child(prog_lbl)
 
-	var mrow := HBoxContainer.new()
-	mrow.position = Vector2(28, 92)
-	mrow.add_theme_constant_override("separation", 6)
-	add_child(mrow)
+	var mrow := HFlowContainer.new()
+	mrow.add_theme_constant_override("h_separation", 6)
+	mrow.add_theme_constant_override("v_separation", 6)
+	col.add_child(mrow)
 	for m in [["challenge", "Challenges"], ["free", "Free weave"]]:
 		var b := _btn(m[1], 17)
 		b.toggle_mode = true
 		b.pressed.connect(_set_mode.bind(m[0]))
 		mrow.add_child(b)
 		mode_btns[m[0]] = b
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(18, 0)
+	mrow.add_child(gap)
 	for pair in [["All", 0], ["1-char", 1], ["2-char", 2], ["3+", 3]]:
 		var b2 := _btn(pair[0], 15)
 		b2.toggle_mode = true
@@ -66,35 +79,32 @@ func _ready() -> void:
 		len_btns[pair[1]] = b2
 	search = LineEdit.new()
 	search.placeholder_text = "search words…"
-	search.custom_minimum_size = Vector2(220, 36)
+	search.custom_minimum_size = Vector2(240, 42)
 	search.text_changed.connect(func(t): query = t; _render_palette())
 	mrow.add_child(search)
 
 	prompt_box = PanelContainer.new()
 	prompt_box.add_theme_stylebox_override("panel", Ink.panel(0.9))
-	prompt_box.position = Vector2(28, 136)
-	prompt_box.size = Vector2(1224, 130)
-	add_child(prompt_box)
+	prompt_box.custom_minimum_size = Vector2(0, 96)
+	col.add_child(prompt_box)
 	prompt_vb = VBoxContainer.new()
 	prompt_vb.add_theme_constant_override("separation", 6)
 	prompt_box.add_child(prompt_vb)
 
 	var tpanel := PanelContainer.new()
 	tpanel.add_theme_stylebox_override("panel", Ink.panel(0.7))
-	tpanel.position = Vector2(28, 280)
-	tpanel.size = Vector2(1224, 86)
-	add_child(tpanel)
+	tpanel.custom_minimum_size = Vector2(0, 96)
+	col.add_child(tpanel)
 	thread = HFlowContainer.new()
 	thread.add_theme_constant_override("h_separation", 6)
 	thread.add_theme_constant_override("v_separation", 4)
 	tpanel.add_child(thread)
 
 	var brow := HBoxContainer.new()
-	brow.position = Vector2(28, 374)
 	brow.add_theme_constant_override("separation", 8)
-	add_child(brow)
+	col.add_child(brow)
 	weave_b = _btn("Weave", 20)
-	weave_b.custom_minimum_size = Vector2(160, 42)
+	weave_b.custom_minimum_size = Vector2(160, 44)
 	weave_b.pressed.connect(_weave)
 	brow.add_child(weave_b)
 	var undo := _btn("Undo", 16)
@@ -104,14 +114,20 @@ func _ready() -> void:
 	clear.pressed.connect(_clear_thread)
 	brow.add_child(clear)
 	result_lbl = _lbl("", 17)
-	result_lbl.custom_minimum_size = Vector2(800, 56)
-	result_lbl.position = Vector2(28, 420)
-	add_child(result_lbl)
+	result_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+	result_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	result_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	brow.add_child(result_lbl)
 
+	var bottom := HBoxContainer.new()
+	bottom.size_flags_vertical = SIZE_EXPAND_FILL
+	bottom.add_theme_constant_override("separation", 20)
+	col.add_child(bottom)
 	var pscroll := ScrollContainer.new()
-	pscroll.position = Vector2(28, 484)
-	pscroll.size = Vector2(700, 222)
-	add_child(pscroll)
+	pscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pscroll.size_flags_horizontal = SIZE_EXPAND_FILL
+	pscroll.size_flags_stretch_ratio = 1.4
+	bottom.add_child(pscroll)
 	palette = GridContainer.new()
 	palette.columns = 6
 	palette.add_theme_constant_override("h_separation", 6)
@@ -120,9 +136,8 @@ func _ready() -> void:
 	pscroll.add_child(palette)
 
 	var lscroll := ScrollContainer.new()
-	lscroll.position = Vector2(748, 484)
-	lscroll.size = Vector2(504, 222)
-	add_child(lscroll)
+	lscroll.size_flags_horizontal = SIZE_EXPAND_FILL
+	bottom.add_child(lscroll)
 	log_box = VBoxContainer.new()
 	log_box.add_theme_constant_override("separation", 4)
 	log_box.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -344,7 +359,8 @@ func _tile(w: String, glue_tile: bool) -> Button:
 	b.custom_minimum_size = Vector2(108, 56)
 	b.add_theme_font_size_override("font_size", 20)
 	b.tooltip_text = "%s %s — %s" % [w, py, Game.gloss(w)] if not glue_tile else w
-	b.add_theme_color_override("font_color", Ink.PAPER if not glue_tile else Color("d8ccb4"))
+	if glue_tile:  # function words stay a little quieter; forged words use the theme ink (cream text was unreadable)
+		b.add_theme_color_override("font_color", Ink.DIM)
 	b.pressed.connect(_add.bind(w))
 	return b
 
