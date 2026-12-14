@@ -24,7 +24,7 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	col.add_child(top)
 	var back := Button.new()
-	back.text = "← Forge"
+	back.text = "< Forge"
 	back.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	top.add_child(back)
 	var h := Label.new()

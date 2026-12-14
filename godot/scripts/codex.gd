@@ -103,7 +103,7 @@ func _ready() -> void:
 	vb.add_child(row)
 	if not views.is_empty():
 		var rp := Button.new()
-		rp.text = "↻ Replay strokes"
+		rp.text = "Replay strokes"
 		rp.pressed.connect(func():
 			for v in views:
 				v.restart())

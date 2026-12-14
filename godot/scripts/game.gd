@@ -343,8 +343,14 @@ func grant_roots(list: Variant, giver: String, chapter: int) -> Array:  # a stri
 	return added
 
 
+## CC-CEDICT writes cross-references as traditional|simplified (自個兒|自个儿); the game font is Simplified only,
+## so keep the simplified half (the traditional one drew as empty boxes).
+var _trad_ref := RegEx.create_from_string("[^\\s|,;()\\[]+\\|([^\\s|,;()\\[]+)")
+
+
 func gloss(w: String) -> String:
-	return lex.get(w, {}).get("g", "")
+	var g: String = lex.get(w, {}).get("g", "")
+	return _trad_ref.sub(g, "$1", true) if g.contains("|") else g
 
 
 func pinyin(w: String) -> String:

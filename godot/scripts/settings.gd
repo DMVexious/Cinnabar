@@ -106,7 +106,7 @@ func _ready() -> void:
 	apply.pressed.connect(_apply_ai)
 	arow.add_child(apply)
 	var test := Button.new()
-	test.text = "↻ Retry connection"
+	test.text = "Retry connection"
 	test.size_flags_horizontal = SIZE_EXPAND_FILL
 	test.pressed.connect(_test_ai)
 	arow.add_child(test)
