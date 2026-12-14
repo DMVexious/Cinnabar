@@ -36,9 +36,14 @@ func _ready() -> void:
 	card.add_theme_stylebox_override("panel", Ink.panel(0.97))
 	card.custom_minimum_size = Vector2(560, 0)
 	center.add_child(card)
+	var scroll := ScrollContainer.new()  # a small window still reaches every row
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card.add_child(scroll)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
-	card.add_child(vb)
+	vb.size_flags_horizontal = SIZE_EXPAND_FILL
+	scroll.add_child(vb)
+	_fit.call_deferred(scroll, vb)
 
 	var head := HBoxContainer.new()
 	vb.add_child(head)
@@ -142,6 +147,12 @@ func _ready() -> void:
 	reset_dialog.ok_button_text = "Reset"
 	reset_dialog.confirmed.connect(_reset)
 	add_child(reset_dialog)
+
+
+## The card is as tall as its rows, but never taller than the window (less a margin): the rest scrolls.
+func _fit(scroll: ScrollContainer, vb: Control) -> void:
+	var room := get_viewport_rect().size.y - 40.0 - 28.0  # the card's own padding
+	scroll.custom_minimum_size = Vector2(vb.get_combined_minimum_size().x, minf(vb.get_combined_minimum_size().y, room))
 
 
 func _lbl(t: String, sz := 18, col := Ink.INK) -> Label:
