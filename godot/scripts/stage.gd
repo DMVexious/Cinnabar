@@ -666,6 +666,8 @@ func _build_hud() -> void:
 	obj_lbl.position = Vector2(24, 72)
 	obj_lbl.size = Vector2(340, 106)
 	obj_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	obj_lbl.clip_text = true  # long quest prompts stay inside the panel (the panel grows to 6 lines, then clips)
+	obj_lbl.max_lines_visible = 6
 	root.add_child(obj_lbl)
 	prompt_lbl = _label("", 24, Ink.PAPER, 9)
 	prompt_lbl.position = Vector2(340, 676)
@@ -764,7 +766,8 @@ func render_hud() -> void:
 		chap_bar.set_to(float(have) / float(c.goal), false)
 	var lines := Story.objectives(Game)
 	obj_lbl.text = "\n".join(lines.slice(0, 4)) if not lines.is_empty() else "Nothing pressing. Explore, forge, or take on the next chapter."
-	obj_panel.size.y = clampf(26.0 + obj_lbl.get_line_count() * 21.0, 52.0, 150.0)
+	obj_panel.size.y = clampf(20.0 + mini(obj_lbl.get_line_count(), 6) * obj_lbl.get_line_height(), 52.0, 20.0 + 6 * obj_lbl.get_line_height())
+	obj_lbl.size.y = obj_panel.size.y - 12.0
 	for a in actors:
 		var m: Variant = Story.marker(Game, a.data)
 		a.mark.visible = m != null

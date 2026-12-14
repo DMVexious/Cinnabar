@@ -314,8 +314,9 @@ func _build_hud() -> void:
 	var qp := PanelContainer.new()
 	qp.position = Vector2(16, 596)
 	qp.size = Vector2(1248, 112)
-	qp.add_theme_stylebox_override("panel", Ink.box(Color(Ink.INK, 0.9), Color(Ink.CINNABAR, 0.8), 12, 12))
+	qp.add_theme_stylebox_override("panel", Ink.box(Color(Ink.INK, 0.9), Color(Ink.CINNABAR, 0.8), 12, 10))
 	root.add_child(qp)
+	qp.resized.connect(func(): qp.position.y = 712.0 - qp.size.y)  # sits on the bottom edge whatever its height
 	var qh := HBoxContainer.new()
 	qh.add_theme_constant_override("separation", 18)
 	qp.add_child(qh)
@@ -329,15 +330,21 @@ func _build_hud() -> void:
 	qt.add_child(q_glyph)
 	var qv := VBoxContainer.new()
 	qv.alignment = BoxContainer.ALIGNMENT_CENTER
+	qv.add_theme_constant_override("separation", 0)
 	qv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	qh.add_child(qv)
 	var tag := _label("QUEST", 14, Ink.CINNABAR)
 	qv.add_child(tag)
-	q_text = _label("", 24, Ink.PAPER)
-	q_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	q_text.custom_minimum_size = Vector2(700, 0)
+	q_text = _label("", 24, Ink.PAPER)  # one line that ends in "…" when a meaning is long; the tooltip has it all
+	q_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	q_text.clip_text = true
+	q_text.mouse_filter = Control.MOUSE_FILTER_PASS
+	q_text.custom_minimum_size = Vector2(200, 0)
 	qv.add_child(q_text)
 	q_sub = _label("", 16, Color(Ink.PAPER, 0.65))
+	q_sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	q_sub.clip_text = true
+	q_sub.custom_minimum_size = Vector2(200, 0)
 	qv.add_child(q_sub)
 	q_stars = _label("★★★", 30, Ink.GOLD)
 	qh.add_child(q_stars)
@@ -426,6 +433,7 @@ func render_quest() -> void:
 	q_glyph.text = q.target
 	q_glyph.add_theme_font_size_override("font_size", 48 if q.target.length() <= 1 else 34)
 	q_text.text = "Forge %s  %s: %s" % [q.target, Game.pinyin(q.target), Quiz.gloss(Game, q.target)]
+	q_text.tooltip_text = q_text.text
 	q_sub.text = "HSK %d  ·  par %d  ·  moves %d" % [q.hsk, q.par, q.moves]
 	var live := 3 if q.moves <= q.par else (2 if q.moves <= ceili(q.par * 1.6) + 1 else 1)
 	q_stars.text = "★".repeat(live) + "☆".repeat(3 - live)

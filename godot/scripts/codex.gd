@@ -48,9 +48,13 @@ func _ready() -> void:
 	card.custom_minimum_size = Vector2(700, 0)
 	card.mouse_filter = MOUSE_FILTER_STOP
 	center.add_child(card)
+	var scroll := ScrollContainer.new()  # long words (3-4 characters) scroll instead of running off the window
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card.add_child(scroll)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
-	card.add_child(vb)
+	vb.size_flags_horizontal = SIZE_EXPAND_FILL
+	scroll.add_child(vb)
 
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 20)
@@ -113,6 +117,13 @@ func _ready() -> void:
 	ok.pressed.connect(close)
 	row.add_child(ok)
 	Sfx.cue("pickup")
+	_fit.call_deferred(scroll, vb)
+
+
+## As tall as its content, never taller than the window less a margin.
+func _fit(scroll: ScrollContainer, vb: Control) -> void:
+	var room := get_viewport_rect().size.y - 40.0 - 44.0  # the card padding
+	scroll.custom_minimum_size = Vector2(vb.get_combined_minimum_size().x, minf(vb.get_combined_minimum_size().y, room))
 
 
 ## One character: the animated brush on the left, every stroke step on the right.
@@ -125,7 +136,7 @@ func _add_char(parent: Control, ch: String) -> void:
 	parent.add_child(row)
 	var big := StrokeView.new()
 	big.setup(d, -1)
-	big.custom_minimum_size = Vector2(150, 150)
+	big.custom_minimum_size = Vector2(150, 150) if word.length() == 1 else Vector2(110, 110)
 	row.add_child(big)
 	views.append(big)
 	var right := VBoxContainer.new()

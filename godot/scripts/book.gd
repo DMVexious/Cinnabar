@@ -6,6 +6,7 @@ extends Control
 const LEVELS := [1, 2, 3, 4, 5, 6, 7]
 const LIMIT := 240
 
+var note_lbl: Label
 var level := 1
 var filter := "all"
 var query := ""
@@ -94,7 +95,14 @@ func _ready() -> void:
 	grid.columns = 7
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
-	scroll.add_child(grid)
+	var gbox := VBoxContainer.new()  # the grid, then a note under it (a note inside the grid widened one column)
+	gbox.size_flags_horizontal = SIZE_EXPAND_FILL
+	scroll.add_child(gbox)
+	gbox.add_child(grid)
+	note_lbl = _lbl("", 15, Ink.DIM)
+	note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note_lbl.custom_minimum_size = Vector2(300, 0)
+	gbox.add_child(note_lbl)
 
 	var dpanel := PanelContainer.new()
 	dpanel.add_theme_stylebox_override("panel", Ink.panel(0.9))
@@ -220,6 +228,9 @@ func _render() -> void:
 		var b := Button.new()
 		b.text = "%s\n%s" % [w, Game.pinyin(w)]
 		b.custom_minimum_size = Vector2(96, 58)
+		b.clip_text = true  # a long word must not widen the whole grid past the screen
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.tooltip_text = "%s  %s  ·  %s" % [w, Game.pinyin(w), Game.gloss(w)]
 		b.add_theme_font_size_override("font_size", 19)
 		b.add_theme_color_override("font_color", Ink.PAPER)
 		var sb := StyleBoxFlat.new()
@@ -233,10 +244,7 @@ func _render() -> void:
 			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
 				Codex.open(self, w))
 		grid.add_child(b)
-	if total == 0:
-		grid.add_child(_lbl("Nothing here.", 16, Ink.DIM))
-	elif total > LIMIT:
-		grid.add_child(_lbl("…%d more: narrow with the filters or search" % (total - LIMIT), 15, Ink.DIM))
+	note_lbl.text = "Nothing here." if total == 0 else ("…%d more: narrow with the filters or search" % (total - LIMIT) if total > LIMIT else "")
 	if selected == "":
 		_clear_detail()
 		detail.add_child(_lbl("Click a word to see what it means and how to make it.", 17, Ink.DIM))

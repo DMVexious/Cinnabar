@@ -104,8 +104,10 @@ func _build_panel(root: Control) -> void:
 	root.add_child(head)
 	var sub := _label("Talk to A-Fu to begin" if Story.chapter_n(Game) == 0 else (c.title if not c.is_empty() else "The story is complete"), 18, Ink.INK)
 	sub.position = Vector2(26, 118)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # wrap first: a one-line label refuses to be narrower than its text
 	sub.size = Vector2(214, 50)
-	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.clip_text = true  # a long chapter title stays in its two lines
+	sub.max_lines_visible = 2
 	root.add_child(sub)
 	if not c.is_empty():
 		var have: int = Game.hsk_owned(int(c.hsk))
@@ -124,9 +126,12 @@ func _build_panel(root: Control) -> void:
 	var lines := Story.objectives(Game)
 	var ol := _label("\n\n".join(lines.slice(0, 5)) if not lines.is_empty() else "Nothing pressing.\nExplore, or forge new words.", 15, Ink.INK)
 	ol.position = Vector2(26, 262)
-	ol.size = Vector2(214, 420)
 	ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ol.size = Vector2(214, 420)
+	ol.clip_text = true  # many quests at once: the list is cut at the panel, never drawn past it
 	root.add_child(ol)
+	ol.max_lines_visible = int(420.0 / ol.get_line_height())
+	ol.size = Vector2(214, 420)
 
 
 func _add_pin(root: Control, id: String) -> void:
@@ -139,6 +144,7 @@ func _add_pin(root: Control, id: String) -> void:
 	b.text = ("%s  %s" % [info.zh, info.en]) if open else ("锁 %s" % info.zh)
 	b.size = Vector2(176 if open else 100, 40)
 	b.position = pos - Vector2(b.size.x / 2.0, 50)
+	b.position.x = minf(b.position.x, 1280.0 - b.size.x - 50.0)  # pins near the right edge (and their ! badge) stay on screen
 	b.add_theme_font_size_override("font_size", 17)
 	var base := Color(Ink.PAPER, 0.96) if open else Color(Ink.PAPER, 0.7)
 	for st in ["normal", "hover", "pressed", "disabled"]:
