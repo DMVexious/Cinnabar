@@ -288,11 +288,14 @@ const Engine = (() => {
     // Every result of this pair is owned, but maybe not via THIS pair: that's a new path.
     if (!pick) { const alt = options.find(o => !routeKnown(o.r, k)); if (alt) return newRoute(a, b, alt, { secrets: total, found: total }); }
 
-    if (!pick && Ollama.online && !(S.aiCache[k] || []).some(x => x.inert)) {
+    // The AI is only for a true unknown pair. A pair with any recipe or cached answer is settled: no AI call, so it can never hang.
+    if (!pick && !options.length && Ollama.online && !(S.aiCache[k] || []).some(x => x.inert)) {
       emit("thinking", { a, b });
       S.stats.aiCalls++;
       const exclude = options.map(o => o.r);
-      let res = await Ollama.fuse(a, b, exclude, (l) => { if (!l.verdict.ok) S.stats.aiRejected++; emit("ailog", { a, b, ...l }); }, forgeCap());
+      // belt and braces: whatever the network does, the board is released after 9 s
+      let res = await Promise.race([Ollama.fuse(a, b, exclude, (l) => { if (!l.verdict.ok) S.stats.aiRejected++; emit("ailog", { a, b, ...l }); }, forgeCap()),
+        new Promise(r => setTimeout(() => r({ ok: false, reason: "timeout", detail: "the AI took too long" }), 9000))]);
       if (res.ok && !forgeAllowed(res.result)) res = { ok: false, reason: "highhsk", level: window.HSK_LEVEL[res.result] || 9 };   // too hard for now: warn, and do NOT remember the pair as dead
       if (res.ok) {
         S.stats.aiAccepted++;

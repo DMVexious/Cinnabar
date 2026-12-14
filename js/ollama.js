@@ -565,9 +565,13 @@ ${NOTHINK}`;
       { role: "user", content: `A: ${describe(a)}\nB: ${describe(b)}\n${level && level < 9 ? `Vocabulary level: the answer must be an HSK ${level} word or an easier one. If none fits, reply {"result":"none"}.\n` : ""}Dictionary shortlist: ${[...Lexicon.containing(a), ...Lexicon.containing(b)].filter(w => !exclude.includes(w) && (!level || level >= 9 || [...w].length === 1 || (window.HSK_LEVEL[w] && window.HSK_LEVEL[w] <= level))).join(" ")}${exclude.length ? `\nAlready discovered from this pair (give something different): ${exclude.join(", ")}` : ""}` },
     ];
     let last = null;
+    // the free shared AI gets 6 s in total (it is rate-limited and can stall); your own server keeps the long limit
+    const t0 = Date.now(), cap = cfg.provider === "shared" ? 6000 : 30000;
     for (let attempt = 0; attempt < 3; attempt++) {
       let raw;
-      try { raw = await chat(messages, attempt === 0 ? 0 : 0.6, 30000); }
+      const left = cap - (Date.now() - t0);
+      if (attempt && left < 1500) break;
+      try { raw = await chat(messages, attempt === 0 ? 0 : 0.6, Math.max(1500, left)); }
       catch (e) { return { ok: false, reason: e.name === "AbortError" ? "timeout" : "network", detail: String(e.message || e) }; }
       const v = Guardrail.validate(raw, a, b, exclude);
       log({ attempt, raw, verdict: v });
@@ -576,7 +580,7 @@ ${NOTHINK}`;
       messages.push({ role: "assistant", content: typeof raw === "string" ? raw.slice(0, 400) : "" });
       messages.push({ role: "user", content: `Rejected: ${v.detail}. Answer again with a different REAL, common Simplified Chinese word that exists in a standard dictionary.` });
     }
-    return { ...last, attempts: 3 };
+    return { ...(last || { ok: false, reason: "timeout" }), attempts: 3 };
   }
 
   // ---- shared recipe lock: the first accepted AI answer for a pair is stored on the website, so every player gets the same
