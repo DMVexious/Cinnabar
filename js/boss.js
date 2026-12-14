@@ -391,8 +391,9 @@ window.Boss = (() => {
             if (B.id === "bull") { if (st.shield) { cost = 0; st.shield = 0; } else if (st.rage > 0) { cost = 2; } st.rage = Math.max(0, st.rage - 1); }
             if (B.id === "madam") { v = Math.max(0, v - 1); setBar(foeBar, fillOf()); }
             if (cost && ((perk.free && !st.freeUsed && (st.freeUsed = 1)) || (perk.luck && Math.random() < perk.luck))) cost = 0;
+            const relaxed = !!window.HF_OPTS?.relaxed; if (relaxed) cost = 0;   // Relaxed: no HP lost, the answer is shown
             const w = targets[qi - 1];
-            say(`${r.timeout ? "⏱ Too slow! " : "✗ "}It was <b class="hz">${esc(w)}</b> ${esc(Lexicon.get(w).py)}: ${esc(gloss(w))}`);
+            say(`${r.timeout ? "⏱ Too slow! " : "✗ "}${relaxed ? "No worries. " : ""}It was <b class="hz">${esc(w)}</b> ${esc(Lexicon.get(w).py)}: ${esc(gloss(w))}`);
             speak(B.atk, 1200);
             if (cost) { await foeAttack(cost); mine = Math.max(0, mine - cost); setBar(".bt-me-plate .bt-hp-track i", hpf(), hpTone(hpf())); $("#bt-me-hp").textContent = mine + "/" + hearts; }
             else { mood(foeEl, "s"); await wait(900); speak(["哎呀，不打你了。", "Aw, I'll go easy on you."], 1300); }
@@ -407,7 +408,7 @@ window.Boss = (() => {
       async function end(won) {
         if (over) return;
         try { Sfx.battleStop(); } catch {}
-        say(won ? `<b>${esc(B.name)}</b> ${B.id === "madam" ? "is yours!" : "is beaten!"}` : `You are out of HP… <b>${esc(B.name)}</b> wins this one.`);
+        say(won ? `<b>${esc(B.name)}</b> ${B.id === "madam" ? "is yours!" : "is beaten!"}` : `Not quite, try again. <b>${esc(B.name)}</b> takes this round.`);
         $("#bt-moves").innerHTML = "";
         try { won ? Sfx.levelUp() : Sfx.fizzle(); } catch {}
         const t = rel(won ? foeEl : meEl);
@@ -418,8 +419,8 @@ window.Boss = (() => {
         await wait(1500); if (over) return;
         if (won) { adv.duels = adv.duels || {}; adv.duels[B.id] = (adv.duels[B.id] || 0) + 1; Engine.save(); }
         const gained = Object.keys(F.MOVES).filter(F.owned).filter(id => !before.includes(id));
-        $("#bt-text").innerHTML = `<div class="bt-result ${won ? "win" : "lose"}"><h3>${won ? "VICTORY" : "DEFEATED"}</h3>
-          <p>${won ? `You kept ${mine} of ${hearts} HP.` : "Review your words and try again."} · ${right} right · best combo ×${best}</p>
+        $("#bt-text").innerHTML = `<div class="bt-result ${won ? "win" : "lose"}"><h3>${won ? "You did it!" : "Not quite, try again"}</h3>
+          <p>${won ? `You kept ${mine} of ${hearts} HP.` : "A little more practice and you will get it."} · ${right} right · best combo ×${best}</p>
           ${gained.map(id => `<p class="bt-new">New move: <b>${F.MOVES[id].icon} ${esc(F.MOVES[id].name)}</b></p>`).join("")}
           <button class="btn-primary" id="boss-done">${won ? "Continue" : "Back"}</button></div>`;
         choice = null; ov.onclick = (e) => { if (e.target.closest("#boss-flee")) return finish(false); if (e.target.id === "boss-done") finish(won); };

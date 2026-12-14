@@ -39,7 +39,7 @@ window.Daily = (() => {
   function sync() {
     const bar = $(".menu-actions"); if (!bar) return;
     let b = $("#btn-daily");
-    if (!b) { b = document.createElement("button"); b.id = "btn-daily"; b.className = "btn-ghost"; b.onclick = start; bar.insertBefore(b, $("#btn-hax") || $("#btn-close-menu")); }
+    if (!b) { b = document.createElement("button"); b.id = "btn-daily"; b.className = "btn-ghost"; b.onclick = start; bar.insertBefore(b, $("#btn-close-menu")); }
     b.textContent = label();
     let r = $("#btn-review");
     if (!r) { r = document.createElement("button"); r.id = "btn-review"; r.className = "btn-ghost"; r.onclick = review; bar.insertBefore(r, b.nextSibling); }

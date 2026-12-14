@@ -792,7 +792,7 @@ const World = (() => {
       const hit = (Z.def.portals || []).find(p => tx >= p.x0 && tx <= p.x1 && ty >= p.y0 && ty <= p.y1);
       if (hit) {
         const shut = window.HF_GOD ? null : hit.gate && !isGateOpen(hit.gate) ? "" : hit.chapter && (adv().chapter || 0) < hit.chapter ? `🔒 This road opens in chapter ${hit.chapter}.` : null;
-        if (shut === null && hit.chapter && !window.HF_GOD && window.Pro?.blocked(hit.chapter)) { if (t - lockedAt > 3) { lockedAt = t; Pro.show("This road is part of Cinnabar Pro."); } }
+        if (shut === null && hit.chapter && !window.HF_GOD && window.Pro?.blocked(hit.chapter)) { if (t - lockedAt > 3) { lockedAt = t; Pro.show(); } }
         else if (shut === null) travel(hit); else if (shut && t - lockedAt > 3) { lockedAt = t; try { UI.toast(shut, "gold"); } catch {} }
       }
     }

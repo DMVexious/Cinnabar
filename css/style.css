@@ -752,7 +752,7 @@ body.fx-reduced .tile.target { box-shadow: 0 0 0 2px #fff; }
 @media (max-width: 760px) { .tut { padding: 54px 10px 10px; } .tut-zh { font-size: 17px; } }
 
 /* ---------- prototype theme: ink-wash paper (local branch only) ---------- */
-html[data-theme="paper"] {
+html:is([data-theme="paper"],[data-theme="bright"]) {
   --fg-rgb: 40,28,18; --bg-rgb: 241,233,214;
   --ink: #f1e9d6; --ink-2: #e8dec6; --ink-3: #ddd1b4;
   --line: rgba(40,28,18,.16);
@@ -761,9 +761,9 @@ html[data-theme="paper"] {
   --form: #1f8f69; --word: #a8760a; --meaning: #4a58c9; --sound: #c2417f; --split: #1f7fb0;
   --r-common: #6b5d4c; --r-uncommon: #1f8f69; --r-rare: #2a6fc4; --r-epic: #7a45c9; --r-legend: #b8860b;
 }
-html[data-theme="paper"] .btn-ghost, html[data-theme="paper"] .icon-btn { background: rgba(40,28,18,.05); }
-html[data-theme="paper"] .title-hanzi span { background: linear-gradient(180deg, #3a2a1e, #231a14); -webkit-background-clip: text; background-clip: text; filter: none; }
-html[data-theme="paper"] canvas#bg { opacity: .25; }
+html:is([data-theme="paper"],[data-theme="bright"]) .btn-ghost, html:is([data-theme="paper"],[data-theme="bright"]) .icon-btn { background: rgba(40,28,18,.05); }
+html:is([data-theme="paper"],[data-theme="bright"]) .title-hanzi span { background: linear-gradient(180deg, #3a2a1e, #231a14); -webkit-background-clip: text; background-clip: text; filter: none; }
+html:is([data-theme="paper"],[data-theme="bright"]) canvas#bg { opacity: .25; }
 
 /* codex: how to use it */
 .cx-gloss { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -776,14 +776,14 @@ html[data-theme="paper"] canvas#bg { opacity: .25; }
 .reveal-ex { margin-top: 6px; font-size: 13px; color: var(--paper-dim); max-width: 320px; text-align: center; }
 .reveal-ex .hz { font-size: 17px; color: var(--paper); margin-right: 6px; }
 /* paper theme: raised surfaces become cream cards with soft shadows */
-html[data-theme="paper"] .tile, html[data-theme="paper"] .lt { background: linear-gradient(180deg, #fbf5e6, #efe5cc); box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 4px 12px rgba(60,40,20,.22), 0 0 14px color-mix(in srgb, var(--rc) 20%, transparent); }
-html[data-theme="paper"] .tile[data-r="legendary"] { background: linear-gradient(180deg, #fff1c4, #f1dca0); }
-html[data-theme="paper"] .overlay { background: rgba(60,45,30,.45); }
-html[data-theme="paper"] #reveal { background: radial-gradient(circle at center, rgba(241,233,214,.8), rgba(200,185,155,.95)); }
-html[data-theme="paper"] .reveal-card, html[data-theme="paper"] .codex-card, html[data-theme="paper"] .menu-card, html[data-theme="paper"] .models-card, html[data-theme="paper"] .tut-card, html[data-theme="paper"] .toast { background: linear-gradient(160deg, #fbf5e6, #ece1c6); border-color: rgba(40,28,18,.2); box-shadow: 0 20px 50px rgba(60,40,20,.3); }
-html[data-theme="paper"] .card-face { background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--rc) 14%, transparent), transparent 70%), linear-gradient(180deg, #fbf5e6, #ece1c6); box-shadow: 0 20px 40px rgba(60,40,20,.25); }
-html[data-theme="paper"] .trace-box { background: rgba(255,255,255,.5); }
-html[data-theme="paper"] .btn-primary { color: #fff; }
+html:is([data-theme="paper"],[data-theme="bright"]) .tile, html:is([data-theme="paper"],[data-theme="bright"]) .lt { background: linear-gradient(180deg, #fbf5e6, #efe5cc); box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 4px 12px rgba(60,40,20,.22), 0 0 14px color-mix(in srgb, var(--rc) 20%, transparent); }
+html:is([data-theme="paper"],[data-theme="bright"]) .tile[data-r="legendary"] { background: linear-gradient(180deg, #fff1c4, #f1dca0); }
+html:is([data-theme="paper"],[data-theme="bright"]) .overlay { background: rgba(60,45,30,.45); }
+html:is([data-theme="paper"],[data-theme="bright"]) #reveal { background: radial-gradient(circle at center, rgba(241,233,214,.8), rgba(200,185,155,.95)); }
+html:is([data-theme="paper"],[data-theme="bright"]) .reveal-card, html:is([data-theme="paper"],[data-theme="bright"]) .codex-card, html:is([data-theme="paper"],[data-theme="bright"]) .menu-card, html:is([data-theme="paper"],[data-theme="bright"]) .models-card, html:is([data-theme="paper"],[data-theme="bright"]) .tut-card, html:is([data-theme="paper"],[data-theme="bright"]) .toast { background: linear-gradient(160deg, #fbf5e6, #ece1c6); border-color: rgba(40,28,18,.2); box-shadow: 0 20px 50px rgba(60,40,20,.3); }
+html:is([data-theme="paper"],[data-theme="bright"]) .card-face { background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--rc) 14%, transparent), transparent 70%), linear-gradient(180deg, #fbf5e6, #ece1c6); box-shadow: 0 20px 40px rgba(60,40,20,.25); }
+html:is([data-theme="paper"],[data-theme="bright"]) .trace-box { background: rgba(255,255,255,.5); }
+html:is([data-theme="paper"],[data-theme="bright"]) .btn-primary { color: #fff; }
 
 @media (max-width: 520px) { .title-seal { right: 6px; top: -10px; width: 52px; height: 52px; font-size: 36px; } }
 
@@ -801,15 +801,15 @@ html[data-theme="paper"] .btn-primary { color: #fff; }
 #talk-portrait { border-radius: 3px; border: 2px solid rgba(242,193,78,.6); box-shadow: 0 0 0 3px rgba(96,22,16,.9), 0 6px 18px rgba(0,0,0,.5); background: radial-gradient(ellipse at 50% 30%, rgba(242,193,78,.22), transparent 70%), rgba(60,40,24,.5); }
 
 /* ---------- UI makeover: carved tablets, lacquer tabs, scroll panels (dark theme) ---------- */
-html:not([data-theme="paper"]) .tile, html:not([data-theme="paper"]) .lt {
+html:not([data-theme="paper"]):not([data-theme="bright"]) .tile, html:not([data-theme="paper"]):not([data-theme="bright"]) .lt {
   border-radius: 4px; border: 1px solid color-mix(in srgb, var(--rc) 70%, #000);
   background: linear-gradient(165deg, #2a2420 0%, #17120f 55%, #100c0a 100%);
   box-shadow: 0 0 0 1px rgba(0,0,0,.65), 0 8px 20px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,235,200,.14), inset 0 -3px 8px rgba(0,0,0,.45), 0 0 18px color-mix(in srgb, var(--rc) 22%, transparent);
 }
-html:not([data-theme="paper"]) .tile::before {
+html:not([data-theme="paper"]):not([data-theme="bright"]) .tile::before {
   content: ""; position: absolute; inset: 3px; border: 1px solid color-mix(in srgb, var(--rc) 40%, transparent); border-radius: 2px; pointer-events: none;
 }
-html:not([data-theme="paper"]) .tile::after {
+html:not([data-theme="paper"]):not([data-theme="bright"]) .tile::after {
   content: ""; position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 1px; background: var(--rc); opacity: .75; transform: rotate(45deg); pointer-events: none;
 }
 .view-tabs, .tabs, .view-btn { letter-spacing: .02em; }
@@ -825,7 +825,7 @@ html:not([data-theme="paper"]) .tile::after {
 @keyframes viewin { from { opacity: 0; transform: translateY(8px) scale(.995); } to { opacity: 1; transform: none; } }
 .view.active { animation: viewin .34s cubic-bezier(.2,.8,.3,1); }
 @media (prefers-reduced-motion: reduce) { .view.active { animation: none; } }
-html:not([data-theme="paper"]) .lw, html:not([data-theme="paper"]) .inv-tile { border-radius: 4px; background: linear-gradient(165deg, #2a2420, #14100d); box-shadow: inset 0 1px 0 rgba(255,235,200,.12), inset 0 -2px 6px rgba(0,0,0,.4); }
+html:not([data-theme="paper"]):not([data-theme="bright"]) .lw, html:not([data-theme="paper"]):not([data-theme="bright"]) .inv-tile { border-radius: 4px; background: linear-gradient(165deg, #2a2420, #14100d); box-shadow: inset 0 1px 0 rgba(255,235,200,.12), inset 0 -2px 6px rgba(0,0,0,.4); }
 
 @media (max-width: 520px) { .card-meaning { font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; } .card-meaning.small { font-size: 15px; -webkit-line-clamp: 3; } }
 
@@ -835,7 +835,7 @@ html:not([data-theme="paper"]) .lw, html:not([data-theme="paper"]) .inv-tile { b
 .alt-py b { font-family: var(--mono); font-weight: 500; color: var(--paper-dim); margin-right: 4px; }
 
 /* AI-made tiles keep their small "AI" badge: the carved inner border above must not turn it into a full-tile block */
-html:not([data-theme="paper"]) .tile.ai-made::before { content: "AI"; inset: auto; top: -7px; left: -6px; border: 0; border-radius: 3px; background: var(--meaning); color: #000; }
+html:not([data-theme="paper"]):not([data-theme="bright"]) .tile.ai-made::before { content: "AI"; inset: auto; top: -7px; left: -6px; border: 0; border-radius: 3px; background: var(--meaning); color: #000; }
 
 /* ---------- HAX MODE (admin) ---------- */
 .hax-btn { font-size: 11px; opacity: .55; padding: 4px 8px; }
@@ -1167,3 +1167,50 @@ body.hax-answers .lp-ans { display: block; }
 .av-perk b { color: #f2c14e; }
 
 .ai-pill span { max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- friendly theme (default for new players): bright, warm, rounded, big tap targets ---------- */
+html[data-theme="bright"] {
+  --fg-rgb: 58,36,22; --bg-rgb: 255,247,232;
+  --ink: #fff7e8; --ink-2: #ffeed2; --ink-3: #ffe2b8;
+  --line: rgba(120,70,30,.22);
+  --paper: #2d1d12; --paper-dim: #5c4331; --muted: #85654d;
+  --cinnabar: #e2452b; --cinnabar-2: #f25c3f; --gold: #d48a00;
+  --form: #12936a; --word: #c07a00; --meaning: #4f5fe0; --sound: #d6407f; --split: #1b86c0;
+  --r-common: #7d6a58; --r-uncommon: #12936a; --r-rare: #2a73d6; --r-epic: #8a4fe0; --r-legend: #d48a00;
+}
+html[data-theme="bright"] .btn-primary, html[data-theme="bright"] .btn-ghost, html[data-theme="bright"] .icon-btn,
+html[data-theme="bright"] .view-btn, html[data-theme="bright"] select, html[data-theme="bright"] .card-grades button,
+html[data-theme="bright"] .t-opt, html[data-theme="bright"] .quiz-opt, html[data-theme="bright"] .inv-sort button,
+html[data-theme="bright"] .inv-len button, html[data-theme="bright"] .book-tabs button, html[data-theme="bright"] .book-filter button { min-height: 44px; border-radius: 14px; }
+html[data-theme="bright"] .icon-btn { min-width: 44px; }
+html[data-theme="bright"] .btn-primary { box-shadow: 0 6px 18px rgba(226,69,43,.35); }
+html[data-theme="bright"] .tile, html[data-theme="bright"] .lt, html[data-theme="bright"] .lw, html[data-theme="bright"] .inv-tile, html[data-theme="bright"] .bw { border-radius: 16px; }
+html[data-theme="bright"] .reveal-card, html[data-theme="bright"] .codex-card, html[data-theme="bright"] .menu-card, html[data-theme="bright"] .models-card,
+html[data-theme="bright"] .tut-card, html[data-theme="bright"] .hax-card, html[data-theme="bright"] .talk-card, html[data-theme="bright"] .card-face { border-radius: 22px; }
+html[data-theme="bright"] .toast { border-radius: 24px; }
+html[data-theme="bright"] .talk-card { background: linear-gradient(180deg, #fffaf0, #fdebd0); color: var(--paper); border-color: rgba(212,138,0,.5); }
+html[data-theme="bright"] .hax-card { background: linear-gradient(160deg, #fffaf0, #fdebd0); }
+html[data-theme="bright"] .hax-card h3, html[data-theme="bright"] .pro-cols h4 { color: #b86e00; }
+html[data-theme="bright"] .tile .hz { text-shadow: none; }
+/* readable pinyin on bright theme and on touch screens (was 8.5-10px) */
+:is(html[data-theme="bright"], body.touch) :is(.tile .py, .inv-tile .py, .lt .py, .bw .py, .lw .py) { font-size: 12px; }
+:is(html[data-theme="bright"], body.touch) .inv-tile { height: 64px; }
+:is(html[data-theme="bright"], body.touch) :is(.lw, .bw) { height: 54px; }
+:is(html[data-theme="bright"], body.touch) .talk-pal .lw { height: 50px; }
+/* settings: pinyin off, text size, advanced box */
+body.no-py :is(.tile .py, .inv-tile .py, .lt .py, .bw .py, .lw .py) { display: none; }
+html[data-fs="small"] :is(.talk-card, .tut-card, .codex-card, .menu-card, .reveal-card, .pro-card) { zoom: .9; }
+html[data-fs="large"] :is(.talk-card, .tut-card, .codex-card, .menu-card, .reveal-card, .pro-card) { zoom: 1.2; }
+.menu-adv { margin: 10px 0; border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; }
+.menu-adv > summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 6px 0; }
+.menu-actions-adv { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.menu-adv .ai-box { margin: 8px 0; }
+/* demo end card */
+.pro-card { width: min(560px, 94vw); text-align: center; }
+.pro-card h3 { font-family: var(--serif); letter-spacing: 0; font-size: 26px; }
+.pro-card .pro-cols { text-align: left; }
+.pro-card .pro-soon { margin: 6px 0 14px; font-weight: 600; color: var(--gold); }
+.pro-card details { margin-top: 12px; text-align: left; }
+.pro-card summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+html[data-theme="bright"] canvas#bg { opacity: 0; }
+html[data-theme="bright"], html[data-theme="bright"] body { background: radial-gradient(ellipse at 50% 0%, #fffdf6, #ffeed2 70%, #ffe2b8); }

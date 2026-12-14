@@ -1,6 +1,9 @@
 // Local AI layer: Ollama bridge (structured JSON output) + Guardrail sanitizer.
 // The AI only *proposes* a fusion; the Guardrail decides whether it is real.
 
+// Where the shared AI lives (the Android app / file:// / local dev reach it here). TODO: change to the new domain when the site moves.
+const SHARED_ORIGIN = "https://cinnabar-snowy.vercel.app";
+
 const Guardrail = (() => {
   const LINKS = ["FORM", "WORD", "MEANING", "SOUND"];
   const toneless = (py) => Lexicon.stripTones(py || "").replace(/[0-9]/g, "");
@@ -204,7 +207,6 @@ const Ollama = (() => {
   const isDevice = () => !!PRESETS[cfg.provider].device;
   const authHeaders = () => (cfg.key && !keyless() ? { Authorization: `Bearer ${cfg.key}` } : {});
   // the Android app has no web address of its own, so the shared AI is reached on the website
-  const SHARED_ORIGIN = "https://cinnabar-snowy.vercel.app";
   // no /api on the app, on file:// or on a local dev server, so those reach the shared AI on the website
   const offSite = () => !!window.Capacitor?.isNativePlatform?.() || /^(|localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const baseUrl = () => {

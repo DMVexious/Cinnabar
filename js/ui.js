@@ -12,9 +12,12 @@
   const RCOL = { common: "#d9d2c0", uncommon: "#3fe0a8", rare: "#57a8ff", epic: "#b98bff", legendary: "#ffc94d" };
   // Effects: "full" or "reduced" (fewer particles, no shake, no looping animation). Defaults to the OS setting.
   const reduceByOs = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const opts = { tts: true, shake: true, fx: reduceByOs ? "reduced" : "full" };
+  const opts = { tts: true, shake: true, pinyin: true, fs: "normal", relaxed: false, fx: reduceByOs ? "reduced" : "full" };
   try { Object.assign(opts, JSON.parse(localStorage.getItem("hf.opts") || "{}")); } catch {}
   const saveOpts = () => { try { localStorage.setItem("hf.opts", JSON.stringify(opts)); } catch {} };
+  window.HF_OPTS = opts;   // boss.js reads opts.relaxed
+  const applyView = () => { document.body.classList.toggle("no-py", !opts.pinyin); document.documentElement.dataset.fs = opts.fs; };
+  applyView();
   function applyFx() {
     const reduced = opts.fx === "reduced";
     Vfx.setReduced(reduced);
@@ -659,6 +662,7 @@
     // the web note talks about a browser and localhost, which is wrong inside the Android app
     if (window.Capacitor?.isNativePlatform?.()) $("#save-note").textContent = "Progress saves automatically on this device after every move. Export a save file (it opens the share sheet) to back it up or move it to another device.";
     $("#menu-stats").innerHTML = `discovered ${Engine.all().length} · fusions ${st.fusions} · splits ${st.splits} · fizzles ${st.fizzles}<br>new paths ${st.routes} · sentences woven ${st.sentences} · cards reviewed ${st.reviews || 0}<br>AI calls ${st.aiCalls} · accepted ${st.aiAccepted} · guardrail rejections ${st.aiRejected}<br>dictionary ${Lexicon.size().toLocaleString()} words · ${Object.keys(window.RECIPES).length.toLocaleString()} recorded recipe pairs`;
+    $("#opt-theme").value = document.documentElement.dataset.theme || "dark"; $("#opt-fs").value = opts.fs; $("#opt-pinyin").checked = opts.pinyin; $("#opt-relaxed").checked = opts.relaxed;
     $("#opt-tts").checked = opts.tts; $("#opt-shake").checked = opts.shake; $("#opt-fx").value = opts.fx;
     $("#menu-badges").innerHTML = `<h4>🏅 Badges <small>${Engine.badgeList().filter(b => b.got).length}/${Engine.badgeList().length}</small></h4><div class="badge-grid">` +
       Engine.badgeList().map(b => `<span class="badge${b.got ? " got" : ""}" title="${esc(b.en)}">${b.got ? "✓" : "·"} ${esc(b.en)}</span>`).join("") + `</div>`;
@@ -670,6 +674,14 @@
   $("#vol-music").oninput = (e) => Sfx.setMusic(+e.target.value);
   $("#opt-tts").onchange = (e) => { opts.tts = e.target.checked; saveOpts(); };
   $("#opt-shake").onchange = (e) => { opts.shake = e.target.checked; saveOpts(); };
+  $("#opt-fs").onchange = (e) => { opts.fs = e.target.value; saveOpts(); applyView(); };
+  $("#opt-pinyin").onchange = (e) => { opts.pinyin = e.target.checked; saveOpts(); applyView(); };
+  $("#opt-relaxed").onchange = (e) => { opts.relaxed = e.target.checked; saveOpts(); };
+  $("#opt-theme").onchange = (e) => {
+    const t = e.target.value; try { localStorage.setItem("hf.theme", t); } catch {}
+    if (t === "dark") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "dark" ? "#07080c" : t === "paper" ? "#f1e9d6" : "#fff7e8";
+  };
   $("#opt-fx").onchange = (e) => { opts.fx = e.target.value; saveOpts(); applyFx(); };
   $("#opt-model").onchange = (e) => { Ollama.setModel(e.target.value); updateAiPill(); Ollama.warm(); };
 

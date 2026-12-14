@@ -65,12 +65,12 @@ window.Fighters = (() => {
     bull: { id: "bull", sprite: "bull", name: "张铁牛", en: "Iron Bull Zhang", title: "A big man with a fragile ego", bar: "EGO", tone: "red", stage: "ring", dir: -1,
       look: { skin: "#c68a5a", hair: "#1a1210", hairStyle: "short", outfit: "#7a2a1c", trim: "#f2c14e", pants: "#2b2f3a", build: 1.42, beard: true },
       hint: "Hit him and he rages. Praise calms him (and puffs him up); a Taunt on a puffed-up Bull is devastating.",
-      intro: ["我是铁牛！谁敢跟我打？", "I'm Iron Bull! Who dares fight me?"], win: ["呜呜…我不是最强的吗？", "Waaah... aren't I the strongest?"], lose: ["哈哈！回家练练吧！", "Hah! Go home and train!"],
+      intro: ["我是铁牛！谁敢跟我打？", "I'm Iron Bull! Who dares fight me?"], win: ["呜呜…我不是最强的吗？", "Waaah... aren't I the strongest?"], lose: ["加油，再来一次！", "Nice try! Give it another go."],
       atk: ["看拳！", "Take this!"] },
     madam: { id: "madam", sprite: "madam", name: "柳如烟", en: "Madam Liu", title: "She can only be won over", bar: "HEART", tone: "pink", stage: "pavilion", dir: 1,
       look: { skin: "#f3cfae", hair: "#14101a", hairStyle: "bun", outfit: "#b3195a", trim: "#f2c14e", dress: true, build: .85, acc: "fan" },
       hint: "Violence and insults put her off. Charm her: give her the thing she is in the mood for (poem, dance or gift).",
-      intro: ["哦？你想认识我吗？", "Oh? You want to get to know me?"], win: ["你赢了我的心。", "You've won my heart."], lose: ["无趣。再见。", "How dull. Goodbye."],
+      intro: ["哦？你想认识我吗？", "Oh? You want to get to know me?"], win: ["你赢了我的心。", "You've won my heart."], lose: ["下次再聊。", "Maybe next time."],
       atk: ["真无趣！", "How tiresome!"] },
     merchant: { id: "merchant", sprite: "merchant", name: "钱老板", en: "Boss Qian", title: "Everything has a price", bar: "WALLET", tone: "gold", stage: "market", dir: -1,
       look: { skin: "#e2a877", hair: "#3a2a1a", hairStyle: "hat", outfit: "#c9a227", trim: "#7a2a1c", pants: "#3a2a1a", build: 1.18, stache: true, acc: "abacus" },
@@ -85,7 +85,7 @@ window.Fighters = (() => {
     // ---- story creatures: same duel, but each has its own `rules` (see Boss.fight: init, turn, react, wrong, chips, sync, phase, attack) ----
     stonebeast: { id: "stonebeast", kind: "creature", art: "stonebeast", wide: true, name: "石兽", en: "Stone Beast", title: "A carved guardian sitting on a stolen root", bar: "STONE", tone: "gray", stage: "forest", dir: -1,
       hint: "Strikes chip off its three stone plates (a big hit takes two). Splash ink into the cracks to light up its weak point, then strike it for a huge hit. A wrong answer grows a plate back.",
-      intro: ["谁……动了我的树根？", "Who... touched my root?"], win: ["石头……碎了。", "The stone... is broken."], lose: ["回去，小小的人。", "Go back, little one."], atk: ["砰！", "Slam!"],
+      intro: ["谁……动了我的树根？", "Who... touched my root?"], win: ["石头……碎了。", "The stone... is broken."], lose: ["再试试吧。", "Try again whenever you like."], atk: ["砰！", "Slam!"],
       rules: {
         init(st) { st.armor = 3; st.weak = 0; },
         react(m, st) {
@@ -109,7 +109,7 @@ window.Fighters = (() => {
       } },
     firedragon: { id: "firedragon", kind: "creature", art: "firedragon", wide: true, name: "火龙", en: "Fire Dragon", title: "Bound to the mountain, not born evil", bar: "FLAME", tone: "orange", stage: "volcano", dir: -1,
       hint: "Its heat rises every turn. At full heat it breathes fire: answer that question within 9 seconds to dodge it and hit back harder. A Love Poem calms it. Fire does nothing to a fire dragon.",
-      intro: ["谁来了？我的火很热。", "Who comes? My fire burns hot."], win: ["火……终于凉了。", "The fire... has finally cooled."], lose: ["小心火，孩子。", "Mind the fire, child."], atk: ["吼！", "ROAR!"],
+      intro: ["谁来了？我的火很热。", "Who comes? My fire burns hot."], win: ["火……终于凉了。", "The fire... has finally cooled."], lose: ["小心火。", "Mind the fire."], atk: ["吼！", "ROAR!"],
       rules: {
         init(st) { st.heat = 0; st.breath = 0; },
         turn(st) { st.heat = Math.min(3, st.heat + 1); st.breath = st.heat >= 3 ? 1 : 0; if (st.breath) { try { Sfx.danger(); } catch {} } return st.breath ? 9 : 0; },
@@ -143,7 +143,7 @@ window.Fighters = (() => {
       } },
     scribe: { id: "scribe", kind: "creature", art: "scribe", wide: true, name: "墨无", en: "The Blank Scribe", title: "He erases what he cannot make perfect", bar: "INK", tone: "ink", stage: "void", dir: -1,
       hint: "Ink heals him (he is made of it) and fire burns him. A Love Poem moves him most. Below half ink he starts erasing your moves; win two answers in a row to get them back.",
-      intro: ["不完美的字，都该擦掉。", "Every imperfect character should be erased."], win: ["……我写不出完美的字。", "...I cannot write the perfect character."], lose: ["空白才是最好的。", "Blank is best."], atk: ["擦掉！", "Erase!"],
+      intro: ["不完美的字，都该擦掉。", "Every imperfect character should be erased."], win: ["……我写不出完美的字。", "...I cannot write the perfect character."], lose: ["再练练，你可以的。", "Practice a bit more. You can do it."], atk: ["擦掉！", "Erase!"],
       rules: {
         init(st) { st.erased = []; st.phase = 1; },
         react(m, st) {
@@ -233,7 +233,7 @@ window.Fighters = (() => {
       } },
     frostbeast: { id: "frostbeast", kind: "creature", art: "frostbeast", wide: true, name: "霜兽", en: "Frost Beast", title: "Ice that the mountain temple could not melt", bar: "ICE", tone: "blue", stage: "snow", dir: -1,
       hint: "Its ice shell turns every blow aside. Only fire melts it (Fireball or Dragon Flame, a big one takes two layers). Once the shell is gone, strikes work. A wrong answer freezes a layer back.",
-      intro: ["山上……好冷。你不冷吗？", "It is so cold on the mountain. Aren't you cold?"], win: ["冰……化了。", "The ice... has melted."], lose: ["冷，就睡吧。", "Cold. Go to sleep."], atk: ["冻！", "Freeze!"],
+      intro: ["山上……好冷。你不冷吗？", "It is so cold on the mountain. Aren't you cold?"], win: ["冰……化了。", "The ice... has melted."], lose: ["没关系，再来。", "No worries, come back anytime."], atk: ["冻！", "Freeze!"],
       rules: {
         init(st) { st.armor = 3; },
         react(m, st) {
@@ -275,7 +275,7 @@ window.Fighters = (() => {
     const u = MOVES[id].unlock, a = Engine.state.adv;
     return !!(window.HF_DEMO || u.start || (u.level && Engine.state.level >= u.level) || (u.beat && (a.duels || {})[u.beat] > 0));
   };
-  const hint = (id) => { const u = MOVES[id].unlock; return u.level ? `Reach level ${u.level}` : `Defeat ${BOSSES[u.beat].en}`; };
+  const hint = (id) => { const u = MOVES[id].unlock; return u.level ? `Reach level ${u.level}` : `Win a duel against ${BOSSES[u.beat].en}`; };
   const weaponSvg = (w) => ({
     sword: `<g transform="rotate(180)"><rect x="-3" y="-8" width="6" height="14" fill="#7a4a1c" stroke="${INK}" stroke-width="2"/><rect x="-9" y="-10" width="18" height="4" fill="#f2c14e" stroke="${INK}" stroke-width="2"/><path d="M-4 -10 L-3 -52 L0 -58 L3 -52 L4 -10Z" fill="#dfe6ee" stroke="${INK}" stroke-width="2"/></g>`,
     ruler: `<g transform="rotate(180)"><rect x="-4" y="-56" width="8" height="62" rx="2" fill="#d9b35c" stroke="${INK}" stroke-width="2"/><path d="M-4 -46h4M-4 -36h4M-4 -26h4M-4 -16h4" stroke="${INK}" stroke-width="1.6"/></g>`,

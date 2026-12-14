@@ -129,7 +129,7 @@ window.Hax = (() => {
 
   // the menu button (re-created if the menu is rebuilt)
   function sync() {
-    const actionsBar = document.querySelector(".menu-actions");
+    const actionsBar = document.querySelector("#adv-actions") || document.querySelector(".menu-actions");   // lives in the collapsed Advanced box
     if (!actionsBar) return;
     actionsBar.querySelector("#btn-hax, .hax-ask")?.remove();
     const b = document.createElement("button");

@@ -1,10 +1,10 @@
 // Opening tutorial: a guide card at the bottom of the screen teaches one thing at a time. "Task" steps wait for you to actually do it
 // on the board (fuse 日+月, split 明, open a tile's details, open Journey) and move on by themselves; the screen is never blocked, so you
 // can walk around, try other things, or skip a step. On the very first start you also create your avatar before the tutorial begins.
-// Nothing here touches the save: it only remembers that it was seen (hf.tutorial.v2).
+// Nothing here touches the save: it only remembers that it was seen (hf.tutorial.v3).
 (() => {
   const $ = (s) => document.querySelector(s);
-  const KEY = "hf.tutorial.v2";
+  const KEY = "hf.tutorial.v3";   // bumped so players see the shorter, touch-friendly version
   const seen = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } };
   const markSeen = () => { try { localStorage.setItem(KEY, "1"); } catch {} };
   if (window.HF_DEMO && /[?&]fresh=1/.test(location.search)) { try { localStorage.removeItem(KEY); } catch {} }   // a fresh demo replays the tutorial
@@ -12,24 +12,25 @@
   const tile = (w) => [...document.querySelectorAll("#board .tile")].find(t => t.querySelector(".hz")?.textContent === w);
 
   // info step: read it, press Next.  task step: `task` names what to wait for; `hl` is a selector or a function returning elements.
+  const touch = () => document.body.classList.contains("touch");   // touch wording: tap / long-press instead of click / right-click
   const STEPS = [
-    { zh: "欢迎来到字炉。这里的字，是由部件炼成的。", en: "Welcome to the Forge. Here, characters are forged from parts. I'll show you one thing at a time.", hl: null },
+    { zh: "欢迎来到字炉。字是由部件炼成的。", en: "Welcome to the Forge! Characters are built from parts. One quick thing at a time.", hl: null },
     { task: "fuse", hl: () => [tile("日"), tile("月")],
-      zh: "来，把「日」拖到「月」上面。", en: "Your turn: drag the 日 tile onto the 月 tile and let go.",
-      ok: { zh: "明！日加月，就是明。", en: "明 (míng) means bright: sun + moon. That's a fuse." } },
+      zh: "把「日」拖到「月」上面。", en: "Drag the 日 tile onto the 月 tile, then let go.",
+      ok: { zh: "明！日加月，就是明。", en: "明 (míng) = bright: sun + moon. That's a fuse." } },
     { task: "split", hl: () => [tile("明")],
-      zh: "现在，双击「明」，把它拆开。", en: "Now double-click 明 (double-tap on a phone) to split it back into its parts.",
-      ok: { zh: "拆开了！字可以合，也可以拆。", en: "Split! Tiles can be joined and taken apart as often as you like." } },
+      zh: "双击「明」，把它拆开。", en: "Double-click 明 to split it back into parts.", enT: "Double-tap 明 to split it back into parts.",
+      ok: { zh: "拆开了！字可以合，也可以拆。", en: "Split! You can join and split as often as you like." } },
     { task: "codex", hl: () => [tile("日") || document.querySelector("#board .tile")],
-      zh: "右键点一个字（手机上长按），看看它的释义。", en: "Right-click any tile (long-press on a phone) to open its meaning and history. Close it again when you're done.",
-      ok: { zh: "很好。每个字都有它的故事。", en: "Every character has a story, and this is where you read it." } },
-    { zh: "底部是任务，按 HSK 的顺序，一次一个。", en: "The bar at the bottom is your quest, in HSK order, one at a time.", hl: "#quest" },
+      zh: "右键点一个字，看它的意思。", zhT: "长按一个字，看它的意思。", en: "Right-click any tile to see its meaning. Close it when done.", enT: "Long-press any tile to see its meaning. Close it when done.",
+      ok: { zh: "很好。每个字都有故事。", en: "Every character has a story." } },
+    { zh: "底部是任务，按 HSK 顺序，一次一个。", en: "The bar at the bottom is your quest, one at a time.", hl: "#quest" },
     { task: "journey", hl: "[data-view='adv']",
-      zh: "点「旅」，去村子里走一走。", en: "Tap Journey (旅) to walk around the village. Villagers give you quests, and you can come back to the forge any time.",
-      ok: { zh: "走吧，用方向键或点击移动。", en: "Walk with the arrow keys or WASD, or tap where you want to go. Talk to anyone with a gold ！" } },
-    { zh: "「卡」用来复习，「句」用来造句，「书」是你的 HSK 进度。", en: "Cards review what you've learned, Sentences lets you build sentences, and the Book tracks HSK.", hl: "[data-view='cards']" },
-    { zh: "想让 AI 帮你造新词吗？这是可选的。打开 ☰ 菜单 → AI。默认的免费共享 AI 已经开着，不设置也能完整地玩。", en: "New word ideas come from an AI. The free shared AI is already on by default; ☰ Menu → AI lets you pick your own. The game is fully playable without any setup.", hl: "#btn-menu" },
-    { zh: "进度会自动保存在这台设备上。去吧，开始炼字。", en: "Your progress saves on this device automatically. Now go and start forging.", hl: null },
+      zh: "点「旅」，去村子里走走。", en: "Tap Journey (旅) to explore the village. You can come back to the forge any time.",
+      ok: { zh: "走吧！", en: "Move with arrow keys or WASD. Talk to anyone with a gold ！", enT: "Drag the stick to move. Talk to anyone with a gold ！" } },
+    { zh: "「卡」复习，「句」造句，「书」看进度。", en: "Cards = review, Sentences = build sentences, Book = your HSK progress.", hl: "[data-view='cards']" },
+    { zh: "AI 会帮你想新词，它是可选的，默认已开，不设置也能玩。", en: "An AI suggests new words. It's already on and fully optional: the game works without any setup. Change it in ☰ Menu → Advanced.", hl: "#btn-menu" },
+    { zh: "进度自动保存。开始炼字吧！", en: "Your progress saves automatically on this device. Have fun!", hl: null },
   ];
 
   let i = 0, open = false, doneTask = false, advancing = false;
@@ -62,8 +63,8 @@
   function render() {
     const s = STEPS[i];
     doneTask = false; advancing = false;
-    box.querySelector(".tut-zh").textContent = s.zh;
-    box.querySelector(".tut-en").textContent = s.en;
+    box.querySelector(".tut-zh").textContent = touch() && s.zhT || s.zh;
+    box.querySelector(".tut-en").textContent = touch() && s.enT || s.en;
     box.querySelector(".tut-count").textContent = `${i + 1} / ${STEPS.length}`;
     box.querySelector(".tut-wait").textContent = s.task ? "👉 Your turn. I'll move on when you've done it." : "";
     box.querySelector("#tut-next").textContent = s.task ? "Skip this step · 跳过这步" : i === STEPS.length - 1 ? "Start · 开始" : "Next · 下一步";
@@ -83,7 +84,7 @@
     if (!open || !s || s.task !== task || advancing) return;
     advancing = true; doneTask = true;
     box.querySelector(".tut-zh").textContent = s.ok.zh;
-    box.querySelector(".tut-en").textContent = s.ok.en;
+    box.querySelector(".tut-en").textContent = touch() && s.ok.enT || s.ok.en;
     box.querySelector(".tut-wait").textContent = "✓";
     highlight(null);
     await wait(2600);
