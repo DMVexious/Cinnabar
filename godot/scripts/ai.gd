@@ -48,6 +48,11 @@ func _ready() -> void:
 	if migrate(cfg):
 		save_cfg()
 	_find_proxy()
+	var t := Timer.new()  # offline: look again every minute (a proxy may have been switched on)
+	t.wait_time = RETRY_SEC
+	t.autostart = true
+	t.timeout.connect(_retry_tick)
+	add_child(t)
 	probe()
 
 
@@ -152,28 +157,67 @@ func _use_backend(prov: String, url: String, mdl: String, key := "") -> void:
 	status_changed.emit()
 
 
+## Local proxy ports to try when the shared server is blocked: v2rayN (mixed / http), Clash (mixed), Clash Verge, plain SOCKS-style 1080.
+const PROXY_PORTS := [10808, 10809, 7890, 7897, 1080]
+const RETRY_SEC := 60.0
+var status := "Checking the AI…"  # one full sentence for Settings; label is the short form for the top bar
+var via_proxy := ""
+
+
+## Finds a working backend. Shared: the saved / system proxy first, then direct, then common local proxy ports;
+## the first proxy that answers is remembered in ai.json "proxy". While offline it tries again every RETRY_SEC.
 func probe() -> void:
 	if _probing:
 		return
 	_probing = true
 	online = false
 	label = "AI: checking..."
+	status = "Checking the AI…"
 	status_changed.emit()
 	if cfg.provider == "custom" and str(cfg.url) != "":
 		_use_backend("custom", str(cfg.url).strip_edges().trim_suffix("/"), str(cfg.model), str(cfg.key))
+		status = "AI connected (your server %s)" % str(cfg.url)
 	else:
-		var r := await _http(SHARED_URL + "/models", HTTPClient.METHOD_GET, "", [], 5.0)
-		if r.ok:
-			_use_backend("shared", SHARED_URL, "")
-		else:
+		var routes: Array = []  # "" = direct, else "host:port"
+		if proxy_host != "":
+			routes.append("%s:%d" % [proxy_host, proxy_port])
+		routes.append("")
+		for port in PROXY_PORTS:
+			var hp := "127.0.0.1:%d" % port
+			if not routes.has(hp):
+				routes.append(hp)
+		for route in routes:
+			var hp := split_proxy(route) if route != "" else ["", 0]
+			proxy_host = hp[0]
+			proxy_port = hp[1]
+			var r := await _http(SHARED_URL + "/models", HTTPClient.METHOD_GET, "", [], 5.0 if route == "" else 3.0)
+			if r.ok:
+				via_proxy = route
+				_use_backend("shared", SHARED_URL, "")
+				label = "AI · shared" + (" · via proxy" if route != "" else "")
+				status = "AI connected" + ((" (via proxy %s)" % route) if route != "" else "")
+				if route != "" and str(cfg.get("proxy", "")) != route:
+					cfg["proxy"] = route
+					save_cfg()
+				break
 			last_error = "HTTP %d" % r.status if r.status > 0 else "no answer in time"
+		if not online:
+			proxy_host = ""
+			proxy_port = 0
 	if not online:
-		label = "AI offline"
+		label = "AI unreachable · click to retry"
+		status = "AI unreachable: this network blocks the shared server. Set a proxy or a custom server in Settings."
 		var g := get_node_or_null("/root/Game")
 		if g:
 			g.ai_online = false
-		status_changed.emit()
+	print("[AI] ", status)
+	status_changed.emit()
 	_probing = false
+
+
+func _retry_tick() -> void:
+	if not online and not _probing and not held_off:
+		probe()
 
 
 ## One chat completion; returns the model's text (JSON). "" on any failure (last_error says why).

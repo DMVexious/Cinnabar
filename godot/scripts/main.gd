@@ -370,6 +370,7 @@ func _update_ai() -> void:
 	if ai_lbl == null:
 		return
 	ai_lbl.text = ("●  " if Ai.online else "○  ") + Ai.label
+	ai_lbl.tooltip_text = Ai.status + "\nClick to check again."
 	ai_lbl.add_theme_color_override("font_color", Color("8fd18a") if Ai.online else Color("e0a07a"))
 
 

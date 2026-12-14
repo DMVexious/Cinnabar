@@ -12,6 +12,7 @@ var reset_dialog: ConfirmationDialog
 var provider_opt: OptionButton
 var url_edit: LineEdit
 var key_edit: LineEdit
+var proxy_edit: LineEdit
 
 ## [config name, label]: shared is the free Groq-backed AI on the game website (the default); custom is any
 ## OpenAI-compatible server you run or pay for (advanced). See ai.gd.
@@ -62,7 +63,9 @@ func _ready() -> void:
 	vb.add_child(_check_row("Speak new words aloud", Voice.enabled, func(on: bool): Voice.enabled = on))
 
 	vb.add_child(_lbl("AI", 18, Ink.INK))
-	ai_lbl = _lbl(Ai.label, 15, Ink.DIM)
+	ai_lbl = _lbl(Ai.status, 15, Ink.DIM)
+	Ai.status_changed.connect(_show_ai_status)
+	_show_ai_status.call_deferred()
 	ai_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ai_lbl.custom_minimum_size = Vector2(520, 0)
 	vb.add_child(ai_lbl)
@@ -84,6 +87,11 @@ func _ready() -> void:
 	key_edit.secret = true
 	key_edit.text = str(Ai.cfg.get("key", ""))
 	vb.add_child(key_edit)
+	proxy_edit = LineEdit.new()
+	proxy_edit.placeholder_text = "proxy, e.g. 127.0.0.1:10808 (empty = find one automatically)"
+	proxy_edit.text = str(Ai.cfg.get("proxy", ""))
+	proxy_edit.tooltip_text = "Only needed where the shared AI website is blocked. An HTTP proxy host:port."
+	vb.add_child(proxy_edit)
 	var show_custom := func(i: int):
 		url_edit.visible = PROVIDERS[i][0] == "custom"
 		key_edit.visible = url_edit.visible
@@ -98,7 +106,7 @@ func _ready() -> void:
 	apply.pressed.connect(_apply_ai)
 	arow.add_child(apply)
 	var test := Button.new()
-	test.text = "Test connection"
+	test.text = "↻ Retry connection"
 	test.size_flags_horizontal = SIZE_EXPAND_FILL
 	test.pressed.connect(_test_ai)
 	arow.add_child(test)
@@ -205,18 +213,27 @@ func _apply_ai() -> void:
 	Ai.cfg["provider"] = PROVIDERS[idx][0]
 	Ai.cfg["url"] = url_edit.text.strip_edges()
 	Ai.cfg["key"] = key_edit.text.strip_edges()
+	Ai.cfg["proxy"] = proxy_edit.text.strip_edges()
+	Ai._find_proxy()
 	Ai.save_cfg()
 	status_lbl.text = "Checking…"
 	await Ai.probe()
-	ai_lbl.text = Ai.label
-	status_lbl.text = "Connected." if Ai.online else "Not connected (%s). The game is fully playable without it." % Ai.last_error
+	_show_ai_status()
+	status_lbl.text = "" if Ai.online else "The game is fully playable without the AI (%s)." % Ai.last_error
+
+
+## Settings shows the full sentence (connected via which proxy, or why not).
+func _show_ai_status() -> void:
+	if is_instance_valid(ai_lbl):
+		ai_lbl.text = Ai.status
+		ai_lbl.add_theme_color_override("font_color", Color("4f7a2a") if Ai.online else (Ink.CINNABAR if Ai.status.begins_with("AI unreachable") else Ink.DIM))
 
 
 func _test_ai() -> void:
 	status_lbl.text = "Testing…"
 	await Ai.probe()
-	ai_lbl.text = Ai.label
-	status_lbl.text = "Connected." if Ai.online else "Not connected (%s). The game is fully playable without it." % Ai.last_error
+	_show_ai_status()
+	status_lbl.text = "" if Ai.online else "The game is fully playable without the AI (%s)." % Ai.last_error
 
 
 ## Starts the daily challenge (a rotating boss, once a day) or the review boss (the words you keep missing on flashcards).
