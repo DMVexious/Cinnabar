@@ -229,6 +229,9 @@ func _render() -> void:
 		b.add_theme_stylebox_override("hover", sb)
 		b.add_theme_stylebox_override("pressed", sb)
 		b.pressed.connect(_detail.bind(w))
+		b.gui_input.connect(func(e: InputEvent):
+			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
+				Codex.open(self, w))
 		grid.add_child(b)
 	if total == 0:
 		grid.add_child(_lbl("Nothing here.", 16, Ink.DIM))
@@ -262,6 +265,12 @@ func _detail(w: String) -> void:
 	gl.custom_minimum_size = Vector2(400, 0)
 	detail.add_child(gl)
 	detail.add_child(_lbl("HSK %d" % int(Game.hsk_level.get(w, 9)), 14, Ink.DIM))
+	var sb := Button.new()
+	sb.text = "笔顺  Strokes & meaning"
+	sb.add_theme_font_size_override("font_size", 15)
+	sb.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	sb.pressed.connect(func(): Codex.open(self, w))
+	detail.add_child(sb)
 	if st == "own":
 		detail.add_child(_lbl("✓ You know this word", 18, Color("4f7a2a")))
 		var d: Dictionary = Game.S.discovered[w]

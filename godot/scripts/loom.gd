@@ -362,6 +362,8 @@ func _tile(w: String, glue_tile: bool) -> Button:
 	if glue_tile:  # function words stay a little quieter; forged words use the theme ink (cream text was unreadable)
 		b.add_theme_color_override("font_color", Ink.DIM)
 	b.pressed.connect(_add.bind(w))
+	if not glue_tile:
+		b.gui_input.connect(_codex_on_right.bind(w))
 	return b
 
 
@@ -475,7 +477,13 @@ func _forge_hint(w: String) -> void:
 
 
 func _codex(w: String) -> void:
-	result_lbl.text = "%s  %s  ·  %s" % [w, Game.pinyin(w), Game.gloss(w)]
+	Codex.open(self, w)
+
+
+## Right-click a word button for its codex card (stroke order).
+func _codex_on_right(e: InputEvent, w: String) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
+		_codex(w)
 
 
 func _weave() -> void:

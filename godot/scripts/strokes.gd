@@ -22,7 +22,7 @@ static func load_char(ch: String) -> Variant:
 	return d
 
 
-## Flattens an outline (M, L, Q, Z) into one polygon per subpath; quadratic curves are cut into 8 pieces.
+## Flattens an outline (M, L, Q, C, Z) into one polygon per subpath; curves are cut into 8 pieces.
 static func outline(d: String) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	var toks: PackedStringArray = d.replace(",", " ").split(" ", false)
@@ -31,7 +31,7 @@ static func outline(d: String) -> PackedVector2Array:
 	var cur := Vector2.ZERO
 	while i < toks.size():
 		var t := toks[i]
-		if t == "M" or t == "L" or t == "Q" or t == "Z":
+		if t == "M" or t == "L" or t == "Q" or t == "C" or t == "Z":
 			cmd = t
 			i += 1
 			continue
@@ -53,6 +53,16 @@ static func outline(d: String) -> PackedVector2Array:
 					pts.append((1 - u) * (1 - u) * cur + 2 * (1 - u) * u * c + u * u * e)
 				cur = e
 				i += 4
+			"C":  # cubic curves (many joined strokes use them; skipping them garbled about half the outlines)
+				var c1 := Vector2(float(toks[i]), float(toks[i + 1]))
+				var c2 := Vector2(float(toks[i + 2]), float(toks[i + 3]))
+				var e := Vector2(float(toks[i + 4]), float(toks[i + 5]))
+				for k in range(1, 9):
+					var u := k / 8.0
+					var v := 1.0 - u
+					pts.append(v * v * v * cur + 3.0 * v * v * u * c1 + 3.0 * v * u * u * c2 + u * u * u * e)
+				cur = e
+				i += 6
 			_:
 				i += 1
 	return pts

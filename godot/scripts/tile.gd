@@ -164,6 +164,28 @@ func _gui_input(ev: InputEvent) -> void:
 			if ev.double_click:
 				double_clicked.emit(self)
 			else:
+				_hold(ev.global_position)
 				pressed.emit(self, ev)
 		elif ev.button_index == MOUSE_BUTTON_RIGHT:
 			right_clicked.emit(self)
+			accept_event()
+	elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+		_hold_id += 1  # released: no long-press
+	elif ev is InputEventMouseMotion and _hold_at.distance_to(ev.global_position) > 12.0:
+		_hold_id += 1  # moved: it is a drag, not a long-press
+
+
+## Long-press (touchpads, touch screens): holding still for HOLD_SEC counts as a right-click.
+const HOLD_SEC := 0.6
+var _hold_id := 0
+var _hold_at := Vector2.ZERO
+
+
+func _hold(at: Vector2) -> void:
+	_hold_id += 1
+	_hold_at = at
+	var id := _hold_id
+	await get_tree().create_timer(HOLD_SEC).timeout
+	if id == _hold_id and is_inside_tree():
+		_hold_id += 1
+		right_clicked.emit(self)

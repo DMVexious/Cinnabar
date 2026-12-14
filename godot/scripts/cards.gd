@@ -103,6 +103,8 @@ func _ready() -> void:
 	card = PanelContainer.new()
 	card.add_theme_stylebox_override("panel", Ink.panel(0.97))
 	card.custom_minimum_size = Vector2(760, 380)
+	card.mouse_filter = MOUSE_FILTER_STOP
+	card.gui_input.connect(_on_card_input)
 	center.add_child(card)
 	var inner := VBoxContainer.new()
 	inner.add_theme_constant_override("separation", 10)
@@ -413,6 +415,10 @@ func _fill_back(py: String, gl: String) -> void:
 		l.add_theme_font_override("font", Ink.font())
 		back.add_child(l)
 		back.add_child(_cl(String(ex[1]), 14, Ink.DIM))
+	var sb := _btn("笔顺  Strokes & meaning", 15)
+	sb.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	sb.pressed.connect(func(): Codex.open(self, cur))
+	back.add_child(sb)
 	if Ai.online:  # the web's "✨ AI example sentence", checked like its guardrail
 		var ab := _btn("✨ %s example sentence" % ("another" if ex else "AI"), 15)
 		ab.pressed.connect(_ai_example.bind(cur, ab))
@@ -585,6 +591,29 @@ func _grade(g: int) -> void:
 
 
 # ---------- input ----------
+
+## Click the card to flip it; right-click (or hold) for the codex with the stroke order.
+var _hold_id := 0
+
+
+func _on_card_input(e: InputEvent) -> void:
+	if not (e is InputEventMouseButton) or cur == "":
+		return
+	if e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
+		Codex.open(self, cur)
+		card.accept_event()
+	elif e.button_index == MOUSE_BUTTON_LEFT:
+		_hold_id += 1
+		if e.pressed:
+			var id := _hold_id
+			await get_tree().create_timer(0.6).timeout
+			if id == _hold_id and is_inside_tree():
+				_hold_id = -1  # the release that follows must not flip the card
+				Codex.open(self, cur)
+		elif _hold_id == 0:  # the long-press opened the codex
+			_hold_id = 1
+		elif SELF.has(view) or flipped:
+			_flip()
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not visible or not (e is InputEventKey) or not e.pressed or e.echo:

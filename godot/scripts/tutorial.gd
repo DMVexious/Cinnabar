@@ -12,7 +12,7 @@ const STEPS := [
 		"ok": ["明！日加月，就是明。", "明 (míng) means bright: sun + moon. That's a fuse."]},
 	{"zh": "现在，双击「明」，把它拆开。", "en": "Now double-click 明 to split it back into its parts.", "task": "split",
 		"ok": ["拆开了！字可以合，也可以拆。", "Split! Tiles can be joined and taken apart as often as you like."]},
-	{"zh": "右键点一个字，看看它的释义。", "en": "Right-click any tile to see its meaning. Every character has a story.", "task": "codex",
+	{"zh": "右键点一个字，看看它的释义。", "en": "Right-click (or press and hold) any tile to see its meaning and stroke order. Every character has a story.", "task": "codex",
 		"ok": ["很好。每个字都有它的故事。", "Every character has a story, and this is where you read it."]},
 	{"zh": "底部是任务，按 HSK 的顺序，一次一个。", "en": "The bar at the bottom is your quest, in HSK order, one at a time.", "task": ""},
 	{"zh": "点「旅」，去村子里走一走。", "en": "Tap Journey (旅) to walk around the village. Villagers give you quests, and you can come back to the forge any time.", "task": "journey"},

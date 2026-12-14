@@ -54,6 +54,7 @@ var q_sub: Label
 var q_stars: Label
 # reveal
 var reveal_root: Control
+var codex: Codex  # the open codex card, if any
 var reveal_closed := false
 signal reveal_done
 
@@ -164,7 +165,7 @@ func _build_world() -> void:
 	watermark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	watermark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_child(watermark)
-	hint_lbl = _label("Drag one tile onto another to fuse   ·   double-click a tile to split it   ·   right-click for its card", 16, Ink.DIM)
+	hint_lbl = _label("Drag one tile onto another to fuse   ·   double-click to split   ·   right-click or hold for strokes", 16, Ink.DIM)
 	hint_lbl.position = Vector2(0, BOARD_SIZE.y - 34)
 	hint_lbl.size = Vector2(BOARD_SIZE.x, 24)
 	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -469,11 +470,16 @@ func _on_inv_pressed(t: Tile, _ev) -> void:
 	_begin_drag(nt)
 
 
+## Right-click or long-press on a tile: the codex card with the stroke order.
 func _show_card(t: Tile) -> void:
-	tut.notify("codex")
-	var w := t.item
-	var d: Dictionary = Game.S.discovered.get(w, {})
-	toast("%s  %s  ·  %s  ·  %s" % [w, Game.pinyin(w), Quiz.gloss(Game, w), d.get("why", "")], Ink.INK)
+	if drag and is_instance_valid(drag):  # a long-press also started a drag: put that tile back
+		drag.dragging = false
+		if drag != t:
+			remove_tile(drag)  # the copy pulled out of the word list
+		drag = null
+	if tut:
+		tut.notify("codex")
+	codex = Codex.open(self, t.item)
 
 
 # ================= board =================
@@ -840,6 +846,14 @@ func show_reveal(res: Dictionary) -> void:
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	why.custom_minimum_size = Vector2(500, 0)
 	v.add_child(why)
+	var sb := Button.new()
+	sb.text = "笔顺  Strokes & meaning"
+	sb.add_theme_font_size_override("font_size", 17)
+	sb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	sb.pressed.connect(func():
+		reveal_closed = true
+		codex = Codex.open(self, res.item))
+	v.add_child(sb)
 	card.reset_size()
 	card.position = Vector2(640, 360) - card.size / 2.0
 	card.pivot_offset = card.size / 2.0
