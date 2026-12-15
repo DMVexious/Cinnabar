@@ -805,6 +805,7 @@ func show_reveal(res: Dictionary) -> void:
 	var rar := Game.rarity_index(res.item)
 	var rc: Color = Tile.RARITY_COLOR[rar]
 	reveal_closed = false
+	tut.get_parent().visible = false  # the guide card sits on a higher layer and would cover the reveal
 	reveal_root = Control.new()
 	reveal_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	reveal_root.theme = Ink.make_theme()
@@ -905,3 +906,4 @@ func show_reveal(res: Dictionary) -> void:
 	out.tween_property(reveal_root, "modulate:a", 0.0, 0.22)
 	await out.finished
 	reveal_root.queue_free()
+	tut.get_parent().visible = true

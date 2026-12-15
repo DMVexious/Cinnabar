@@ -251,9 +251,10 @@ func _quiz_options(w: String) -> Array:
 	for x in Game.S.discovered.keys():
 		if x != w and Game.lex.has(x):
 			pool.append(x)
-	var score := func(x: String) -> float:
-		return (0.0 if x.length() == n else 2.0) + (0.0 if _shares_char(x, w) else 1.0) + randf()
-	pool.sort_custom(func(a, b): return score.call(a) < score.call(b))
+	var score := {}  # one random score per word: randf() inside the comparator breaks sort_custom
+	for x in pool:
+		score[x] = (0.0 if x.length() == n else 2.0) + (0.0 if _shares_char(x, w) else 1.0) + randf()
+	pool.sort_custom(func(a, b): return score[a] < score[b])
 	if pool.size() < 3:
 		return []
 	var opts: Array = [w, pool[0], pool[1], pool[2]]
