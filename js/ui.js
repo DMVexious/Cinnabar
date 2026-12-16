@@ -104,6 +104,7 @@
     el.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || t.busy) return;
       e.preventDefault();
+      lastTile = t;
       startDrag(t, e);
     });
     el.addEventListener("dblclick", () => { if (!t.busy) doSplit(t); });
@@ -118,10 +119,18 @@
         if (kbSel && kbSel !== t && tiles.has(kbSel)) { const a = kbSel; setKbSel(null); doFuse(a, t); }
         else setKbSel(kbSel === t ? null : t);
       } else if (k.toLowerCase() === "s") { e.preventDefault(); setKbSel(null); doSplit(t); }
+      else if (k.toLowerCase() === "d") { e.preventDefault(); lastTile = t; dupTile(); }
       else if (k.toLowerCase() === "c") { e.preventDefault(); openCodex(t.item); }
       else if (k === "Delete" || k === "Backspace") { e.preventDefault(); setKbSel(null); removeTile(t); Sfx.drop(); }
       else if (k === "Escape") setKbSel(null);
     });
+  }
+  // Duplicate: tiles on the board are free copies (the inventory never runs out), so a clone is just another tile.
+  let lastTile = null;
+  function dupTile() {
+    const t = lastTile;
+    if (!t || !tiles.has(t) || t.busy) { Sfx.error(); return; }
+    makeTile(t.item, t.x + 58, t.y + 6); Sfx.drop();
   }
   let kbSel = null;
   function setKbSel(t) {
@@ -497,6 +506,7 @@
   $("#inv-search").addEventListener("input", (e) => { query = e.target.value; renderInventory(); });
   $$(".inv-sort button").forEach(b => b.onclick = () => { $$(".inv-sort button").forEach(x => x.classList.remove("active")); b.classList.add("active"); sortMode = b.dataset.sort; Sfx.ui(); renderInventory(); });
   $("#btn-clear").onclick = () => { Sfx.split(); [...tiles].forEach((t, i) => setTimeout(() => { const [x, y] = toViewport(t.x, t.y); Vfx.ink(x, y, "#e8412f", 4); removeTile(t); }, i * 20)); };
+  $("#btn-dup").onclick = dupTile;
   $("#btn-tidy").onclick = () => { Sfx.ui(); spawnStarters(); };
 
   // ---------------- codex ----------------

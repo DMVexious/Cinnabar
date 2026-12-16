@@ -725,12 +725,22 @@ const World = (() => {
   let cam = { x: SPAWN.x, y: SPAWN.y }, zoom = 1.4, VW = 0, VH = 0, DPR = 1;
   const particles = [];
   const lightCv = document.createElement("canvas"), lc = lightCv.getContext("2d");
+  // mist and lantern glow are soft gradients: draw them at half resolution and blit once (was ~7 + one-per-light full-screen fills)
+  const mistCv = document.createElement("canvas"), mc = mistCv.getContext("2d"), glowCv = document.createElement("canvas"), gc = glowCv.getContext("2d");
 
   function resize() {
-    const r = cv.getBoundingClientRect(); DPR = Math.min(devicePixelRatio || 1, 2);
-    VW = r.width; VH = r.height; cv.width = VW * DPR; cv.height = VH * DPR;
+    const r = cv.getBoundingClientRect();
+    VW = r.width; VH = r.height;
+    // fill-rate bound (several full-screen passes a frame): keep the backing store near 2.4 MP, never below CSS resolution
+    DPR = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(2.4e6 / Math.max(1, VW * VH))));
+    cv.width = VW * DPR; cv.height = VH * DPR;
     lightCv.width = Math.max(1, Math.ceil(VW / 2)); lightCv.height = Math.max(1, Math.ceil(VH / 2));
+    for (const c of [mistCv, glowCv]) { c.width = lightCv.width; c.height = lightCv.height; }
     zoom = Math.max(1.1, Math.min(2, VH / 560));
+    // vignette + paper grain baked into one screen-sized layer: one blit a frame instead of two full-screen passes
+    atmosphere(); veil.width = cv.width; veil.height = cv.height;
+    const v = veil.getContext("2d"); v.drawImage(vignette, 0, 0, veil.width, veil.height);
+    v.globalAlpha = 0.9; v.fillStyle = v.createPattern(grain, "repeat"); v.fillRect(0, 0, veil.width, veil.height);
   }
 
   // Walls, water, scenery: these are solid.
@@ -833,6 +843,7 @@ const World = (() => {
 
   // atmosphere: an ink-black vignette and a faint paper grain, drawn over the finished scene
   let vignette = null, grain = null;
+  const veil = document.createElement("canvas");
   function atmosphere() {
     if (vignette) return;
     vignette = document.createElement("canvas"); vignette.width = 256; vignette.height = 256;
@@ -884,16 +895,19 @@ const World = (() => {
       g.fillStyle = `rgba(${p.c},${Math.max(0, a)})`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
     }
     // drifting mist: a few broad pale washes that slide slowly across the village
+    const sc = zoom / 2, visLights = [];
+    mc.setTransform(1, 0, 0, 1, 0, 0); mc.clearRect(0, 0, mistCv.width, mistCv.height); mc.setTransform(sc, 0, 0, sc, -vx0 * sc, -vy0 * sc);
     for (let i = 0; i < 7; i++) {
       const mx = vx0 + ((i * 331 + t * (6 + i * 1.7)) % (hw * 2 + 500)) - 250, my = vy0 + hh * (0.15 + (i * 0.37) % 1.2) + Math.sin(t * 0.2 + i) * 14, mr = 180 + (i % 3) * 70;
-      const gr = g.createRadialGradient(mx, my, 0, mx, my, mr); gr.addColorStop(0, "rgba(200,220,235,.03)"); gr.addColorStop(1, "rgba(200,220,235,0)");
-      g.fillStyle = gr; g.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+      const gr = mc.createRadialGradient(mx, my, 0, mx, my, mr); gr.addColorStop(0, "rgba(200,220,235,.03)"); gr.addColorStop(1, "rgba(200,220,235,0)");
+      mc.fillStyle = gr; mc.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
     }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(mistCv, 0, 0, cv.width, cv.height);
     // lighting: darkness with lantern holes, then additive glow
     lc.setTransform(1, 0, 0, 1, 0, 0);
     lc.globalCompositeOperation = "source-over"; lc.fillStyle = window.HF_BRIGHT ? "rgba(0,0,0,0)" : Z.def.dark; lc.fillRect(0, 0, lightCv.width, lightCv.height);
     lc.globalCompositeOperation = "destination-out";
-    const sc = zoom / 2, visLights = [];
     const all = [...lights, { x: player.x, y: player.y - 16, r: 200, c: "255,220,180", f: 0 }, ...npcs.filter(n => n.id === "spirit").map(n => ({ x: n.px, y: n.py - 20, r: 150, c: "120,255,190", f: 5 }))];
     for (const L of all) {
       const x = (L.x - vx0) * sc, y = (L.y - vy0) * sc, r = L.r * sc * (1 + Math.sin(t * 5 + L.f) * 0.04);
@@ -902,17 +916,16 @@ const World = (() => {
       const gr = lc.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)");
       lc.fillStyle = gr; lc.beginPath(); lc.arc(x, y, r, 0, 7); lc.fill();
     }
-    g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(lightCv, 0, 0, cv.width, cv.height);
-    g.globalCompositeOperation = "lighter";
+    gc.clearRect(0, 0, glowCv.width, glowCv.height); gc.globalCompositeOperation = "lighter";
     for (const [L, x, y, r] of visLights) {
-      const X = x * 2 * DPR, Y = y * 2 * DPR, R = r * 2 * DPR * 0.7;
-      const gr = g.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, `rgba(${L.c},0.16)`); gr.addColorStop(1, `rgba(${L.c},0)`);
-      g.fillStyle = gr; g.beginPath(); g.arc(X, Y, R, 0, 7); g.fill();
+      const R = r * 0.7, gr = gc.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, `rgba(${L.c},0.16)`); gr.addColorStop(1, `rgba(${L.c},0)`);
+      gc.fillStyle = gr; gc.beginPath(); gc.arc(x, y, R, 0, 7); gc.fill();
     }
+    g.globalCompositeOperation = "lighter";
+    if (visLights.length) g.drawImage(glowCv, 0, 0, cv.width, cv.height);
     g.globalCompositeOperation = "source-over";
-    if (!window.HF_BRIGHT) g.drawImage(vignette, 0, 0, cv.width, cv.height);
-    g.globalAlpha = window.HF_BRIGHT ? 0 : 0.9; g.fillStyle = g.createPattern(grain, "repeat"); g.fillRect(0, 0, cv.width, cv.height); g.globalAlpha = 1;
+    if (!window.HF_BRIGHT) g.drawImage(veil, 0, 0);
     // labels on top of the lighting
     g.setTransform(DPR * zoom, 0, 0, DPR * zoom, -vx0 * DPR * zoom, -vy0 * DPR * zoom);
     g.textAlign = "center"; g.textBaseline = "middle";

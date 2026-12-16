@@ -512,6 +512,8 @@ body[data-view="adv"] #quest { display: none; }
 #hud { gap: 16px; }
 #hud > * { flex-shrink: 0; }
 #hud .spacer { flex-shrink: 1; }
+/* if the bar is still too wide, the tab strip scrolls: the sound and menu buttons on the right must never be pushed off-screen */
+#hud .views { flex-shrink: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .brand, .view-btn, .ai-pill, .ai-pill span { white-space: nowrap; }
 .views .view-btn { padding: 6px 11px; }
 .xp { min-width: 120px; }
@@ -565,7 +567,7 @@ body[data-view="adv"] #quest { display: none; }
 .bd-steps { font-size: 13px; color: var(--paper-dim); padding-left: 18px; line-height: 1.7; }
 .bd-steps b { font-family: var(--hz); font-weight: normal; font-size: 17px; color: var(--paper); }
 
-@media (max-width: 1180px) {
+@media (max-width: 1440px) {
   .vb-en { display: none; }
   .views .view-btn { font-family: var(--hz); font-size: 16px; padding: 4px 10px; }
   .ai-pill span { display: none; }
@@ -647,7 +649,7 @@ body.fx-reduced .tile.target { box-shadow: 0 0 0 2px #fff; }
 /* ---------- all <=900px tweaks, merged (they used to be four separate blocks) ---------- */
 @media (max-width: 900px) {
   #inventory { width: 220px; }
-  .brand-en, .combo, .xp span { display: none; }
+  .brand-en, .combo, .xp span, #hud .brand { display: none; }
   .xp { width: 90px; }
   #hud { gap: 12px; }
   .loom-side { width: 230px; }

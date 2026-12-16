@@ -11,8 +11,8 @@ const Vfx = (() => {
   let watermarkPool = ["字", "炉"];
 
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = innerWidth; H = innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(2.4e6 / Math.max(1, W * H))));   // same pixel budget as the Journey canvas
     for (const c of [bg, fx]) { c.width = W * DPR; c.height = H * DPR; }
     bgx.setTransform(DPR, 0, 0, DPR, 0, 0); fxx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
@@ -123,11 +123,16 @@ const Vfx = (() => {
   }
 
   // ---------- loop ----------
-  let last = performance.now();
+  let last = performance.now(), fxIdle = false;
   function frame(t) {
     const dt = Math.min(50, t - last); last = t;
     const k = dt / 16.67;
-    drawBg(t, dt);
+    // the ambient background is hidden under the Journey map and invisible (opacity 0) in the bright theme
+    if (!window.World?.active && document.documentElement.dataset.theme !== "bright") drawBg(t, dt);
+    // nothing on the effects layer: clear it once, then leave it alone
+    const busy = parts.length || rings.length || texts.length || vortices.size || flashA > 0.01;
+    if (!busy && fxIdle) { requestAnimationFrame(frame); return; }
+    fxIdle = !busy;
 
     fxx.clearRect(0, 0, W, H);
     if (flashA > 0.01) { fxx.fillStyle = `rgba(${flashC},${flashA})`; fxx.fillRect(0, 0, W, H); flashA *= 0.86; }

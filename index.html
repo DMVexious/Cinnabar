@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#07080c">
 <title>字炉 Cinnabar</title>
 <link rel="stylesheet" href="css/fonts.css?v=1">
-<link rel="stylesheet" href="css/style.css?v=57">
-<link rel="stylesheet" href="css/mobile.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=58">
+<link rel="stylesheet" href="css/mobile.css?v=10">
 </head>
 <body>
 <canvas id="bg"></canvas>
@@ -73,7 +73,7 @@
   <main id="views">
     <!-- Forge view -->
     <div id="forge-view" class="view active">
-      <div id="board" role="application" aria-label="Forge board. Tab between tiles, Enter to pick up and fuse, S to split, C for details">
+      <div id="board" role="application" aria-label="Forge board. Tab between tiles, Enter to pick up and fuse, S to split, D to duplicate, C for details">
         <div class="board-grid"></div>
         <div id="board-hint">Drag one tile onto another</div>
       </div>
@@ -96,6 +96,7 @@
         <div id="inv-grid" role="list" aria-label="Your words"></div>
         <div class="inv-foot">
           <button id="btn-clear" class="btn-ghost">Clear board</button>
+          <button id="btn-dup" class="btn-ghost" title="Copy the last tile you touched (D)">⧉ Duplicate</button>
           <button id="btn-tidy" class="btn-ghost">Starters</button>
         </div>
       </aside>
@@ -398,15 +399,15 @@
 <script src="data/story.js?v=7"></script>
 <script src="js/lexicon.js?v=6"></script>
 <script src="js/audio.js?v=9"></script>
-<script src="js/vfx.js?v=6"></script>
+<script src="js/vfx.js?v=7"></script>
 <script src="js/strokes.js?v=6"></script>
 <script src="js/ollama.js?v=12"></script>
 <script src="js/engine.js?v=10"></script>
 <script src="js/graph.js?v=6"></script>
-<script src="js/ui.js?v=15"></script>
+<script src="js/ui.js?v=16"></script>
 <script src="js/loom.js?v=6"></script>
 <script src="js/cards.js?v=6"></script>
-<script src="js/world.js?v=25"></script>
+<script src="js/world.js?v=26"></script>
 <script src="js/talk.js?v=12"></script>
 <script src="js/book.js?v=6"></script>
 <script src="js/touch.js?v=2"></script>
