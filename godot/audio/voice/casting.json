@@ -1,0 +1,116 @@
+{
+ "narrator": {
+  "voice_type": "zh_female_xueayi_saturn_bigtts",
+  "pitch": 0,
+  "speech_rate": -10,
+  "notes": "storybook voice, warm calm slightly slow"
+ },
+ "afu": {
+  "voice_type": "zh_male_taocheng_uranus_bigtts",
+  "pitch": 0,
+  "speech_rate": 5,
+  "notes": "young energetic village guide; emotion on a few lines"
+ },
+ "you": {
+  "voice_type": "saturn_zh_male_shuanglangshaonian_tob",
+  "pitch": 0,
+  "speech_rate": 0,
+  "notes": "young hero, bright clear teen"
+ },
+ "teacher": {
+  "voice_type": "saturn_zh_female_cancan_tob",
+  "pitch": 0,
+  "speech_rate": -5,
+  "notes": "strict but warm woman teacher"
+ },
+ "scholar": {
+  "voice_type": "saturn_zh_male_tiancaitongzhuo_tob",
+  "pitch": 0,
+  "speech_rate": -15,
+  "notes": "bookish, speaks slowly"
+ },
+ "oldmonk": {
+  "voice_type": "zh_male_dayi_saturn_bigtts",
+  "pitch": -8,
+  "speech_rate": -30,
+  "notes": "very old calm monk, riddles"
+ },
+ "scribe": {
+  "voice_type": "zh_male_m191_uranus_bigtts",
+  "pitch": -2,
+  "speech_rate": -10,
+  "notes": "Mo Wu the Blank Scribe, cold and calm villain"
+ },
+ "forgemaster": {
+  "voice_type": "zh_male_dayi_saturn_bigtts",
+  "pitch": 0,
+  "speech_rate": 5,
+  "notes": "proud warm theatrical master"
+ },
+ "taoist": {
+  "voice_type": "zh_male_m191_uranus_bigtts",
+  "pitch": -8,
+  "speech_rate": -30,
+  "notes": "quiet old mountain master"
+ },
+ "zhou": {
+  "voice_type": "zh_male_ruyayichen_saturn_bigtts",
+  "pitch": -8,
+  "speech_rate": -10,
+  "notes": "old woodcutter, gruff"
+ },
+ "smith": {
+  "voice_type": "saturn_zh_male_shuanglangshaonian_tob",
+  "pitch": -6,
+  "speech_rate": 0,
+  "notes": "big friendly blacksmith"
+ },
+ "boatman": {
+  "voice_type": "zh_male_dayi_saturn_bigtts",
+  "pitch": -3,
+  "speech_rate": -15,
+  "notes": "calm river boatman"
+ },
+ "vendor": {
+  "voice_type": "saturn_zh_male_tiancaitongzhuo_tob",
+  "pitch": 2,
+  "speech_rate": 20,
+  "notes": "loud funny street vendor, fast"
+ },
+ "fox": {
+  "voice_type": "saturn_zh_female_tiaopigongzhu_tob",
+  "pitch": -2,
+  "speech_rate": 10,
+  "notes": "sly playful night fox thief"
+ },
+ "firedragon": {
+  "voice_type": "zh_male_dayi_saturn_bigtts",
+  "pitch": -10,
+  "speech_rate": -20,
+  "notes": "huge fire dragon, deep slow"
+ },
+ "riverdragon": {
+  "voice_type": "zh_male_ruyayichen_saturn_bigtts",
+  "pitch": -10,
+  "speech_rate": -25,
+  "notes": "ancient river dragon, deep slow"
+ },
+ "stonebeast": {
+  "voice_type": "zh_male_dayi_saturn_bigtts",
+  "pitch": -12,
+  "speech_rate": -35,
+  "notes": "stone beast, very deep very slow"
+ },
+ "cloudlion": {
+  "voice_type": "saturn_zh_male_shuanglangshaonian_tob",
+  "pitch": -10,
+  "speech_rate": -15,
+  "notes": "cloud lion, deep proud"
+ },
+ "frostbeast": {
+  "voice_type": "zh_male_m191_uranus_bigtts",
+  "pitch": -12,
+  "speech_rate": -30,
+  "notes": "frost beast, deep cold slow"
+ }
+}

@@ -32,3 +32,4 @@ godot/art_styles/*.png
 godot/audio_raw/
 godot/video_raw/
 build/
+godot/audio/voice_raw/
