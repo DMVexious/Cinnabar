@@ -57,9 +57,20 @@ func _ready() -> void:
 	x.pressed.connect(_close)
 	head.add_child(x)
 
-	vb.add_child(_slider_row("Sound effects", Sfx.sfx_volume, func(v: float): Sfx.sfx_volume = v))
+	vb.add_child(_slider_row("Sound effects", Sfx.sfx_volume, func(v: float):
+		Sfx.sfx_volume = v
+		Sfx.save_settings()))
 	vb.add_child(_slider_row("Ambient music", Sfx.music_volume, func(v: float):
-		Sfx.music_volume = v))
+		Sfx.music_volume = v
+		Sfx.save_settings()))
+	vb.add_child(_slider_row("Voice", Sfx.voice_volume, func(v: float):
+		Sfx.voice_volume = v
+		Sfx.save_settings()))
+	vb.add_child(_check_row("Voice acting in cutscenes", Sfx.voice_on, func(on: bool):
+		Sfx.voice_on = on
+		if not on:
+			Sfx.voice_stop()
+		Sfx.save_settings()))
 	vb.add_child(_check_row("Speak new words aloud", Voice.enabled, func(on: bool): Voice.enabled = on))
 
 	vb.add_child(_lbl("AI", 18, Ink.INK))

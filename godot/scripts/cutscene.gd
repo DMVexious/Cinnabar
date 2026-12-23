@@ -154,6 +154,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _next() -> void:
+	Sfx.voice_stop()
 	if type_tw and type_tw.is_running():
 		type_tw.kill()
 		zh_l.visible_ratio = 1.0
@@ -185,6 +186,8 @@ func _apply(b: Dictionary) -> void:
 	zh_l.text = b.get("zh", "")
 	en_l.text = b.get("en", "")
 	zh_l.visible_ratio = 0.0
+	if b.has("zh"):  # voice file audio/voice/<scene>_<beat>.ogg, when one exists. Beats advance on click, no timer to extend.
+		Sfx.voice("res://audio/voice/%s_%d.ogg" % [Game.cutscene_id, idx])
 	type_tw = create_tween()
 	type_tw.tween_property(zh_l, "visible_ratio", 1.0, maxf(0.3, zh_l.text.length() * 0.045))
 	_fx(b.get("fx", ""))
@@ -209,6 +212,7 @@ func _fx(fx: String) -> void:
 
 
 func _exit() -> void:
+	Sfx.voice_stop()
 	if embedded:
 		finished.emit()
 		queue_free()
